@@ -267,7 +267,12 @@ const sessionOptions = {
 if (redisUrl) sessionOptions.store = new EncryptedUpstashSessionStore();
 else if (process.env.NODE_ENV !== 'production') sessionOptions.store = new EncryptedFileSessionStore();
 app.use(session(sessionOptions));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.use(express.static(path.join(__dirname, 'public'), {
+  extensions: ['html'],
+  setHeaders(res, filePath) {
+    if (/\.(?:html|js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-store');
+  }
+}));
 
 const attempts = new Map();
 const pruneAttempts = setInterval(() => { const now = Date.now(); for (const [key, bucket] of attempts) if (bucket.until < now) attempts.delete(key); }, 60_000);
