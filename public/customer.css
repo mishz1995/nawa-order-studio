@@ -214,6 +214,22 @@ body.customer-page .customer-ticket.is-completed .ticket-store-logo{flex:1;min-h
 body.customer-page .customer-ticket.is-completed{grid-template-columns:minmax(0,1fr)}
 body.customer-page .customer-ticket.is-completed .customer-ticket-info{display:none}
 body.customer-page .customer-ticket.is-completed .customer-ticket-status{grid-column:1/-1}
+
+body.customer-page .card-element-hidden{display:none!important}
+body.customer-page .customer-ticket--09,body.customer-page .customer-card--09{border-width:var(--component-card-border,1px);border-radius:var(--customer-card-radius,24px)}
+body.customer-page .customer-ticket-status,body.customer-page .customer-ticket-info{padding:var(--customer-card-content-padding,16px)}
+body.customer-page .ticket-progress{gap:var(--component-progress-row-gap,8px)}
+body.customer-page .ticket-progress-mark{width:var(--component-progress-mark-size,26px);height:var(--component-progress-mark-size,26px)}
+body.customer-page .notification-setup,body.customer-page .notification-sound-setup,body.customer-page .review-btn{min-height:var(--component-button-height,44px);padding-inline:var(--component-button-padding-x,16px);border-width:var(--component-button-border,1px);border-radius:var(--component-button-radius,10px);font-size:var(--component-button-font-size,14px)}
+body.customer-page .ticket-info-rule{order:4}
+body.customer-page .customer-ticket-status .ticket-progress-step{gap:var(--component-progress-row-gap,8px)}
+body.customer-page .customer-notification-group,body.customer-page .customer-sound-group{display:grid;gap:0;width:100%}
+body.customer-page .customer-notification-group{margin-top:auto}
+body.customer-page .customer-notification-group .notification-setup{margin-top:0}
+body.customer-page .customer-sound-group{margin-top:8px}
+body.customer-page .customer-sound-group audio{display:none}
+body.customer-page .customer-ticket-info>.prep-estimate{margin:0;color:var(--color-muted);font-size:11px;text-align:center}
+body.customer-page .ticket-info-rule{flex:none}
 @media(max-width:620px){body.customer-page .ticket-complete{gap:12px;padding:16px 0}body.customer-page .ticket-complete-mark{width:40px;height:40px;font-size:21px}body.customer-page .ticket-complete h1{font-size:clamp(18px,5vw,23px)}body.customer-page .ticket-complete p{font-size:10px}body.customer-page .ticket-complete .review-btn{min-height:44px;margin-top:4px;font-size:10px}}
 /* Exact card colors; the customer ticket fills the available device viewport. */
 .card-preview-status{background:var(--customer-card-panel,var(--color-ticket-wine))}
@@ -235,3 +251,29 @@ body.customer-page .customer-ticket--09,body.customer-page .customer-card--09{wi
 body.customer-page .customer-ticket--09,body.customer-page .customer-card--09{box-shadow:0 16px 24px color-mix(in oklch,var(--customer-card-text,var(--color-ticket-wine-type)) var(--customer-card-shadow,10%),transparent)}
 @media(max-width:620px){body.customer-page .customer-ticket--09,body.customer-page .customer-card--09{height:min(800px,calc(100svh - 24px));min-height:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
 @media(max-width:620px){body.customer-page .customer-ticket-brand{justify-content:flex-start;padding-inline-start:48px}body.customer-page .ticket-brand-copy{min-width:0;max-width:100%}body.customer-page .ticket-brand-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(14px,4vw,17px)}}
+
+body.customer-page .card-element-hidden{display:none!important}
+body.customer-page .customer-ticket--09,body.customer-page .customer-card--09{border-width:var(--component-card-border,1px);border-radius:var(--customer-card-radius,24px)}
+body.customer-page .customer-ticket-status,body.customer-page .customer-ticket-info{padding:var(--customer-card-content-padding,16px)}
+body.customer-page .ticket-progress{gap:var(--component-progress-row-gap,8px)}
+body.customer-page .ticket-progress-step{gap:var(--component-progress-row-gap,8px)}
+body.customer-page .ticket-progress-mark{width:var(--component-progress-mark-size,26px);height:var(--component-progress-mark-size,26px)}
+body.customer-page .notification-setup,body.customer-page .notification-sound-setup,body.customer-page .review-btn{min-height:var(--component-button-height,44px);padding-inline:var(--component-button-padding-x,16px);border-width:var(--component-button-border,1px);border-radius:var(--component-button-radius,10px);font-size:var(--component-button-font-size,14px)}
+body.customer-page .customer-notification-group,body.customer-page .customer-sound-group{display:grid;gap:0;width:100%}
+body.customer-page .customer-notification-group{margin-top:auto}
+body.customer-page .customer-notification-group .notification-setup{margin-top:0}
+body.customer-page .customer-sound-group{margin-top:8px}
+body.customer-page .customer-sound-group audio{display:none}
+body.customer-page .customer-ticket-info>.prep-estimate{margin:0;color:var(--color-muted);font-size:11px;text-align:center}
+body.customer-page .customer-ticket-info .ticket-status-label,body.customer-page .customer-ticket-info .ticket-progress-step,body.customer-page .customer-ticket-info .notification-hint,body.customer-page .customer-ticket-info .ticket-complete p{color:var(--customer-card-text,var(--color-ticket-wine-type))}
+body.customer-page .customer-ticket-info .ticket-progress:before{background:color-mix(in oklch,var(--customer-card-text,var(--color-ticket-wine-type)) 48%,transparent)}
+body.customer-page .customer-ticket-info .ticket-progress-mark{border-color:color-mix(in oklch,var(--customer-card-text,var(--color-ticket-wine-type)) 75%,transparent);background:var(--customer-card-surface,var(--color-ticket-cream))}
+body.customer-page .customer-ticket-info .ticket-progress-step.done .ticket-progress-mark{border-color:var(--customer-card-accent,var(--color-accent));background:var(--customer-card-accent,var(--color-accent))}
+body.customer-page .customer-ticket-info .ticket-progress-step.done .ticket-progress-mark:after{border-color:var(--color-accent-ink,var(--color-ticket-cream))}
+body.customer-page .customer-ticket-info .ticket-progress-step.current .ticket-progress-mark{border-color:var(--customer-card-accent,var(--color-accent))}
+body.customer-page .customer-ticket-info .notification-sound-setup{border-color:var(--customer-card-border,var(--color-rule));color:var(--customer-card-text,var(--color-ticket-wine-type))}
+body.customer-page .customer-ticket-info .ticket-complete h1,body.customer-page .customer-ticket-info .ticket-complete-mark{color:var(--customer-card-text,var(--color-ticket-wine-type))}
+body.customer-page .customer-ticket-info .ticket-complete-mark{border-color:var(--customer-card-border,var(--color-rule))}
+body.customer-page .customer-ticket.is-completed[data-card-completion-zone="details"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.customer-page .customer-ticket.is-completed[data-card-completion-zone="details"] .customer-ticket-status{grid-column:1}
+body.customer-page .customer-ticket.is-completed[data-card-completion-zone="details"] .customer-ticket-info{display:flex;justify-content:center}

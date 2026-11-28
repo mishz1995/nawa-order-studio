@@ -23,7 +23,20 @@
     layout: { sidebarPosition: 'right', sidebarWidth: 250, contentWidth: 1440, columns: 2, headerHeight: 68, sectionGap: 20, cardGap: 16, responsive: { tabletColumns: 2, mobileColumns: 1, tabletContentWidth: 1024, mobileContentWidth: 760 }, showLogo: true, showStoreName: true, showPoweredBy: true },
     components: {
       button: { radius: 10, height: 44, paddingX: 16, borderWidth: 1, fontSize: 14 },
-      card: { radius: 14, padding: 18, borderWidth: 1, shadow: 'soft' },
+      card: { radius: 14, padding: 18, borderWidth: 1, shadow: 'soft', customerCardRadius: 24, customerCardPadding: 16, elements: {
+        brand: { visible: true, zone: 'status', order: '1' },
+        status: { visible: true, zone: 'status', order: '2' },
+        progress: { visible: true, zone: 'status', order: '3' },
+        notifications: { visible: true, zone: 'status', order: '4' },
+        sound: { visible: true, zone: 'status', order: '5' },
+        completion: { visible: true, zone: 'status', order: '6' },
+        orderNumber: { visible: true, zone: 'details', order: '1' },
+        customerName: { visible: true, zone: 'details', order: '2' },
+        logo: { visible: true, zone: 'details', order: '3' },
+        divider: { visible: true, zone: 'details', order: '4' },
+        item: { visible: true, zone: 'details', order: '5' },
+        prepTime: { visible: true, zone: 'details', order: '6' }
+      } },
       input: { radius: 9, height: 44, borderWidth: 1, fontSize: 14 },
       sidebar: { itemRadius: 9, itemHeight: 42, padding: 18 },
       table: { rowHeight: 48, borderWidth: 1, density: 'normal' },
@@ -55,14 +68,14 @@
     ['progress', 'مؤشر التقدم'], ['banner', 'البانر'], ['qr', 'رمز QR']
   ];
   const enumValues = {
-    appearance: ['light', 'dark', 'system'], sidebarPosition: ['right', 'left', 'bottom'], textAlign: ['start', 'center', 'end'],
+    appearance: ['light', 'dark', 'system'], sidebarPosition: ['right', 'left', 'bottom'], textAlign: ['start', 'center', 'end'], zone: ['status', 'details'], order: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
     shadow: ['none', 'soft', 'medium'], density: ['compact', 'normal', 'comfortable'], entry: ['none', 'fade', 'fade-up', 'slide'],
     status: ['none', 'fade', 'slide'], qr: ['none', 'fade', 'scale']
   };
   const numericLimits = {
     bodySize: [12, 24], headingSize: [16, 56], bodyWeight: [300, 900], headingWeight: [300, 900], lineHeight: [1, 2.2], letterSpacing: [-2, 4],
     sidebarWidth: [180, 360], contentWidth: [320, 1920], columns: [1, 4], tabletColumns: [1, 4], mobileColumns: [1, 2], tabletContentWidth: [320, 1400], mobileContentWidth: [320, 900], headerHeight: [44, 100], sectionGap: [8, 64], cardGap: [4, 48],
-    radius: [0, 32], height: [28, 80], paddingX: [0, 40], paddingY: [0, 40], padding: [0, 56], borderWidth: [0, 4], fontSize: [10, 40],
+    radius: [0, 32], customerCardRadius: [0, 48], customerCardPadding: [0, 56], height: [28, 80], paddingX: [0, 40], paddingY: [0, 40], padding: [0, 56], borderWidth: [0, 4], fontSize: [10, 40],
     itemRadius: [0, 24], itemHeight: [28, 64], rowHeight: [30, 80], width: [280, 960], markSize: [12, 40], rowGap: [0, 28], lineWidth: [1, 6],
     overlay: [0, 90], size: [96, 512], durationMs: [0, 1500], paddingXDesktop: [0, 64]
   };
@@ -243,6 +256,8 @@
       '--layout-tablet-content-width': `${layout.responsive?.tabletContentWidth ?? layout.contentWidth}px`, '--layout-mobile-content-width': `${layout.responsive?.mobileContentWidth ?? layout.contentWidth}px`,
       '--component-button-radius': `${button.radius}px`, '--component-button-height': `${button.height}px`, '--component-button-padding-x': `${button.paddingX}px`, '--component-button-border': `${button.borderWidth}px`, '--component-button-font-size': `${button.fontSize}px`,
       '--component-card-radius': `${card.radius}px`, '--component-card-padding': `${card.padding}px`, '--component-card-border': `${card.borderWidth}px`,
+      '--customer-card-radius': `${card.customerCardRadius ?? 24}px`, '--customer-card-content-padding': `${card.customerCardPadding ?? 16}px`,
+      '--customer-card-shadow': card.shadow === 'none' ? '0%' : card.shadow === 'medium' ? '16%' : '10%',
       '--component-input-radius': `${input.radius}px`, '--component-input-height': `${input.height}px`, '--component-input-border': `${input.borderWidth}px`, '--component-input-font-size': `${input.fontSize}px`,
       '--component-sidebar-item-radius': `${sidebar.itemRadius}px`, '--component-sidebar-item-height': `${sidebar.itemHeight}px`, '--component-sidebar-padding': `${sidebar.padding}px`,
       '--component-table-row-height': `${table.rowHeight}px`, '--component-table-border': `${table.borderWidth}px`, '--component-table-density': table.density,
@@ -271,7 +286,24 @@
     target.style.setProperty('--theme-text-align', type.textAlign || 'start');
     for (const [key, value] of Object.entries(variables)) if (value !== undefined && value !== null) target.style.setProperty(key, value);
     target.style.colorScheme = modeName;
+    applyCustomerCardLayout(target, card.elements || {});
   }
 
-  return { DEFAULT_THEME: clone(base), DEFAULT_MODE: clone(base.modes.light), SURFACES, COMPONENTS, enumValues, numericLimits, clone, merge, sanitizeConfig, resolve, setCssVariables };
+  function applyCustomerCardLayout(target, elements) {
+    if (!target?.querySelector) return;
+    const layoutRoot = target.matches?.('[data-card-layout-root]') ? target : target.querySelector('[data-card-layout-root]');
+    if (!layoutRoot) return;
+    layoutRoot.dataset.cardCompletionZone = elements.completion?.zone === 'details' ? 'details' : 'status';
+    for (const node of layoutRoot.querySelectorAll('[data-card-element]')) {
+      const settings = elements[node.dataset.cardElement];
+      if (!settings) continue;
+      node.classList.toggle('card-element-hidden', settings.visible === false);
+      const zone = settings.zone === 'status' ? 'status' : 'details';
+      const zoneNode = layoutRoot.querySelector(`[data-card-zone="${zone}"]`);
+      if (zoneNode && node.parentElement !== zoneNode) zoneNode.append(node);
+      node.style.order = String(settings.order || '1');
+    }
+  }
+
+  return { DEFAULT_THEME: clone(base), DEFAULT_MODE: clone(base.modes.light), SURFACES, COMPONENTS, enumValues, numericLimits, clone, merge, sanitizeConfig, resolve, setCssVariables, applyCustomerCardLayout };
 });
