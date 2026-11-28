@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="صورة صنف محايدة">
+  <rect width="240" height="240" rx="28" fill="#f1f1e9"/>
+  <circle cx="120" cy="120" r="76" fill="#e3e6d9"/>
+  <path d="M80 93h73v49a27 27 0 0 1-27 27h-19a27 27 0 0 1-27-27V93Z" fill="#fff" stroke="#252821" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M153 105h14a19 19 0 0 1 0 38h-14" fill="none" stroke="#252821" stroke-width="7"/>
+  <path d="M95 72c-5-9 7-11 2-20m25 20c-5-9 7-11 2-20m25 20c-5-9 7-11 2-20" fill="none" stroke="#889b59" stroke-width="6" stroke-linecap="round"/>
+  <path d="M91 183h78" stroke="#889b59" stroke-width="7" stroke-linecap="round"/>
+</svg>

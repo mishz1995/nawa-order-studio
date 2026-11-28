@@ -208,6 +208,8 @@ function normalizeAndSeedDb() {
     if (shop.theme !== normalizedThemeState.published.themeId) { shop.theme = normalizedThemeState.published.themeId; changed = true; }
     if (typeof shop.bannerImage !== 'string') { shop.bannerImage = ''; changed = true; }
     if (typeof shop.iconImage !== 'string') { shop.iconImage = ''; changed = true; }
+    for (const key of ['logoLight','logoDark','cardBackgroundImage']) if (typeof shop[key] !== 'string') { shop[key] = ''; changed = true; }
+    if (!customerCardStyles.includes(shop.customerCardStyle)) { shop.customerCardStyle = 'split'; changed = true; }
     if (!['catalog', 'custom'].includes(shop.orderMode)) { shop.orderMode = 'catalog'; changed = true; }
     if (!Array.isArray(shop.items)) {
       shop.items = [
@@ -222,6 +224,7 @@ function normalizeAndSeedDb() {
     }
     for (const entry of shop.items) if (!catalogImages.includes(entry.image)) { entry.image = productImage(entry.name, entry.category); changed = true; }
   }
+  for (const order of db.orders) if (Array.isArray(order.items)) for (const entry of order.items) if (entry.image && !catalogImages.includes(entry.image)) { entry.image = productImage(); changed = true; }
   if (!db.users.some((user) => user.role === 'admin')) {
     db.users.push({ id: crypto.randomUUID(), username: process.env.BOOTSTRAP_ADMIN_USERNAME, passwordHash: hashPassword(process.env.BOOTSTRAP_ADMIN_PASSWORD), role: 'admin' });
     changed = true;
@@ -317,8 +320,8 @@ const subscriptionDaysRemaining = (shop, now = Date.now()) => {
   return expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 86_400_000));
 };
 const subscriptionExpired = (shop, now = Date.now()) => subscriptionDaysRemaining(shop, now) === 0;
-const safeShop = (shop) => { const remaining = subscriptionDaysRemaining(shop); const expired = remaining === 0; return { id: shop.id, slug: shop.slug, name: shop.name, username: shop.username, active: shop.active && !expired, subscriptionEndDate: validSubscriptionDate(shop.subscriptionEndDate) ? shop.subscriptionEndDate : '', subscriptionDaysRemaining: remaining, subscriptionExpired: expired, reviewUrl: shop.reviewUrl, theme: shop.theme, orderMode: shop.orderMode || 'catalog', bannerText: shop.bannerText, bannerImage: safeImage(shop.bannerImage), iconImage: safeImage(shop.iconImage), visibleSections: shopSections(shop), chatEnabled: shop.chatEnabled !== false, createdAt: shop.createdAt }; };
-const publicScreenShop = (shop) => ({ slug: shop.slug, name: shop.name, theme: shop.theme, themeData: resolveThemeData(shop, 'signage'), bannerText: shop.bannerText, bannerImage: safeImage(shop.bannerImage), iconImage: safeImage(shop.iconImage) });
+const safeShop = (shop) => { const remaining = subscriptionDaysRemaining(shop); const expired = remaining === 0; return { id: shop.id, slug: shop.slug, name: shop.name, username: shop.username, active: shop.active && !expired, subscriptionEndDate: validSubscriptionDate(shop.subscriptionEndDate) ? shop.subscriptionEndDate : '', subscriptionDaysRemaining: remaining, subscriptionExpired: expired, reviewUrl: shop.reviewUrl, theme: shop.theme, orderMode: shop.orderMode || 'catalog', bannerText: shop.bannerText, bannerImage: safeImage(shop.bannerImage), iconImage: safeImage(shop.iconImage), logoLight: safeImage(shop.logoLight), logoDark: safeImage(shop.logoDark), customerCardStyle: customerCardStyles.includes(shop.customerCardStyle) ? shop.customerCardStyle : 'split', cardBackgroundImage: safeImage(shop.cardBackgroundImage), visibleSections: shopSections(shop), chatEnabled: shop.chatEnabled !== false, createdAt: shop.createdAt }; };
+const publicScreenShop = (shop) => ({ slug: shop.slug, name: shop.name, theme: shop.theme, themeData: resolveThemeData(shop, 'signage'), bannerText: shop.bannerText, bannerImage: safeImage(shop.bannerImage), iconImage: safeImage(shop.iconImage), logoLight: safeImage(shop.logoLight), logoDark: safeImage(shop.logoDark) });
 const sanitizeItem = (item) => ({ id: item.id, name: item.name, category: item.category, prepMinutes: item.prepMinutes, image: catalogImages.includes(item.image) ? item.image : productImage(item.name,item.category), active: item.active !== false });
 const safeOrder = (order) => { const { pushSubscriptions, ...visible } = order; return visible; };
 async function manageShopItems(shop, req, res) {
@@ -489,13 +492,13 @@ app.post('/api/auth/verify-2fa', (req, res) => {
 app.post('/api/auth/logout', requireLogin, (req, res) => req.session.destroy(() => res.json({ ok: true })));
 app.get('/api/auth/me', (req, res) => { const user = req.session.user; res.json({ user: user ? (user.role === 'admin' ? { ...user, displayName: db.settings.adminDisplayName || '' } : user) : null }); });
 app.get('/healthz', (req, res) => res.json({ ok: true }));
-const bannerImages = ['/images/customer/almond-croissant-workshop-coffee-lab-2025-06-27-1920.jpg','/images/customer/espresso-coffee-01-1920.jpg','/images/customer/gray-espresso-cup-with-amaretto-1-1920.jpg'];
-const catalogImages = bannerImages;
-const productImage = (name='', category='') => { const text=`${name} ${category}`.toLowerCase(); return text.includes('كرواسون')||text.includes('مخبوز')||text.includes('pastry')||text.includes('croissant')?catalogImages[0]:text.includes('قهوة')||text.includes('لاتيه')||text.includes('كابتشينو')||text.includes('اسبريسو')||text.includes('coffee')||text.includes('espresso')?catalogImages[1]:catalogImages[2]; };
-const defaultBranding = { adminBrandTag: 'SUPER ADMIN / FULL ACCESS', shopBrandTag: 'ORDER CONTROL / STORE', customerBrandTag: 'ORDER / LIVE', screenBrandTag: 'ORDER SCREEN', workspaceLabel: 'WORKSPACE', adminFooter: 'سوبر أدمن · كامل الصلاحيات', shopFooter: 'إدارة الطلبات اليومية', workLabel: 'لوحة العمل', loginBrandTag: 'NAWA / ORDER STUDIO · RIYADH', loginHeadline: 'طلباتك، بإيقاع أفضل. من أول مسح.', loginIntro: 'مساحة هادئة لإدارة متجرك ومتابعة كل طلب حتى لحظة الاستلام.', customerBannerTitle: 'تجربة هادئة، حتى أول رشفة.', customerBannerCopy: 'تابع حالة طلبك مباشرة من هنا.', screenInstructions: 'امسح رمز طلبك لمتابعة حالته', brandMark: 'ن', appIcon: '', bannerImage: bannerImages[0] };
+const customerCardStyles = ['split','vertical','compact'];
+const catalogImages = ['/assets/stap/product-placeholder.svg'];
+const productImage = () => catalogImages[0];
+const defaultBranding = { adminBrandTag: 'SUPER ADMIN / FULL ACCESS', shopBrandTag: 'ORDER CONTROL / STORE', customerBrandTag: 'ORDER / LIVE', screenBrandTag: 'ORDER SCREEN', workspaceLabel: 'WORKSPACE', adminFooter: 'سوبر أدمن · كامل الصلاحيات', shopFooter: 'إدارة الطلبات اليومية', workLabel: 'لوحة العمل', loginBrandTag: 'NAWA / ORDER STUDIO · RIYADH', loginHeadline: 'طلباتك، بإيقاع أفضل. من أول مسح.', loginIntro: 'مساحة هادئة لإدارة متجرك ومتابعة كل طلب حتى لحظة الاستلام.', customerBannerTitle: 'تجربة هادئة، حتى أول رشفة.', customerBannerCopy: 'تابع حالة طلبك مباشرة من هنا.', screenInstructions: 'امسح رمز طلبك لمتابعة حالته', brandMark: 'ن', appIcon: '', bannerImage: '' };
 const publicBranding = () => {
   const branding = { ...defaultBranding, ...(db.settings.branding || {}) };
-  if (!bannerImages.includes(branding.bannerImage)) branding.bannerImage = defaultBranding.bannerImage;
+  branding.bannerImage = safeImage(branding.bannerImage);
   branding.appIcon = safeImage(branding.appIcon);
   return branding;
 };
@@ -698,7 +701,7 @@ app.patch('/api/admin/settings', requireLogin, requireAdmin, async (req, res) =>
   if (req.body?.branding && typeof req.body.branding === 'object' && !Array.isArray(req.body.branding)) {
     const next = { ...publicBranding() };
     for (const key of Object.keys(defaultBranding)) if (req.body.branding[key] !== undefined) {
-      if (key === 'bannerImage') { if (!bannerImages.includes(req.body.branding[key])) return res.status(400).json({ error: 'اختر صورة بنر من الصور المتاحة' }); next[key] = req.body.branding[key]; }
+      if (key === 'bannerImage') { const image = req.body.branding[key] === '' ? '' : safeImage(req.body.branding[key]); if (req.body.branding[key] !== '' && !image) return res.status(400).json({ error: 'صورة البنر غير صالحة' }); next[key] = image; }
       else if (key === 'appIcon') { const icon = req.body.branding[key] === '' ? '' : safeImage(req.body.branding[key]); if (req.body.branding[key] && !icon) return res.status(400).json({ error: 'أيقونة التطبيق غير صالحة أو تتجاوز الحجم المسموح' }); next[key] = icon; }
       else if (key === 'brandMark') { const mark = cleanText(req.body.branding[key], 3); if (!mark) return res.status(400).json({ error: 'رمز الشعار لا يمكن أن يكون فارغًا' }); next[key] = mark; }
       else next[key] = cleanText(req.body.branding[key], 60);
@@ -721,8 +724,8 @@ app.post('/api/admin/shops', requireLogin, requireAdmin, async (req, res) => {
   if (db.shops.some((s) => s.username === username) || db.users.some((u) => u.username === username)) return res.status(409).json({ error: 'اسم المستخدم مستخدم من قبل' });
   if (req.body?.reviewUrl && !reviewUrl) return res.status(400).json({ error: 'أدخل رابط Google Maps آمن يبدأ بـ HTTPS' });
   const slug = `${username.toLowerCase().replace(/[^a-z0-9-]/g, '-')}-${crypto.randomBytes(2).toString('hex')}`;
-  const shop = { id: crypto.randomUUID(), slug, name, username, passwordHash: hashPassword(password), active: true, subscriptionEndDate, reviewUrl, theme, themeSystem: sanitizeShopThemeState(null, theme), orderMode, items: [], bannerText: cleanText(req.body?.bannerText, 90) || 'أهلاً بك — اطلب واستمتع', bannerImage: safeImage(req.body?.bannerImage), iconImage: safeImage(req.body?.iconImage), visibleSections: Array.isArray(req.body?.visibleSections) ? req.body.visibleSections.filter((section) => allShopSections.includes(section)) : [...allShopSections], chatEnabled: req.body?.chatEnabled !== false, createdAt: new Date().toISOString() };
-  if ((req.body?.bannerImage && !shop.bannerImage) || (req.body?.iconImage && !shop.iconImage)) return res.status(400).json({ error: 'الصورة غير صالحة أو أكبر من الحد المسموح' });
+  const shop = { id: crypto.randomUUID(), slug, name, username, passwordHash: hashPassword(password), active: true, subscriptionEndDate, reviewUrl, theme, themeSystem: sanitizeShopThemeState(null, theme), orderMode, items: [], bannerText: cleanText(req.body?.bannerText, 90) || 'أهلاً بك — اطلب واستمتع', bannerImage: safeImage(req.body?.bannerImage), iconImage: safeImage(req.body?.iconImage), logoLight: safeImage(req.body?.logoLight), logoDark: safeImage(req.body?.logoDark), cardBackgroundImage: safeImage(req.body?.cardBackgroundImage), customerCardStyle: customerCardStyles.includes(req.body?.customerCardStyle) ? req.body.customerCardStyle : 'split', visibleSections: Array.isArray(req.body?.visibleSections) ? req.body.visibleSections.filter((section) => allShopSections.includes(section)) : [...allShopSections], chatEnabled: req.body?.chatEnabled !== false, createdAt: new Date().toISOString() };
+  if (['bannerImage','iconImage','logoLight','logoDark','cardBackgroundImage'].some((key) => req.body?.[key] && !shop[key])) return res.status(400).json({ error: 'الصورة غير صالحة أو أكبر من الحد المسموح' });
   db.shops.push(shop); await saveDb(); res.status(201).json({ shop: safeShop(shop) });
 });
 app.patch('/api/admin/shops/:id', requireLogin, requireAdmin, async (req, res) => {
@@ -749,11 +752,12 @@ app.patch('/api/admin/shops/:id', requireLogin, requireAdmin, async (req, res) =
   if (req.body?.theme !== undefined) { if (!isKnownTheme(req.body.theme)) return res.status(400).json({ error: 'الثيم المحدد غير موجود في المكتبة' }); shop.theme = req.body.theme; }
   if (req.body?.orderMode !== undefined && ['catalog','custom'].includes(req.body.orderMode)) shop.orderMode = req.body.orderMode;
   if (req.body?.bannerText !== undefined) shop.bannerText = cleanText(req.body.bannerText, 90);
-  for (const key of ['bannerImage', 'iconImage']) if (req.body?.[key] !== undefined) {
+  for (const key of ['bannerImage', 'iconImage','logoLight','logoDark','cardBackgroundImage']) if (req.body?.[key] !== undefined) {
     const value = req.body[key] === '' ? '' : safeImage(req.body[key]);
     if (req.body[key] !== '' && !value) return res.status(400).json({ error: 'الصورة غير صالحة أو أكبر من الحد المسموح (1.1 ميغابايت)' });
     shop[key] = value;
   }
+  if (req.body?.customerCardStyle !== undefined) { if (!customerCardStyles.includes(req.body.customerCardStyle)) return res.status(400).json({ error: 'تصميم البطاقة غير صالح' }); shop.customerCardStyle = req.body.customerCardStyle; }
   if (req.body?.chatEnabled !== undefined) {
     if (typeof req.body.chatEnabled !== 'boolean') return res.status(400).json({ error: 'حالة تواصل المتجر غير صالحة' });
     shop.chatEnabled = req.body.chatEnabled;
@@ -826,7 +830,7 @@ app.delete('/api/admin/shops/:id/items/:itemId', requireLogin, requireAdmin, (re
 });
 
 app.get('/api/shop/orders', requireLogin, requireShop, (req, res) => res.json({ orders: db.orders.filter((o) => o.shopId === req.shop.id).sort((a,b) => b.createdAt.localeCompare(a.createdAt)).map(safeOrder) }));
-app.get('/api/shop/config', requireLogin, requireShop, (req, res) => res.json({ shop: { slug: req.shop.slug, name: req.shop.name, theme: req.shop.theme, themeData: resolveThemeData(req.shop), customThemes: publicThemeCatalog(), customFonts: publicFontCatalog(), orderMode: req.shop.orderMode || 'catalog', bannerText: req.shop.bannerText, iconImage: safeImage(req.shop.iconImage), visibleSections: shopSections(req.shop), chatEnabled: req.shop.chatEnabled !== false, subscriptionEndDate: validSubscriptionDate(req.shop.subscriptionEndDate) ? req.shop.subscriptionEndDate : '', subscriptionDaysRemaining: subscriptionDaysRemaining(req.shop) } }));
+app.get('/api/shop/config', requireLogin, requireShop, (req, res) => res.json({ shop: { slug: req.shop.slug, name: req.shop.name, theme: req.shop.theme, themeData: resolveThemeData(req.shop), customThemes: publicThemeCatalog(), customFonts: publicFontCatalog(), orderMode: req.shop.orderMode || 'catalog', bannerText: req.shop.bannerText, iconImage: safeImage(req.shop.iconImage), logoLight: safeImage(req.shop.logoLight), logoDark: safeImage(req.shop.logoDark), customerCardStyle: req.shop.customerCardStyle || 'split', cardBackgroundImage: safeImage(req.shop.cardBackgroundImage), visibleSections: shopSections(req.shop), chatEnabled: req.shop.chatEnabled !== false, subscriptionEndDate: validSubscriptionDate(req.shop.subscriptionEndDate) ? req.shop.subscriptionEndDate : '', subscriptionDaysRemaining: subscriptionDaysRemaining(req.shop) } }));
 async function createOrderForShop(shop, body, res) {
   const customerName = cleanText(body?.customerName, 60);
   let item = '', items = [], prepMinutes = 0;
@@ -909,6 +913,8 @@ app.delete('/api/shop/items/:itemId', requireLogin, requireShop, (req, res) => m
 app.patch('/api/shop/settings', requireLogin, requireShop, async (req, res) => {
   if (req.body?.theme !== undefined) { if (!isKnownTheme(req.body.theme)) return res.status(400).json({ error: 'الثيم المحدد غير موجود في المكتبة' }); req.shop.theme = req.body.theme; }
   if (req.body?.bannerText !== undefined) req.shop.bannerText = cleanText(req.body.bannerText, 90);
+  for (const key of ['logoLight','logoDark','cardBackgroundImage']) if (req.body?.[key] !== undefined) { const value = req.body[key] === '' ? '' : safeImage(req.body[key]); if (req.body[key] !== '' && !value) return res.status(400).json({ error: 'الصورة غير صالحة أو أكبر من الحد المسموح' }); req.shop[key] = value; }
+  if (req.body?.customerCardStyle !== undefined) { if (!customerCardStyles.includes(req.body.customerCardStyle)) return res.status(400).json({ error: 'تصميم البطاقة غير صالح' }); req.shop.customerCardStyle = req.body.customerCardStyle; }
   await saveDb(); res.json({ shop: safeShop(req.shop) });
 });
 
@@ -917,7 +923,8 @@ app.get('/api/public/orders/:id/artwork', (req, res) => {
   const order = db.orders.find((item) => item.id === req.params.id && item.scanned);
   if (!order) return res.sendStatus(404);
   const shop = db.shops.find((item) => item.id === order.shopId);
-  const image = safeImage(shop?.iconImage);
+  const mode = req.query.mode === 'dark' ? 'dark' : 'light';
+  const image = safeImage(shop?.[mode === 'dark' ? 'logoDark' : 'logoLight']) || safeImage(shop?.iconImage) || safeImage(shop?.[mode === 'dark' ? 'logoLight' : 'logoDark']);
   const match = image.match(/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
   if (!match) return res.redirect(302, '/assets/stap/app-icon-light.svg');
   res.setHeader('Content-Type', `image/${match[1]}`);
@@ -931,7 +938,7 @@ app.get('/api/public/orders/:id', async (req, res) => {
   if (!order.scanned) return res.status(403).json({ error: 'امسح رمز الطلب المعروض على شاشة المتجر لعرض بطاقة الحالة' });
   const shop = db.shops.find((s) => s.id === order.shopId);
   const publicShop={ name: shop?.name || '', bannerText: shop?.bannerText || '', reviewUrl: order.status === 'completed' ? shop?.reviewUrl || '' : '', theme: shop?.theme || 'stap-default', themeData: shop ? resolveThemeData(shop, 'customerCard') : null };
-  if(req.query.design==='1')Object.assign(publicShop,{slug:shop?.slug||'',bannerImage:safeImage(shop?.bannerImage),iconImage:safeImage(shop?.iconImage)});
+  if(req.query.design==='1')Object.assign(publicShop,{slug:shop?.slug||'',bannerImage:safeImage(shop?.bannerImage),iconImage:safeImage(shop?.iconImage),logoLight:safeImage(shop?.logoLight),logoDark:safeImage(shop?.logoDark),customerCardStyle:customerCardStyles.includes(shop?.customerCardStyle)?shop.customerCardStyle:'split',cardBackgroundImage:safeImage(shop?.cardBackgroundImage)});
   res.json({ order: { id: order.id, number: order.number, customerName: order.customerName || '', item: order.item, items: order.items || [], prepMinutes: order.prepMinutes || 0, status: order.status, statusLabel: statusLabels[order.status], updatedAt: order.updatedAt }, shop: publicShop });
 });
 app.get('/scan/:id', async (req, res) => {
@@ -965,7 +972,7 @@ app.get('/api/public/screen/:slug', async (req, res) => {
   const shop = db.shops.find((s) => s.slug === req.params.slug && s.active && !subscriptionExpired(s));
   if (!shop) return res.status(404).json({ error: 'المتجر غير متاح' });
   const active = Date.now() < (shop.screenBannerUntil || 0) ? null : db.orders.find((o) => o.shopId === shop.id && o.status !== 'completed' && !o.scanned);
-  const screenShop=publicScreenShop(shop);if(req.query.design!=='1'){delete screenShop.bannerImage;delete screenShop.iconImage;}
+  const screenShop=publicScreenShop(shop);if(req.query.design!=='1'){delete screenShop.bannerImage;delete screenShop.iconImage;delete screenShop.logoLight;delete screenShop.logoDark;}
   res.json({ shop: screenShop, activeOrder: active ? { number: active.number, status: active.status, statusLabel: statusLabels[active.status], qr: await QRCode.toDataURL(`${appBaseUrl()}/scan/${active.id}`, { width: 240, margin: 1 }) } : null });
 });
 

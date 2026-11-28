@@ -8,13 +8,13 @@
   const colors = {
     background: '#f1f1e9', backgroundSubtle: '#e7e7dd', text: '#252821', textSecondary: '#3b3e34', muted: '#707368',
     accent: '#889b59', accentText: '#ffffff', card: '#ffffff', panel: '#252821', panelText: '#f1f1e9',
-    sidebar: '#252821', sidebarText: '#f1f1e9', border: '#d8d9cf', success: '#496431', warning: '#9d6b21',
+    sidebar: '#252821', sidebarText: '#f1f1e9', sidebarActive: '#889b59', sidebarActiveText: '#191b17', border: '#d8d9cf', success: '#496431', warning: '#9d6b21',
     error: '#b3372b', info: '#315a70'
   };
   const darkColors = {
     background: '#191b17', backgroundSubtle: '#252821', text: '#f1f1e9', textSecondary: '#e1e1d7', muted: '#b2b3a8',
     accent: '#a5b878', accentText: '#191b17', card: '#252821', panel: '#171914', panelText: '#f1f1e9',
-    sidebar: '#171914', sidebarText: '#f1f1e9', border: '#44473f', success: '#9cb883', warning: '#e1b665',
+    sidebar: '#171914', sidebarText: '#f1f1e9', sidebarActive: '#a5b878', sidebarActiveText: '#191b17', border: '#44473f', success: '#9cb883', warning: '#e1b665',
     error: '#f08c7e', info: '#9fc6d7'
   };
   const mode = (palette) => ({
@@ -35,7 +35,7 @@
       qr: { size: 240, padding: 10, radius: 12, background: '#ffffff' }
     },
     motion: { enabled: true, durationMs: 180, entry: 'fade-up', status: 'fade', qr: 'fade' },
-    assets: { logoLight: '/assets/stap/logo-light.svg', logoDark: '/assets/stap/logo-dark.svg', storeIcon: '', favicon: '/assets/stap/app-icon-light.svg', background: '', banner: '' }
+    assets: { logoLight: '/assets/stap/logo-light.svg', logoDark: '/assets/stap/logo-dark.svg', storeIcon: '', favicon: '/assets/stap/app-icon-light.svg', background: '', banner: '', cardBackground: '' }
   });
   const base = {
     schemaVersion: 1,
@@ -183,6 +183,7 @@
       '--color-paper': colors.background, '--color-paper-2': colors.backgroundSubtle, '--color-paper-3': colors.card,
       '--color-ink': colors.text, '--color-ink-2': colors.textSecondary, '--color-text': colors.text, '--color-muted': colors.muted,
       '--color-rule': colors.border, '--color-rule-2': colors.border, '--color-accent': colors.accent,
+      '--color-sidebar-active': colors.sidebarActive || colors.accent, '--color-sidebar-active-text': colors.sidebarActiveText || colors.accentText,
       '--color-accent-ink': colors.accentText, '--color-accent-2': colors.accent, '--color-focus': colors.accent,
       '--color-cotton': colors.card, '--color-desk': colors.backgroundSubtle, '--color-board': colors.panel,
       '--color-board-type': colors.panelText, '--color-ticket-wine': colors.panel, '--color-ticket-cream': colors.panelText,
@@ -256,7 +257,7 @@
       '--color-ticket-wine-type': colors.text, '--customer-card-surface': colors.card, '--customer-card-text': colors.text,
       '--customer-card-accent': colors.accent, '--customer-card-border': colors.border, '--customer-card-panel': colors.panel,
       '--theme-motion-duration': `${motion.enabled ? motion.durationMs : 0}ms`, '--theme-shadow': card.shadow === 'none' ? 'none' : card.shadow === 'medium' ? '0 12px 28px rgb(20 24 18 / .12)' : '0 4px 14px rgb(20 24 18 / .07)',
-      '--theme-background-image': assets.background ? `url("${assets.background}")` : 'none', '--theme-banner-image': assets.banner ? `url("${assets.banner}")` : 'none'
+      '--theme-background-image': assets.background ? `url("${assets.background}")` : 'none', '--theme-banner-image': assets.banner ? `url("${assets.banner}")` : 'none', '--theme-card-background': assets.cardBackground ? `url("${assets.cardBackground}")` : 'none'
     };
     variables['--theme-logo-light'] = assets.logoLight ? `url("${assets.logoLight}")` : 'none';
     variables['--theme-logo-dark'] = assets.logoDark ? `url("${assets.logoDark}")` : 'none';
