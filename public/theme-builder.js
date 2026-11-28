@@ -57,12 +57,16 @@
       const stage=document.getElementById('themePreview'); if(!stage)return;
       const name=draft.name||'stap Default Theme';
       const assets=resolved.assets||{};
-      const logo=logoFor(mode);
-      const brand=`<div class="theme-preview-brand"><img src="${esc(logo)}" alt=""><span>${esc(name)}</span></div>`;
+      const shop=target==='shop'?shops.find(item=>item.id===shopId):null;
+      const previewName=shop?.name||name;
+      const logo=shop?.iconImage||logoFor(mode);
+      const brand=`<div class="theme-preview-brand"><img class="${shop?.iconImage?'theme-preview-store-icon':''}" src="${esc(logo)}" alt=""><span>${esc(previewName)}</span></div>`;
       const card=(title,body,action='')=>`<article class="theme-preview-card"><strong>${title}</strong><span>${body}</span>${action}</article>`;
       const order=`<div class="theme-preview-order"><b>#128</b><div><strong>لاتيه بارد</strong><small>طاولة 08 · منذ 5 دقائق</small></div><span class="theme-preview-status">جاري التحضير</span></div>`;
       const dashboard=`<div class="theme-preview-app">${brand}<div class="theme-preview-app-layout"><nav class="theme-preview-sidebar"><b>مساحة المتجر</b><span>الرئيسية</span><span>الطلبات</span><span>قائمة الأصناف</span></nav><main class="theme-preview-main"><h2>إدارة الطلبات</h2><p>متابعة الطلبات الحالية</p><div class="theme-preview-stats"><div><small>طلبات اليوم</small><b>24</b></div><div><small>قيد التحضير</small><b>06</b></div></div>${card('الطلبات الحالية',order+order)}</main></div></div>`;
-      const customer=`<section class="theme-preview-customer"><div class="theme-preview-card09"><header>${brand}<b>طلبك قيد التحضير</b></header><div class="theme-preview-card09-side"><small>طلب</small><strong>#128</strong><span>لاتيه بارد</span></div><ol><li class="done">تم استلام الطلب</li><li class="current">جاري التحضير</li><li>جاهز للاستلام</li><li>شكرًا لزيارتك</li></ol></div></section>`;
+      const customerName=shop?.name||name;
+      const customerLogo=shop?.iconImage||'';
+      const customer=`<section class="theme-preview-customer"><div class="theme-preview-card09"><section class="theme-preview-card09-status"><header><strong>${esc(customerName)}</strong><span>English</span></header><div class="theme-preview-card09-current"><small>حالة الطلب</small><b>جاري التحضير</b></div><ol><li class="done">تم استلام الطلب</li><li class="current">جاري التحضير</li><li>جاهز للاستلام</li><li>شكراً لزيارتك</li></ol><div class="theme-preview-card09-alert"><b>فعّل الصوت وإشعار الجاهزية</b><small>فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</small></div></section><section class="theme-preview-card09-info"><div class="theme-preview-card09-number"><small>طلب</small><strong>#128</strong><span>باسم: أحمد</span></div>${customerLogo?`<img class="theme-preview-card09-logo" src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">`:''}<div class="theme-preview-card09-rule"></div><div class="theme-preview-card09-item"><small>تفاصيل الطلب</small><b>لاتيه بارد × 1</b><span>المدة التقديرية: 5 دقائق</span></div></section></div></section>`;
       const signage=`<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
       const surfaceViews={
         dashboard,

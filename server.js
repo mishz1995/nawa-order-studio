@@ -90,7 +90,7 @@ class EncryptedUpstashSessionStore extends session.Store {
   touch(sid, sessionData, callback) { this.set(sid, sessionData, callback); }
 }
 class EncryptedFileSessionStore extends session.Store {
-  constructor() { super(); this.directory = path.join(dataDir, '.sessions'); fs.mkdirSync(this.directory, { recursive: true, mode: 0o700 }); }
+  constructor() { super(); this.directory = path.join(dataDir, '.sessions'); this.writeQueues = new Map(); fs.mkdirSync(this.directory, { recursive: true, mode: 0o700 }); }
   fileFor(sid) { return path.join(this.directory, `${crypto.createHash('sha256').update(sid).digest('hex')}.enc`); }
   get(sid, callback) {
     fs.readFile(this.fileFor(sid), 'utf8', (error, encoded) => {
@@ -104,11 +104,34 @@ class EncryptedFileSessionStore extends session.Store {
     });
   }
   set(sid, value, callback) {
-    const file = this.fileFor(sid), temp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    fs.writeFile(temp, encryptSession(value), { encoding: 'utf8', mode: 0o600 }, (error) => {
-      if (error) return callback(error);
-      fs.rename(temp, file, callback);
-    });
+    const file = this.fileFor(sid), previous = this.writeQueues.get(sid) || Promise.resolve();
+    const write = previous.catch(() => {}).then(() => new Promise((resolve, reject) => {
+      const temp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+      fs.writeFile(temp, encryptSession(value), { encoding: 'utf8', mode: 0o600 }, (error) => {
+        if (error) return reject(error);
+        const cleanup = (failure) => fs.rm(temp, { force: true }, () => reject(failure));
+        const rename = (attempt = 0) => fs.rename(temp, file, (renameError) => {
+          if (!renameError) return resolve();
+          if ((renameError.code === 'EPERM' || renameError.code === 'EEXIST') && attempt < 3) {
+            return setTimeout(() => rename(attempt + 1), 20 * (attempt + 1));
+          }
+          if (renameError.code === 'EPERM' || renameError.code === 'EEXIST') {
+            return fs.rm(file, { force: true }, (removeError) => {
+              if (removeError) return cleanup(renameError);
+              fs.rename(temp, file, (retryError) => retryError ? cleanup(retryError) : resolve());
+            });
+          }
+          cleanup(renameError);
+        });
+        rename();
+      });
+    }));
+    this.writeQueues.set(sid, write);
+    const finish = (error) => {
+      if (this.writeQueues.get(sid) === write) this.writeQueues.delete(sid);
+      callback(error || null);
+    };
+    write.then(() => finish(), finish);
   }
   destroy(sid, callback) { fs.rm(this.fileFor(sid), { force: true }, callback); }
   touch(sid, value, callback) { this.set(sid, value, callback); }
@@ -537,7 +560,7 @@ app.get('/api/admin/theme-builder', requireLogin, requireAdmin, (req, res) => {
   if (!data) return res.status(404).json({ error: 'وجهة الثيم غير موجودة' });
   let published = data.kind === 'shop' ? data.config : data.kind === 'theme' ? data.record.config : data.record.published;
   if (data.kind === 'shop') { const revision=data.shop.themeSystem?.published||{themeId:'stap-default',overrides:{}}; published=ThemeSystem.merge(db.settings.themeSystem.storeDefault.published,themeById(revision.themeId)?.config||{},revision.overrides||{}); }
-  res.json({ target: { kind: data.kind, id: data.id || '', name: data.name }, config: data.config, published, versions: data.versions, themes: publicThemeCatalog(), shops: db.shops.map(({ id, name }) => ({ id, name })) , fonts: publicFontCatalog() });
+  res.json({ target: { kind: data.kind, id: data.id || '', name: data.name }, config: data.config, published, versions: data.versions, themes: publicThemeCatalog(), shops: db.shops.map(shop => ({ id: shop.id, name: shop.name, iconImage: safeImage(shop.iconImage) })) , fonts: publicFontCatalog() });
 });
 app.patch('/api/admin/theme-builder/draft', requireLogin, requireAdmin, async (req, res) => {
   const target = String(req.body?.target || 'default'), data = adminThemeTarget(target, String(req.body?.shopId || ''));
