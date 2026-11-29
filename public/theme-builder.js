@@ -200,10 +200,11 @@
   const idLabel = (id, rows) => rows.find(([value]) => value === id)?.[1] || id;
 
   // يفتح المحرر، يحمّل الوجهة المختارة، ويربط أزرار الحفظ والاستيراد والنشر.
-  window.openThemeBuilder = async function (user) {
-    let target = "default",
-      shopId = "",
-      surface = "all",
+  window.openThemeBuilder = async function (user, options = {}) {
+    // تسمح روابط الإدارة بفتح بطاقة متجر محدد مباشرة، مع إبقاء صفحة الثيمات العامة كما هي.
+    let target = options.target || "default",
+      shopId = options.shopId || "",
+      surface = options.surface || "all",
       component = "all",
       mode = "light",
       device = "desktop",
@@ -363,7 +364,7 @@
       "prepTime",
     ];
     const cardLayoutControls = () =>
-      `<section class="theme-card-layout"><div class="theme-card-layout-head"><div><h3>بطاقة العميل</h3><p>خصص ألوان البطاقة وخطوطها ومقاسها وعناصرها، أو صدّر إعداد البطاقة كاملًا بصيغة JSON وعدّله ثم استورده.</p></div><div class="theme-card-layout-json"><button class="mini-button" type="button" id="cardLayoutExport">تصدير JSON</button><label class="mini-button" for="cardLayoutImport">استيراد JSON</label><input id="cardLayoutImport" type="file" accept="application/json,.json" hidden></div></div><div class="theme-card-layout-grid">${cardElementNames
+      `<section class="theme-card-layout"><div class="theme-card-layout-head"><div><h3>بطاقة العميل</h3><p>نموذج 09 هو الافتراضي. يمكنك تغيير تخطيط المتجر من إعداداته في أي وقت، وتخصيص ألوان البطاقة وخطوطها ومقاسها وعناصرها هنا.</p></div><div class="theme-card-layout-json"><button class="mini-button" type="button" id="cardLayoutExport">تصدير JSON</button><label class="mini-button" for="cardLayoutImport">استيراد JSON</label><input id="cardLayoutImport" type="file" accept="application/json,.json" hidden></div></div><div class="theme-card-layout-grid">${cardElementNames
         .map((id) => {
           const item = cardLayout()[id];
           return `<fieldset class="theme-card-layout-item"><legend>${esc(labels[id])}</legend><label><span>${esc(labels.visible)}</span><input type="checkbox" data-card-layout="${id}.visible" ${item.visible ? "checked" : ""}></label><label><span>${esc(labels.zone)}</span><select class="input" data-card-layout="${id}.zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>قسم الحالة</option><option value="details" ${item.zone === "details" ? "selected" : ""}>قسم التفاصيل</option></select></label><label><span>${esc(labels.order)}</span><select class="input" data-card-layout="${id}.order">${enums.order.map((order) => `<option value="${order}" ${item.order === order ? "selected" : ""}>${esc(enumLabels.order[order])}</option>`).join("")}</select></label></fieldset>`;

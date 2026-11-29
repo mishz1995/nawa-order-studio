@@ -1039,6 +1039,30 @@ body.customer-page .customer-shell {
   width: min(600px, calc(100vw - 24px));
   margin: auto;
 }
+body.customer-page .customer-order-loading {
+  display: grid;
+  min-height: min(420px, calc(100svh - 48px));
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--customer-card-border, var(--color-rule));
+  border-radius: var(--customer-card-radius, 24px);
+  background: var(--customer-card-surface, var(--color-ticket-cream));
+  color: var(--customer-card-text, var(--color-ticket-wine-type));
+  text-align: center;
+}
+body.customer-page .customer-order-loading-mark {
+  width: 34px;
+  aspect-ratio: 1;
+  border: 3px solid currentColor;
+  border-left-color: transparent;
+  border-radius: 50%;
+  animation: customer-order-spin 0.8s linear infinite;
+}
+@keyframes customer-order-spin {
+  to { transform: rotate(1turn); }
+}
 body.customer-page .customer-ticket--09,
 body.customer-page .customer-card--09 {
   display: grid;

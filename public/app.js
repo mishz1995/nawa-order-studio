@@ -1361,7 +1361,7 @@ async function adminView(
     ["متاجر نشطة", active, "تعمل الآن"],
     ["متاجر متوقفة", all.length - active, "يمكن تفعيلها"],
     ["أضيفت اليوم", today, "هذا اليوم"],
-  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">＋ إضافة متجر</button>`)}<div class="panel table-wrap"><table class="table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : '<span class="shop-avatar">◈</span>'}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ↗</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
+  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">＋ إضافة متجر</button>`)}<div class="panel table-wrap"><table class="table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : '<span class="shop-avatar">◈</span>'}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ↗</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-card-target="${esc(s.id)}">بطاقة العميل</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
   shell(user, "home", body);
   document.getElementById("pageTitle").textContent = "المتاجر";
   document.getElementById("addShopBtn").onclick = () => shopModal();
@@ -1377,6 +1377,20 @@ async function adminView(
       (b.onclick = () => {
         const shop = all.find((s) => s.id === b.dataset.chat);
         if (shop) openDirectChat(shop.id, shop.name, true);
+      }),
+  );
+  app.querySelectorAll("[data-card-target]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        const shop = all.find((item) => item.id === button.dataset.cardTarget);
+        if (!shop) return;
+        shell(user, "themes", "");
+        document.getElementById("pageTitle").textContent = "محرر الثيمات";
+        window.openThemeBuilder(user, {
+          target: "shop",
+          shopId: shop.id,
+          surface: "customerCard",
+        });
       }),
   );
   app
@@ -2133,9 +2147,10 @@ async function storeView(page = "home", user) {
 // بطاقة العميل: عرض الطلب بعد المسح وتحديث حالته حتى رسالة الشكر والتقييم
 // -----------------------------------------------------------------------------
 function orderPage(id) {
+  if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
   document.body.className = "customer-page";
   window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork`;
-  app.innerHTML = `<main class="customer-shell" id="orderPage"><article class="customer-ticket customer-card customer-card--09" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" id="enableNotify" type="button">♧ فعّل تنبيه الجاهزية</button><p class="notification-hint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" id="enableSound" type="button" aria-pressed="false">♫ فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" aria-hidden="true">✓</span><h1>شكراً لزيارتك</h1><p id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ↗</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
+  app.innerHTML = `<main class="customer-shell" id="orderPage"><div class="customer-order-loading" id="orderLoading" role="status" aria-live="polite"><span class="customer-order-loading-mark" aria-hidden="true"></span><strong id="orderLoadingMessage">جارٍ تجهيز بطاقة طلبك…</strong><button class="button soft hidden" id="retryOrderLoad" type="button">إعادة المحاولة</button></div><article class="customer-ticket customer-card customer-card--09 hidden" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" id="enableNotify" type="button">♧ فعّل تنبيه الجاهزية</button><p class="notification-hint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" id="enableSound" type="button" aria-pressed="false">♫ فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" aria-hidden="true">✓</span><h1>شكراً لزيارتك</h1><p id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ↗</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
   let lastOrderStatus = null;
   const soundButton = document.getElementById("enableSound"),
     soundHint = document.getElementById("soundHint");
@@ -2144,8 +2159,12 @@ function orderPage(id) {
   document.getElementById("customerLanguage").append(languageToggle());
   applyLanguage(document.body);
   let orderDesignLoaded = false,
+    orderCardReady = false,
+    orderUpdateInFlight = false,
     orderDesign = {};
   const update = async () => {
+    if (orderUpdateInFlight) return;
+    orderUpdateInFlight = true;
     try {
       const response = await api(
           `/api/public/orders/${encodeURIComponent(id)}${orderDesignLoaded ? "" : "?design=1"}`,
@@ -2242,14 +2261,25 @@ function orderPage(id) {
         review.removeAttribute("href");
         review.classList.add("hidden");
       }
+      // لا نظهر البطاقة إلا بعد اكتمال بيانات الطلب والثيم الخاص بالمتجر.
+      orderCardReady = true;
+      ticket.classList.remove("hidden");
+      document.getElementById("orderLoading").classList.add("hidden");
     } catch (e) {
-      document.getElementById("orderStatus").textContent =
-        e.message || "تعذر العثور على الطلب";
+      if (!orderCardReady) {
+        document.getElementById("orderLoadingMessage").textContent =
+          e.message || "تعذر تحميل الطلب. تحقق من الاتصال ثم أعد المحاولة.";
+        document.getElementById("retryOrderLoad").classList.remove("hidden");
+      }
+    } finally {
+      orderUpdateInFlight = false;
     }
   };
+  document.getElementById("retryOrderLoad").onclick = () => update();
   setupPush(id);
   update();
-  setInterval(update, 3500);
+  if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
+  window.customerOrderPoll = setInterval(update, 3500);
 }
 function decodeVapidKey(base64) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
