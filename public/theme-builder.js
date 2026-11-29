@@ -635,6 +635,10 @@
       stage.dataset.themeMode = mode;
       stage.dataset.previewSurface = activeSurface;
       stage.innerHTML = `<div class="theme-preview-context"><span>${esc(targetName)}</span><span>${esc(surfaceName)}${isComponent ? ` · ${esc(componentName)}` : ""}</span><span>${mode === "dark" ? "داكن" : "فاتح"} · ${device === "mobile" ? "جوال" : device === "tablet" ? "آيباد" : "كمبيوتر"}</span></div>${activeSurface === "customerCard" ? customer : isComponent ? componentViews[component] || surfaceViews[activeSurface] : surfaceViews[activeSurface] || dashboard}`;
+      if (activeSurface === "customerCard" && target === "shop")
+        stage.querySelector(".theme-preview-customer-live")?.classList.add(
+          `customer-card-layout-${shop?.customerCardStyle || "split"}`,
+        );
       const previewCard = stage.querySelector("[data-card-layout-root]");
       if (previewCard) {
         const completed = cardPreviewState === "completed";

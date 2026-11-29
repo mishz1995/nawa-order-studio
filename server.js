@@ -1331,7 +1331,7 @@ app.get("/healthz", (req, res) => res.json({ ok: true }));
 // -----------------------------------------------------------------------------
 // الواجهات العامة: الهوية، إعدادات PWA، والخطوط المنشورة
 // -----------------------------------------------------------------------------
-const customerCardStyles = ["split", "vertical", "compact"];
+const customerCardStyles = ["split", "vertical", "compact", "editorial"];
 const catalogImages = ["/assets/stap/product-placeholder.svg"];
 const productImage = () => catalogImages[0];
 const defaultBranding = {
