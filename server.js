@@ -1459,6 +1459,9 @@ app.get("/api/admin/theme-builder", requireLogin, requireAdmin, (req, res) => {
       id: shop.id,
       name: shop.name,
       iconImage: safeImage(shop.iconImage),
+      customerCardStyle: customerCardStyles.includes(shop.customerCardStyle)
+        ? shop.customerCardStyle
+        : "split",
     })),
     fonts: publicFontCatalog(),
   });
