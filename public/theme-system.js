@@ -281,7 +281,9 @@
     if (typeof reference === "number") {
       const value = Number(raw),
         field = path.split(".").at(-1),
-        limits = /\.components\.banner\.height$/.test(path)
+        limits = /(?:^|\.)components\.(?:[^.]+\.)*banner(?:\.[^.]+)*\.height$/.test(
+          path,
+        )
           ? [120, 1200]
           : numericLimits[field] || [0, 100];
       return Number.isFinite(value) && value >= limits[0] && value <= limits[1]
