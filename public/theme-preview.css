@@ -254,6 +254,48 @@
 .theme-preview-card09-info {
   justify-content: flex-start;
 }
+/* وضع معاينة القالب يستخدم نفس خلفية البطاقة ومواقع العناصر المنشورة. */
+.theme-preview-card09.customer-ticket--template {
+  position: relative !important;
+  display: block !important;
+  isolation: isolate;
+  background-color: transparent !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.theme-preview-card09.customer-ticket--template .customer-ticket-status,
+.theme-preview-card09.customer-ticket--template .customer-ticket-info {
+  position: static !important;
+  display: contents !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.theme-preview-card09.customer-ticket--template [data-card-element="notifications"],
+.theme-preview-card09.customer-ticket--template [data-card-element="sound"],
+.theme-preview-card09.customer-ticket--template [data-card-element="completion"] {
+  position: static !important;
+  display: contents !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+}
+.theme-preview-card09.customer-ticket--template [data-card-element="notifications"].hidden,
+.theme-preview-card09.customer-ticket--template [data-card-element="sound"].hidden,
+.theme-preview-card09.customer-ticket--template [data-card-element="completion"].hidden,
+.theme-preview-card09.customer-ticket--template [data-card-element="notifications"].card-element-hidden,
+.theme-preview-card09.customer-ticket--template [data-card-element="sound"].card-element-hidden,
+.theme-preview-card09.customer-ticket--template [data-card-element="completion"].card-element-hidden {
+  display: none !important;
+}
+.theme-preview-card09.customer-ticket--template [data-card-element] {
+  position: absolute !important;
+  z-index: 1;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 !important;
+  transform: translate(-50%, -50%);
+}
 .theme-preview-card09-complete {
   display: grid;
   justify-items: center;
@@ -407,6 +449,10 @@
   outline-offset: 3px;
   transition: outline-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
+.theme-preview-card09.customer-ticket--template .theme-card-editable {
+  touch-action: none;
+  user-select: none;
+}
 .theme-card-editable:hover,
 .theme-card-editable-selected {
   z-index: 2;
@@ -441,6 +487,28 @@
   border: 1px solid var(--color-rule);
   border-radius: 14px;
   background: var(--color-cotton);
+}
+.theme-card-template-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  background: var(--color-card);
+}
+.theme-template-upload {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.theme-template-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .theme-card-editor-title {
   display: flex;

@@ -1572,6 +1572,48 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info {
   padding: var(--customer-card-content-padding, 16px);
 }
+/* قالب البطاقة يحافظ على بنيتها وبياناتها، ويعرض صورة المتجر تحت العناصر المتحركة. */
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template {
+  position: relative !important;
+  display: block !important;
+  isolation: isolate;
+  background-color: transparent !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template .customer-ticket-status,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template .customer-ticket-info {
+  position: static !important;
+  display: contents !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="notifications"],
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="sound"],
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="completion"] {
+  position: static !important;
+  display: contents !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+}
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="notifications"].hidden,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="sound"].hidden,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="completion"].hidden,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="notifications"].card-element-hidden,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="sound"].card-element-hidden,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="completion"].card-element-hidden {
+  display: none !important;
+}
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element] {
+  position: absolute !important;
+  z-index: 1;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 !important;
+  transform: translate(-50%, -50%);
+}
 :is(body.customer-page, .theme-preview-customer-live) .ticket-progress {
   gap: var(--component-progress-row-gap, 8px);
 }

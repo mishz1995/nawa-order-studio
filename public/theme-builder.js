@@ -100,6 +100,8 @@
     cardBackground: "صورة خلفية البطاقة",
     customerCardRadius: "تقويس بطاقة العميل",
     customerCardPadding: "الحشو الداخلي للبطاقة",
+    templateEnabled: "تفعيل قالب الصورة الكامل",
+    templateImage: "صورة قالب البطاقة الكامل",
     elements: "عناصر البطاقة",
     visible: "إظهار العنصر",
     zone: "الموضع داخل البطاقة",
@@ -110,6 +112,14 @@
     notifications: "زر إشعارات الجاهزية",
     sound: "زر صوت الجاهزية",
     completion: "رسالة الشكر والتقييم",
+    notificationButton: "زر إشعارات الجاهزية نفسه",
+    notificationHint: "نص مساعدة الإشعارات",
+    soundButton: "زر الصوت نفسه",
+    soundHint: "نص مساعدة الصوت",
+    completionMark: "علامة اكتمال الطلب",
+    completionTitle: "عنوان الشكر",
+    reviewPrompt: "رسالة طلب التقييم",
+    reviewButton: "زر التقييم على Google Maps",
     orderNumber: "رقم الطلب",
     customerName: "اسم العميل",
     logo: "شعار المتجر",
@@ -288,7 +298,8 @@
         key === "favicon" ||
         key === "background" ||
         key === "banner" ||
-        key === "cardBackground"
+        key === "cardBackground" ||
+        key === "templateImage"
       )
         return `<label class="theme-control"><span>${esc(label)}${reset}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-image-path="${esc(full)}"><small>${value ? "تم رفع صورة" : "اختر صورة"}</small></label>`;
       return `<label class="theme-control"><span>${esc(label)}${reset}</span><input class="input" data-config-path="${esc(full)}" value="${esc(value)}" maxlength="80"></label>`;
@@ -306,9 +317,14 @@
         delete displayValue.layout;
         delete displayValue.motion;
         delete displayValue.components?.card?.elements;
+        delete displayValue.components?.card?.templateEnabled;
+        delete displayValue.components?.card?.templateImage;
       }
-      if (surface === "customerCard" && component === "card")
+      if (surface === "customerCard" && component === "card") {
         delete displayValue.elements;
+        delete displayValue.templateEnabled;
+        delete displayValue.templateImage;
+      }
       const fields = Object.entries(displayValue)
         .filter(([key]) => key !== "assets")
         .map(
@@ -335,6 +351,18 @@
       "card",
       "elements",
     ];
+    const cardThemeSettings = () => {
+      const layerPath = ["surfaces", "customerCard", mode];
+      let layer = pathRead(draft, layerPath);
+      if (!layer || !layer.components?.card) {
+        layer = window.ThemeSystem.merge(
+          window.ThemeSystem.clone(window.ThemeSystem.DEFAULT_MODE),
+          layer || {},
+        );
+        pathWrite(draft, layerPath, layer);
+      }
+      return layer.components.card;
+    };
     const cardLayoutDefaults = () =>
       window.ThemeSystem.DEFAULT_MODE.components.card.elements;
     const cardLayout = () => {
@@ -372,14 +400,33 @@
       "divider",
       "item",
       "prepTime",
+      "notificationButton",
+      "notificationHint",
+      "soundButton",
+      "soundHint",
+      "completionMark",
+      "completionTitle",
+      "reviewPrompt",
+      "reviewButton",
     ];
-    const cardLayoutControls = () =>
-      `<section class="theme-card-layout"><div class="theme-card-layout-head"><div><h3>محرر بطاقة العميل</h3><p>نموذج 09 هو الافتراضي. انقر عنصرًا في المعاينة لتحديده، أو اسحبه لتغيير ترتيبه وقسمه. تعديلاتك تظهر فورًا على البطاقة نفسها.</p></div><div class="theme-card-layout-json"><button class="mini-button" type="button" id="cardLayoutExport">تصدير JSON</button><label class="mini-button" for="cardLayoutImport">استيراد JSON</label><input id="cardLayoutImport" type="file" accept="application/json,.json" hidden></div></div><div class="theme-card-editor-panel" id="cardElementEditor" aria-live="polite"></div><small>المعاينة تستخدم بنية بطاقة العميل نفسها. احفظ المسودة ثم انشرها لتظهر للعميل.</small></section>`;
+    const templateGroupElements = ["notifications", "sound", "completion"];
+    const cardTemplateOn = () => {
+      const settings = cardThemeSettings();
+      return Boolean(settings.templateEnabled && settings.templateImage);
+    };
+    const editableCardElementNames = () => cardTemplateOn()
+      ? cardElementNames.filter((id) => !templateGroupElements.includes(id))
+      : cardElementNames;
+    const cardLayoutControls = () => {
+      const settings = cardThemeSettings();
+      return `<section class="theme-card-layout"><div class="theme-card-layout-head"><div><h3>محرر بطاقة العميل</h3><p>نموذج 09 هو الافتراضي. فعّل قالب الصورة لرفع التصميم كاملًا، ثم اسحب العناصر والأزرار فوق القالب وعدّل إحداثياتها بدقة.</p></div><div class="theme-card-layout-json"><button class="mini-button" type="button" id="cardLayoutExport">تصدير JSON</button><label class="mini-button" for="cardLayoutImport">استيراد JSON</label><input id="cardLayoutImport" type="file" accept="application/json,.json" hidden></div></div><div class="theme-card-template-controls"><label class="check-option"><input id="cardTemplateEnabled" type="checkbox" ${settings.templateEnabled ? "checked" : ""}> استخدام القالب الكامل لهذه البطاقة</label><label class="mini-button theme-template-upload">${settings.templateImage ? "استبدال صورة القالب" : "رفع صورة البطاقة كاملة"}<input id="cardTemplateUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>${settings.templateImage ? '<button class="mini-button del" id="cardTemplateRemove" type="button">إزالة صورة القالب</button><span class="subtle">تم رفع قالب لهذه الوجهة.</span>' : '<span class="subtle">ارفع صورة القالب ثم فعّلها. النموذج 09 يبقى افتراضيًا قبل التفعيل.</span>'}</div><div class="theme-card-editor-panel" id="cardElementEditor" aria-live="polite"></div><small>الصورة والمواقع محفوظة في مسودة الثيم. عاين البطاقة على الجوال والآيباد والكمبيوتر، ثم احفظ وانشر عند الاعتماد.</small></section>`;
+    };
 
     const cardElementEditor = () => {
-      const id = cardElementNames.includes(selectedCardElement)
+      const availableElements = editableCardElementNames();
+      const id = availableElements.includes(selectedCardElement)
           ? selectedCardElement
-          : cardElementNames[0],
+          : availableElements[0],
         item = cardLayout()[id] || {},
         previewNode = view.querySelector(
           `#themePreview [data-card-element="${id}"]`,
@@ -393,13 +440,62 @@
         },
         textColor = toHex(item.textColor === "inherit" ? computed?.color : item.textColor, "#252821"),
         backgroundColor = toHex(item.backgroundColor === "transparent" ? computed?.backgroundColor : item.backgroundColor, "#ffffff");
-      return `<div class="theme-card-editor-title"><div><strong>${esc(labels[id])}</strong><small>تخصيص العنصر المحدد</small></div><select class="input" id="cardEditorElement" aria-label="اختر عنصر البطاقة">${cardElementNames.map((name) => `<option value="${name}" ${name === id ? "selected" : ""}>${esc(labels[name])}</option>`).join("")}</select></div><div class="theme-card-editor-grid"><label><span>إظهار العنصر</span><input type="checkbox" data-card-property="visible" ${item.visible !== false ? "checked" : ""}></label><label><span>القسم</span><select class="input" data-card-property="zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>الحالة</option><option value="details" ${item.zone === "details" ? "selected" : ""}>التفاصيل</option></select></label>${[["order", "الترتيب", 1, 12, item.order || "1"], ["widthPercent", "العرض ٪ · صفر تلقائي", 0, 100, item.widthPercent || 0], ["fontSize", "حجم الخط · صفر تلقائي", 0, 48, item.fontSize || 0], ["marginTop", "المسافة العلوية", 0, 64, item.marginTop || 0], ["padding", "الحشو الداخلي", 0, 48, item.padding || 0], ["radius", "استدارة الحواف", 0, 32, item.radius || 0]].map(([key, label, min, max, value]) => `<label class="theme-card-range"><span>${label}<output>${value}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}"></label>`).join("")}<label><span>محاذاة النص</span><select class="input" data-card-property="align"><option value="start" ${item.align === "start" ? "selected" : ""}>بداية</option><option value="center" ${item.align === "center" ? "selected" : ""}>وسط</option><option value="end" ${item.align === "end" ? "selected" : ""}>نهاية</option></select></label><label><span>لون النص</span><input type="color" value="${textColor}" data-card-property="textColor"></label><label><span>لون خلفية العنصر</span><input type="color" value="${backgroundColor}" data-card-property="backgroundColor"></label></div><button class="mini-button" type="button" id="resetCardElement">إعادة ضبط هذا العنصر</button>`;
+      const templateOn = cardTemplateOn();
+      return `<div class="theme-card-editor-title"><div><strong>${esc(labels[id])}</strong><small>${templateOn ? "اسحب العنصر داخل البطاقة أو استخدم قيم الموضع بالنسب المئوية." : "تخصيص العنصر المحدد"}</small></div><select class="input" id="cardEditorElement" aria-label="اختر عنصر البطاقة">${availableElements.map((name) => `<option value="${name}" ${name === id ? "selected" : ""}>${esc(labels[name])}</option>`).join("")}</select></div><div class="theme-card-editor-grid"><label><span>إظهار العنصر</span><input type="checkbox" data-card-property="visible" ${item.visible !== false ? "checked" : ""}></label>${templateOn ? "" : `<label><span>القسم</span><select class="input" data-card-property="zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>الحالة</option><option value="details" ${item.zone === "details" ? "selected" : ""}>التفاصيل</option></select></label>`}${templateOn ? [["xPercent", "الموضع الأفقي ٪", 0, 100, item.xPercent ?? 50], ["yPercent", "الموضع العمودي ٪", 0, 100, item.yPercent ?? 50], ["widthPercent", "العرض ٪ · صفر تلقائي", 0, 100, item.widthPercent || 0], ["fontSize", "حجم الخط · صفر تلقائي", 0, 48, item.fontSize || 0]].map(([key, label, min, max, value]) => `<label class="theme-card-range"><span>${label}<output>${value}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}"></label>`).join("") : [["order", "الترتيب", 1, 12, item.order || "1"], ["widthPercent", "العرض ٪ · صفر تلقائي", 0, 100, item.widthPercent || 0], ["fontSize", "حجم الخط · صفر تلقائي", 0, 48, item.fontSize || 0], ["marginTop", "المسافة العلوية", 0, 64, item.marginTop || 0], ["padding", "الحشو الداخلي", 0, 48, item.padding || 0], ["radius", "استدارة الحواف", 0, 32, item.radius || 0]].map(([key, label, min, max, value]) => `<label class="theme-card-range"><span>${label}<output>${value}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}"></label>`).join("")}<label><span>محاذاة النص</span><select class="input" data-card-property="align"><option value="start" ${item.align === "start" ? "selected" : ""}>بداية</option><option value="center" ${item.align === "center" ? "selected" : ""}>وسط</option><option value="end" ${item.align === "end" ? "selected" : ""}>نهاية</option></select></label><label><span>لون النص</span><input type="color" value="${textColor}" data-card-property="textColor"></label><label><span>لون خلفية العنصر</span><input type="color" value="${backgroundColor}" data-card-property="backgroundColor"></label></div><button class="mini-button" type="button" id="resetCardElement">إعادة ضبط هذا العنصر</button>`;
     };
     const renderCardElementPanel = () => {
       const editor = view.querySelector("#cardElementEditor");
       if (!editor) return;
       editor.innerHTML = cardElementEditor();
       bindCardElementEditor();
+    };
+    const bindCardTemplateControls = () => {
+      if (view.dataset.cardTemplateEventsBound === "true") return;
+      view.dataset.cardTemplateEventsBound = "true";
+      view.addEventListener("change", async (event) => {
+        const input = event.target;
+        if (input.id === "cardTemplateEnabled") {
+          cardThemeSettings().templateEnabled = input.checked;
+          preview();
+          renderCardElementPanel();
+          return;
+        }
+        if (input.id !== "cardTemplateUpload") return;
+        const file = input.files?.[0];
+        if (!file) return;
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+          alert("اختر صورة PNG أو JPEG أو WebP.");
+          input.value = "";
+          return;
+        }
+        if (file.size > 1_000_000) {
+          alert("حجم صورة القالب يجب أن يكون أقل من 1 ميغابايت حتى تُحفظ بأمان ضمن إعداد الثيم.");
+          input.value = "";
+          return;
+        }
+        try {
+          const image = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          if (image.length > 1_500_000) throw new Error("حجم الصورة بعد تجهيزها تجاوز الحد المسموح.");
+          cardThemeSettings().templateImage = image;
+          preview();
+          renderCardElementPanel();
+          input.value = "";
+        } catch (error) {
+          alert(error.message || "تعذر قراءة صورة القالب.");
+        }
+      });
+      view.addEventListener("click", (event) => {
+        if (event.target.id !== "cardTemplateRemove") return;
+        if (!confirm("إزالة صورة القالب من المسودة؟")) return;
+        cardThemeSettings().templateImage = "";
+        cardThemeSettings().templateEnabled = false;
+        render();
+      });
     };
     const bindCardElementEditor = () => {
       const editor = view.querySelector("#cardElementEditor");
@@ -495,7 +591,7 @@
       const dashboard = `<div class="theme-preview-app">${brand}<div class="theme-preview-app-layout"><nav class="theme-preview-sidebar"><b>مساحة المتجر</b><span>الرئيسية</span><span>الطلبات</span><span>قائمة الأصناف</span></nav><main class="theme-preview-main"><h2>إدارة الطلبات</h2><p>متابعة الطلبات الحالية</p><div class="theme-preview-stats"><div><small>طلبات اليوم</small><b>24</b></div><div><small>قيد التحضير</small><b>06</b></div></div>${card("الطلبات الحالية", order + order)}</main></div></div>`;
       const customerName = shop?.name || name;
       const customerLogo = shop?.iconImage || "";
-      const customer = `<div class="theme-preview-customer-live customer-page"><main class="customer-shell"><article class="customer-ticket customer-card customer-card--09 theme-preview-card09" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong>${esc(customerName)}</strong></span><span class="language-toggle">English</span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus">جاري التحضير</h1></div><ol class="ticket-progress" data-card-element="progress"><li class="ticket-progress-step done"><span class="ticket-progress-mark"></span><span>تم استلام الطلب</span></li><li class="ticket-progress-step current"><span class="ticket-progress-mark"></span><span>جاري التحضير</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>جاهز للاستلام</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>شكراً لزيارتك</span></li></ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" type="button" disabled>فعّل إشعار الجاهزية</button><p class="notification-hint">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" type="button" disabled>فعّل صوت الجاهزية</button><p class="notification-hint sound-hint">تعمل النغمة عند بقاء البطاقة مفتوحة.</p></div><div class="ticket-complete ${cardPreviewState === "completed" ? "" : "hidden"}" data-card-element="completion"><span class="ticket-complete-mark">✓</span><h1>شكراً لزيارتك</h1><p>يرجى تقييم تجربتك على Google Maps</p><button class="button review-btn" type="button" disabled>قيّم تجربتك على Google Maps ↗</button></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#128</strong></div><p id="orderCustomer" data-card-element="customerName">باسم: أحمد</p><div class="ticket-store-logo" data-card-element="logo">${customerLogo ? `<img src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">` : `<span>${esc(customerName.slice(0, 1))}</span>`}</div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">لاتيه بارد × 1</p></div><p class="prep-estimate" data-card-element="prepTime">المدة التقديرية: 5 دقائق</p></section></article></main></div>`;      const signage = `<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
+      const customer = `<div class="theme-preview-customer-live customer-page"><main class="customer-shell"><article class="customer-ticket customer-card customer-card--09 theme-preview-card09" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong>${esc(customerName)}</strong></span><span class="language-toggle">English</span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus">جاري التحضير</h1></div><ol class="ticket-progress" data-card-element="progress"><li class="ticket-progress-step done"><span class="ticket-progress-mark"></span><span>تم استلام الطلب</span></li><li class="ticket-progress-step current"><span class="ticket-progress-mark"></span><span>جاري التحضير</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>جاهز للاستلام</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>شكراً لزيارتك</span></li></ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" type="button" disabled>فعّل إشعار الجاهزية</button><p class="notification-hint" data-card-element="notificationHint">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" type="button" disabled>فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint">تعمل النغمة عند بقاء البطاقة مفتوحة.</p></div><div class="ticket-complete ${cardPreviewState === "completed" ? "" : "hidden"}" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark">✓</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><button class="button review-btn" data-card-element="reviewButton" type="button" disabled>قيّم تجربتك على Google Maps ↗</button></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#128</strong></div><p id="orderCustomer" data-card-element="customerName">باسم: أحمد</p><div class="ticket-store-logo" data-card-element="logo">${customerLogo ? `<img src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">` : `<span>${esc(customerName.slice(0, 1))}</span>`}</div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">لاتيه بارد × 1</p></div><p class="prep-estimate" data-card-element="prepTime">المدة التقديرية: 5 دقائق</p></section></article></main></div>`;      const signage = `<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
       const surfaceViews = {
         dashboard,
         orders: `<div class="theme-preview-app">${brand}<main class="theme-preview-main"><h2>الطلبات الحالية</h2><div class="theme-preview-toolbar-row"><input class="input" placeholder="ابحث برقم الطلب أو الصنف"><button class="button soft">كل الحالات</button></div>${order}${order}${order}</main></div>`,
@@ -567,9 +663,9 @@
             "theme-card-editable-selected",
             element.dataset.cardElement === selectedCardElement,
           );
-          element.draggable = true;
+          element.draggable = !(previewCard.classList.contains("customer-ticket--template"));
           element.tabIndex = 0;
-          element.title = `${labels[element.dataset.cardElement]} · انقر للتعديل أو اسحب للترتيب`;
+          element.title = `${labels[element.dataset.cardElement]} · انقر للتعديل أو اسحب لتغيير الموضع`;
         });
         if (card) {
           card.onclick = (event) => {
@@ -584,6 +680,34 @@
             );
             renderCardElementPanel();
           };
+          if (card.classList.contains("customer-ticket--template")) {
+            let moving = null;
+            card.onpointerdown = (event) => {
+              const element = event.target.closest("[data-card-element]");
+              if (!element || !card.contains(element) || event.button !== 0) return;
+              moving = element;
+              selectedCardElement = element.dataset.cardElement;
+              element.setPointerCapture?.(event.pointerId);
+              event.preventDefault();
+            };
+            card.onpointermove = (event) => {
+              if (!moving) return;
+              const bounds = card.getBoundingClientRect();
+              const x = Math.max(0, Math.min(100, Math.round(((event.clientX - bounds.left) / bounds.width) * 100)));
+              const y = Math.max(0, Math.min(100, Math.round(((event.clientY - bounds.top) / bounds.height) * 100)));
+              const settings = cardLayout()[moving.dataset.cardElement];
+              settings.xPercent = x;
+              settings.yPercent = y;
+              moving.style.left = `${x}%`;
+              moving.style.top = `${y}%`;
+            };
+            card.onpointerup = card.onpointercancel = () => {
+              if (!moving) return;
+              moving = null;
+              preview();
+              renderCardElementPanel();
+            };
+          }
           let draggedElement = "";
           card.ondragstart = (event) => {
             const element = event.target.closest("[data-card-element]");
@@ -941,6 +1065,11 @@
               reader.onerror = reject;
               reader.readAsDataURL(file);
             });
+            if (input.dataset.imagePath.endsWith("templateImage") && value.length > 1_500_000) {
+              alert("حجم القالب بعد الترميز يتجاوز الحد الآمن. استخدم صورة WebP أو JPEG أصغر.");
+              input.value = "";
+              return;
+            }
             pathWrite(activeLayer(), input.dataset.imagePath.split("."), value);
             preview();
           }),
@@ -1100,7 +1229,10 @@
           }),
       );
       preview();
-      if (surface === "customerCard") renderCardElementPanel();
+      if (surface === "customerCard") {
+        renderCardElementPanel();
+        bindCardTemplateControls();
+      }
     }
     // يحفظ المسودة في الخادم من دون نشرها للمستخدمين.
     async function saveDraft() {

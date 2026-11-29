@@ -53,7 +53,7 @@
     info: "#9fc6d7",
   };
   // إعداد أساسي لكل عنصر في بطاقة العميل؛ القيم الجديدة لا تغيّر شكل النموذج 09 حتى يخصصها الأدمن.
-  const customerCardElement = (zone, order) => ({
+  const customerCardElement = (zone, order, xPercent, yPercent) => ({
     visible: true,
     zone,
     order,
@@ -65,6 +65,9 @@
     radius: 0,
     textColor: "inherit",
     backgroundColor: "transparent",
+    // مواضع نسبية من مركز العنصر، وتُستخدم فقط عند تفعيل صورة القالب.
+    xPercent: xPercent ?? (zone === "status" ? 35 : 82),
+    yPercent: yPercent ?? Math.min(92, 10 + (Number(order) - 1) * 14),
   });
   const mode = (palette) => ({
     colors: { ...palette },
@@ -113,6 +116,8 @@
         shadow: "soft",
         customerCardRadius: 24,
         customerCardPadding: 16,
+        templateEnabled: false,
+        templateImage: "",
         elements: {
           brand: customerCardElement("status", "1"),
           status: customerCardElement("status", "2"),
@@ -120,6 +125,14 @@
           notifications: customerCardElement("status", "4"),
           sound: customerCardElement("status", "5"),
           completion: customerCardElement("status", "6"),
+          notificationButton: customerCardElement("status", "7", 35, 75),
+          notificationHint: customerCardElement("status", "8", 35, 82),
+          soundButton: customerCardElement("status", "9", 35, 88),
+          soundHint: customerCardElement("status", "10", 35, 94),
+          completionMark: customerCardElement("status", "11", 50, 38),
+          completionTitle: customerCardElement("status", "12", 50, 54),
+          reviewPrompt: customerCardElement("status", "13", 50, 68),
+          reviewButton: customerCardElement("status", "14", 50, 82),
           orderNumber: customerCardElement("details", "1"),
           customerName: customerCardElement("details", "2"),
           logo: customerCardElement("details", "3"),
@@ -201,6 +214,8 @@
     qr: ["none", "fade", "scale"],
   };
   const numericLimits = {
+    xPercent: [0, 100],
+    yPercent: [0, 100],
     bodySize: [12, 24],
     headingSize: [16, 56],
     bodyWeight: [300, 900],
@@ -329,6 +344,12 @@
             : typeof options.safeImage === "function"
               ? options.safeImage(raw) || null
               : null;
+      if (/\.components\.card\.templateImage$/.test(path))
+        return raw === ""
+          ? ""
+          : typeof options.safeImage === "function"
+            ? options.safeImage(raw) || null
+            : null;
       if (
         field === "bodyFont" ||
         field === "headingFont" ||
@@ -749,25 +770,36 @@
       if (value !== undefined && value !== null)
         target.style.setProperty(key, value);
     target.style.colorScheme = modeName;
-    applyCustomerCardLayout(target, card.elements || {});
+    applyCustomerCardLayout(target, card);
   }
 
   /** يرتب عناصر بطاقة العميل حسب إعدادات المتجر دون تغيير بيانات الطلب. */
-  function applyCustomerCardLayout(target, elements) {
+  function applyCustomerCardLayout(target, cardConfig = {}) {
     if (!target?.querySelector) return;
     const layoutRoot = target.matches?.("[data-card-layout-root]")
       ? target
       : target.querySelector("[data-card-layout-root]");
     if (!layoutRoot) return;
+    const elements = cardConfig.elements || {};
+    layoutRoot.classList.toggle("customer-ticket--template", cardConfig.templateEnabled === true && Boolean(cardConfig.templateImage));
+    layoutRoot.style.backgroundImage = cardConfig.templateEnabled && cardConfig.templateImage
+      ? `url("${cardConfig.templateImage}")`
+      : "";
     layoutRoot.dataset.cardCompletionZone =
       elements.completion?.zone === "details" ? "details" : "status";
+    const independentButtonElements = new Set([
+      "notificationButton", "notificationHint", "soundButton", "soundHint",
+      "completionMark", "completionTitle", "reviewPrompt", "reviewButton",
+    ]);
     for (const node of layoutRoot.querySelectorAll("[data-card-element]")) {
-      const settings = elements[node.dataset.cardElement];
+      const elementId = node.dataset.cardElement,
+        settings = elements[elementId];
       if (!settings) continue;
+      if (independentButtonElements.has(elementId) && !(cardConfig.templateEnabled && cardConfig.templateImage)) continue;
       node.classList.toggle("card-element-hidden", settings.visible === false);
       const zone = settings.zone === "status" ? "status" : "details";
       const zoneNode = layoutRoot.querySelector(`[data-card-zone="${zone}"]`);
-      if (zoneNode && node.parentElement !== zoneNode) zoneNode.append(node);
+      if (!(cardConfig.templateEnabled && cardConfig.templateImage) && zoneNode && node.parentElement !== zoneNode) zoneNode.append(node);
       node.style.order = String(settings.order || "1");
       node.style.width = settings.widthPercent
         ? `${settings.widthPercent}%`
@@ -787,6 +819,15 @@
         settings.backgroundColor && settings.backgroundColor !== "transparent"
           ? settings.backgroundColor
           : "";
+      if (cardConfig.templateEnabled && cardConfig.templateImage && !["notifications", "sound", "completion"].includes(elementId)) {
+        node.style.left = `${settings.xPercent ?? 50}%`;
+        node.style.top = `${settings.yPercent ?? 50}%`;
+        node.style.transform = "translate(-50%, -50%)";
+      } else {
+        node.style.left = "";
+        node.style.top = "";
+        node.style.transform = "";
+      }
     }
   }
 
