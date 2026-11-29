@@ -3,4 +3,3 @@ node_modules/
 data/*
 !.gitkeep
 *.log
-.hallmark/salt

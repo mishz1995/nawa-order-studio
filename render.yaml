@@ -1,6 +1,7 @@
+# Blueprints الخاصة بخدمة ويب STEP على Render.
 services:
   - type: web
-    name: nawa-order-studio
+    name: step-order
     runtime: node
     plan: free
     buildCommand: npm ci
