@@ -209,6 +209,7 @@
       mode = "light",
       device = "desktop",
       cardPreviewState = "active",
+      selectedCardElement = "brand",
       draft,
       catalog = [],
       shops = [],
@@ -295,15 +296,24 @@
     const controlsFor = () => {
       const val = activeLayer();
       const displayValue = clone(val);
-      if (surface === "customerCard" && component === "all")
+      if (surface === "customerCard" && component === "all") {
+        const allowedCardComponents = ["card", "button", "orderStatus", "progress"];
+        displayValue.components = Object.fromEntries(
+          allowedCardComponents
+            .filter((id) => displayValue.components?.[id])
+            .map((id) => [id, displayValue.components[id]]),
+        );
+        delete displayValue.layout;
+        delete displayValue.motion;
         delete displayValue.components?.card?.elements;
+      }
       if (surface === "customerCard" && component === "card")
         delete displayValue.elements;
       const fields = Object.entries(displayValue)
         .filter(([key]) => key !== "assets")
         .map(
           ([key, value]) =>
-            `<details class="theme-group" open><summary>${esc(labels[key] || key)}</summary>${makeFields(value, [key])}</details>`,
+            `<details class="theme-group" ${surface === "customerCard" ? "" : "open"}><summary>${esc(labels[key] || key)}</summary>${makeFields(value, [key])}</details>`,
         )
         .join("");
       const themeAssets = val.assets ? { ...val.assets } : null;
@@ -364,14 +374,68 @@
       "prepTime",
     ];
     const cardLayoutControls = () =>
-      `<section class="theme-card-layout"><div class="theme-card-layout-head"><div><h3>بطاقة العميل</h3><p>نموذج 09 هو الافتراضي. يمكنك تغيير تخطيط المتجر من إعداداته في أي وقت، وتخصيص ألوان البطاقة وخطوطها ومقاسها وعناصرها هنا.</p></div><div class="theme-card-layout-json"><button class="mini-button" type="button" id="cardLayoutExport">تصدير JSON</button><label class="mini-button" for="cardLayoutImport">استيراد JSON</label><input id="cardLayoutImport" type="file" accept="application/json,.json" hidden></div></div><div class="theme-card-layout-grid">${cardElementNames
-        .map((id) => {
-          const item = cardLayout()[id];
-          return `<fieldset class="theme-card-layout-item"><legend>${esc(labels[id])}</legend><label><span>${esc(labels.visible)}</span><input type="checkbox" data-card-layout="${id}.visible" ${item.visible ? "checked" : ""}></label><label><span>${esc(labels.zone)}</span><select class="input" data-card-layout="${id}.zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>قسم الحالة</option><option value="details" ${item.zone === "details" ? "selected" : ""}>قسم التفاصيل</option></select></label><label><span>${esc(labels.order)}</span><select class="input" data-card-layout="${id}.order">${enums.order.map((order) => `<option value="${order}" ${item.order === order ? "selected" : ""}>${esc(enumLabels.order[order])}</option>`).join("")}</select></label></fieldset>`;
-        })
-        .join(
-          "",
-        )}</div><small>ملف البطاقة يتضمن إعدادات واجهة العميل والوضع المحدد، بما فيها الألوان والخطوط والمقاسات وتوزيع العناصر وترتيبها.</small></section>`;
+      `<section class="theme-card-layout"><div class="theme-card-layout-head"><div><h3>محرر بطاقة العميل</h3><p>نموذج 09 هو الافتراضي. انقر عنصرًا في المعاينة لتحديده، أو اسحبه لتغيير ترتيبه وقسمه. تعديلاتك تظهر فورًا على البطاقة نفسها.</p></div><div class="theme-card-layout-json"><button class="mini-button" type="button" id="cardLayoutExport">تصدير JSON</button><label class="mini-button" for="cardLayoutImport">استيراد JSON</label><input id="cardLayoutImport" type="file" accept="application/json,.json" hidden></div></div><div class="theme-card-editor-panel" id="cardElementEditor" aria-live="polite"></div><small>المعاينة تستخدم بنية بطاقة العميل نفسها. احفظ المسودة ثم انشرها لتظهر للعميل.</small></section>`;
+
+    const cardElementEditor = () => {
+      const id = cardElementNames.includes(selectedCardElement)
+          ? selectedCardElement
+          : cardElementNames[0],
+        item = cardLayout()[id] || {},
+        previewNode = view.querySelector(
+          `#themePreview [data-card-element="${id}"]`,
+        ),
+        computed = previewNode ? getComputedStyle(previewNode) : null,
+        toHex = (value, fallback) => {
+          const match = String(value || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+          if (match?.[4] === "0") return fallback;
+          if (!match) return /^#[0-9a-f]{6}$/i.test(value || "") ? value : fallback;
+          return `#${match.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("")}`;
+        },
+        textColor = toHex(item.textColor === "inherit" ? computed?.color : item.textColor, "#252821"),
+        backgroundColor = toHex(item.backgroundColor === "transparent" ? computed?.backgroundColor : item.backgroundColor, "#ffffff");
+      return `<div class="theme-card-editor-title"><div><strong>${esc(labels[id])}</strong><small>تخصيص العنصر المحدد</small></div><select class="input" id="cardEditorElement" aria-label="اختر عنصر البطاقة">${cardElementNames.map((name) => `<option value="${name}" ${name === id ? "selected" : ""}>${esc(labels[name])}</option>`).join("")}</select></div><div class="theme-card-editor-grid"><label><span>إظهار العنصر</span><input type="checkbox" data-card-property="visible" ${item.visible !== false ? "checked" : ""}></label><label><span>القسم</span><select class="input" data-card-property="zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>الحالة</option><option value="details" ${item.zone === "details" ? "selected" : ""}>التفاصيل</option></select></label>${[["order", "الترتيب", 1, 12, item.order || "1"], ["widthPercent", "العرض ٪ · صفر تلقائي", 0, 100, item.widthPercent || 0], ["fontSize", "حجم الخط · صفر تلقائي", 0, 48, item.fontSize || 0], ["marginTop", "المسافة العلوية", 0, 64, item.marginTop || 0], ["padding", "الحشو الداخلي", 0, 48, item.padding || 0], ["radius", "استدارة الحواف", 0, 32, item.radius || 0]].map(([key, label, min, max, value]) => `<label class="theme-card-range"><span>${label}<output>${value}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}"></label>`).join("")}<label><span>محاذاة النص</span><select class="input" data-card-property="align"><option value="start" ${item.align === "start" ? "selected" : ""}>بداية</option><option value="center" ${item.align === "center" ? "selected" : ""}>وسط</option><option value="end" ${item.align === "end" ? "selected" : ""}>نهاية</option></select></label><label><span>لون النص</span><input type="color" value="${textColor}" data-card-property="textColor"></label><label><span>لون خلفية العنصر</span><input type="color" value="${backgroundColor}" data-card-property="backgroundColor"></label></div><button class="mini-button" type="button" id="resetCardElement">إعادة ضبط هذا العنصر</button>`;
+    };
+    const renderCardElementPanel = () => {
+      const editor = view.querySelector("#cardElementEditor");
+      if (!editor) return;
+      editor.innerHTML = cardElementEditor();
+      bindCardElementEditor();
+    };
+    const bindCardElementEditor = () => {
+      const editor = view.querySelector("#cardElementEditor");
+      if (!editor) return;
+      editor.querySelector("#cardEditorElement").onchange = (event) => {
+        selectedCardElement = event.target.value;
+        renderCardElementPanel();
+        preview();
+      };
+      editor.querySelectorAll("[data-card-property]").forEach((input) => {
+        const updateProperty = () => {
+          const key = input.dataset.cardProperty,
+            item = cardLayout()[selectedCardElement];
+          item[key] = input.type === "checkbox"
+            ? input.checked
+            : input.type === "range"
+              ? key === "order"
+                ? String(input.value)
+                : Number(input.value)
+              : input.value;
+          if (key === "zone") {
+            const existingOrders = cardElementNames
+              .filter((elementId) => elementId !== selectedCardElement && cardLayout()[elementId].zone === item.zone)
+              .map((elementId) => Number(cardLayout()[elementId].order) || 0);
+            item.order = String(Math.min(12, Math.max(0, ...existingOrders) + 1));
+          }
+          if (input.type === "range") input.previousElementSibling.querySelector("output").value = input.value;
+          preview();
+        };
+        input.addEventListener(input.type === "range" ? "input" : "change", updateProperty);
+      });
+      editor.querySelector("#resetCardElement").onclick = () => {
+        cardLayout()[selectedCardElement] = clone(cardLayoutDefaults()[selectedCardElement]);
+        render();
+      };
+    };
     const logoFor = (modeName) =>
       draft?.modes?.[modeName]?.assets?.[
         modeName === "dark" ? "logoDark" : "logoLight"
@@ -431,8 +495,7 @@
       const dashboard = `<div class="theme-preview-app">${brand}<div class="theme-preview-app-layout"><nav class="theme-preview-sidebar"><b>مساحة المتجر</b><span>الرئيسية</span><span>الطلبات</span><span>قائمة الأصناف</span></nav><main class="theme-preview-main"><h2>إدارة الطلبات</h2><p>متابعة الطلبات الحالية</p><div class="theme-preview-stats"><div><small>طلبات اليوم</small><b>24</b></div><div><small>قيد التحضير</small><b>06</b></div></div>${card("الطلبات الحالية", order + order)}</main></div></div>`;
       const customerName = shop?.name || name;
       const customerLogo = shop?.iconImage || "";
-      const customer = `<section class="theme-preview-customer"><div class="theme-preview-card09" data-card-layout-root><section class="theme-preview-card09-status" data-card-zone="status"><header data-card-element="brand"><strong>${esc(customerName)}</strong><span>English</span></header><div class="theme-preview-card09-current" data-card-element="status"><small>حالة الطلب</small><b>جاري التحضير</b></div><ol data-card-element="progress"><li class="done">تم استلام الطلب</li><li class="current">جاري التحضير</li><li>جاهز للاستلام</li><li>شكراً لزيارتك</li></ol><div class="theme-preview-card09-alert" data-card-element="notifications"><b>فعّل إشعار الجاهزية</b><small>فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</small></div><div class="theme-preview-card09-alert" data-card-element="sound"><b>فعّل صوت الجاهزية</b><small>تعمل النغمة عند بقاء البطاقة مفتوحة.</small></div><div class="theme-preview-card09-complete" data-card-element="completion"><b>شكراً لزيارتك</b><small>يرجى تقييم تجربتك</small></div></section><section class="theme-preview-card09-info" data-card-zone="details"><div class="theme-preview-card09-number" data-card-element="orderNumber"><small>طلب</small><strong>#128</strong></div><span class="theme-preview-card09-customer" data-card-element="customerName">باسم: أحمد</span>${customerLogo ? `<img class="theme-preview-card09-logo" data-card-element="logo" src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">` : ""}<div class="theme-preview-card09-rule" data-card-element="divider"></div><div class="theme-preview-card09-item" data-card-element="item"><small>تفاصيل الطلب</small><b>لاتيه بارد × 1</b></div><span class="theme-preview-card09-estimate" data-card-element="prepTime">المدة التقديرية: 5 دقائق</span></section></div></section>`;
-      const signage = `<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
+      const customer = `<div class="theme-preview-customer-live customer-page"><main class="customer-shell"><article class="customer-ticket customer-card customer-card--09 theme-preview-card09" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong>${esc(customerName)}</strong></span><span class="language-toggle">English</span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus">جاري التحضير</h1></div><ol class="ticket-progress" data-card-element="progress"><li class="ticket-progress-step done"><span class="ticket-progress-mark"></span><span>تم استلام الطلب</span></li><li class="ticket-progress-step current"><span class="ticket-progress-mark"></span><span>جاري التحضير</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>جاهز للاستلام</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>شكراً لزيارتك</span></li></ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" type="button" disabled>فعّل إشعار الجاهزية</button><p class="notification-hint">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" type="button" disabled>فعّل صوت الجاهزية</button><p class="notification-hint sound-hint">تعمل النغمة عند بقاء البطاقة مفتوحة.</p></div><div class="ticket-complete ${cardPreviewState === "completed" ? "" : "hidden"}" data-card-element="completion"><span class="ticket-complete-mark">✓</span><h1>شكراً لزيارتك</h1><p>يرجى تقييم تجربتك على Google Maps</p><button class="button review-btn" type="button" disabled>قيّم تجربتك على Google Maps ↗</button></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#128</strong></div><p id="orderCustomer" data-card-element="customerName">باسم: أحمد</p><div class="ticket-store-logo" data-card-element="logo">${customerLogo ? `<img src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">` : `<span>${esc(customerName.slice(0, 1))}</span>`}</div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">لاتيه بارد × 1</p></div><p class="prep-estimate" data-card-element="prepTime">المدة التقديرية: 5 دقائق</p></section></article></main></div>`;      const signage = `<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
       const surfaceViews = {
         dashboard,
         orders: `<div class="theme-preview-app">${brand}<main class="theme-preview-main"><h2>الطلبات الحالية</h2><div class="theme-preview-toolbar-row"><input class="input" placeholder="ابحث برقم الطلب أو الصنف"><button class="button soft">كل الحالات</button></div>${order}${order}${order}</main></div>`,
@@ -481,7 +544,7 @@
         const completed = cardPreviewState === "completed";
         previewCard.classList.toggle("is-completed", completed);
         for (const [selector, show] of [
-          [".theme-preview-card09-current", !completed],
+          ['[data-card-element="status"]', !completed],
           ['[data-card-element="notifications"]', !completed],
           ['[data-card-element="sound"]', !completed],
           ['[data-card-element="completion"]', completed],
@@ -493,9 +556,77 @@
         ])
           previewCard
             .querySelector(selector)
-            ?.classList.toggle("preview-state-hidden", !show);
+            ?.classList.toggle("hidden", !show);
       }
       window.ThemeSystem.setCssVariables(stage, resolved, mode);
+      if (activeSurface === "customerCard") {
+        const card = stage.querySelector(".customer-ticket");
+        card?.querySelectorAll("[data-card-element]").forEach((element) => {
+          element.classList.add("theme-card-editable");
+          element.classList.toggle(
+            "theme-card-editable-selected",
+            element.dataset.cardElement === selectedCardElement,
+          );
+          element.draggable = true;
+          element.tabIndex = 0;
+          element.title = `${labels[element.dataset.cardElement]} · انقر للتعديل أو اسحب للترتيب`;
+        });
+        if (card) {
+          card.onclick = (event) => {
+            const element = event.target.closest("[data-card-element]");
+            if (!element || !card.contains(element)) return;
+            selectedCardElement = element.dataset.cardElement;
+            card.querySelectorAll("[data-card-element]").forEach((node) =>
+              node.classList.toggle(
+                "theme-card-editable-selected",
+                node.dataset.cardElement === selectedCardElement,
+              ),
+            );
+            renderCardElementPanel();
+          };
+          let draggedElement = "";
+          card.ondragstart = (event) => {
+            const element = event.target.closest("[data-card-element]");
+            if (!element) return;
+            draggedElement = element.dataset.cardElement;
+            event.dataTransfer?.setData("text/plain", draggedElement);
+            if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+            element.classList.add("theme-card-editable-dragging");
+          };
+          card.ondragend = () =>
+            card
+              .querySelectorAll(".theme-card-editable-dragging")
+              .forEach((node) => node.classList.remove("theme-card-editable-dragging"));
+          card.ondragover = (event) => {
+            if (event.target.closest("[data-card-zone], [data-card-element]"))
+              event.preventDefault();
+          };
+          card.ondrop = (event) => {
+            const draggedId = draggedElement || event.dataTransfer?.getData("text/plain"),
+              source = cardElementNames.includes(draggedId)
+                ? [...card.querySelectorAll("[data-card-element]")].find((node) => node.dataset.cardElement === draggedId)
+                : null,
+              destinationElement = event.target.closest("[data-card-element]"),
+              destinationZone = event.target.closest("[data-card-zone]");
+            if (!source || source === destinationElement) return;
+            event.preventDefault();
+            const zone = destinationZone || destinationElement?.closest("[data-card-zone]");
+            if (!zone) return;
+            const destination = destinationElement?.parentElement === zone ? destinationElement : null,
+              after = destination && event.clientY > destination.getBoundingClientRect().top + destination.offsetHeight / 2;
+            zone.insertBefore(source, destination ? after ? destination.nextSibling : destination : null);
+            const items = [...zone.children].filter((node) => node.matches("[data-card-element]"));
+            items.forEach((node, index) => {
+              const settings = cardLayout()[node.dataset.cardElement];
+              settings.zone = zone.dataset.cardZone;
+              settings.order = String(index + 1);
+            });
+            selectedCardElement = draggedId;
+            preview();
+            renderCardElementPanel();
+          };
+        }
+      }
     }
     // يعيد رسم عناصر المحرر بعد تغيير الوضع أو الوجهة أو الإعدادات.
     function render() {
@@ -667,16 +798,6 @@
                 value;
             if (input.type === "color")
               input.nextElementSibling.textContent = value;
-            preview();
-          }),
-      );
-      view.querySelectorAll("[data-card-layout]").forEach(
-        (input) =>
-          (input.onchange = () => {
-            const [id, key] = input.dataset.cardLayout.split("."),
-              value = cardLayout()[id];
-            value[key] =
-              input.type === "checkbox" ? input.checked : input.value;
             preview();
           }),
       );
@@ -979,6 +1100,7 @@
           }),
       );
       preview();
+      if (surface === "customerCard") renderCardElementPanel();
     }
     // يحفظ المسودة في الخادم من دون نشرها للمستخدمين.
     async function saveDraft() {

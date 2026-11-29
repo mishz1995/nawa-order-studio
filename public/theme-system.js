@@ -52,6 +52,20 @@
     error: "#f08c7e",
     info: "#9fc6d7",
   };
+  // إعداد أساسي لكل عنصر في بطاقة العميل؛ القيم الجديدة لا تغيّر شكل النموذج 09 حتى يخصصها الأدمن.
+  const customerCardElement = (zone, order) => ({
+    visible: true,
+    zone,
+    order,
+    widthPercent: 0,
+    fontSize: 0,
+    align: "start",
+    marginTop: 0,
+    padding: 0,
+    radius: 0,
+    textColor: "inherit",
+    backgroundColor: "transparent",
+  });
   const mode = (palette) => ({
     colors: { ...palette },
     typography: {
@@ -100,18 +114,18 @@
         customerCardRadius: 24,
         customerCardPadding: 16,
         elements: {
-          brand: { visible: true, zone: "status", order: "1" },
-          status: { visible: true, zone: "status", order: "2" },
-          progress: { visible: true, zone: "status", order: "3" },
-          notifications: { visible: true, zone: "status", order: "4" },
-          sound: { visible: true, zone: "status", order: "5" },
-          completion: { visible: true, zone: "status", order: "6" },
-          orderNumber: { visible: true, zone: "details", order: "1" },
-          customerName: { visible: true, zone: "details", order: "2" },
-          logo: { visible: true, zone: "details", order: "3" },
-          divider: { visible: true, zone: "details", order: "4" },
-          item: { visible: true, zone: "details", order: "5" },
-          prepTime: { visible: true, zone: "details", order: "6" },
+          brand: customerCardElement("status", "1"),
+          status: customerCardElement("status", "2"),
+          progress: customerCardElement("status", "3"),
+          notifications: customerCardElement("status", "4"),
+          sound: customerCardElement("status", "5"),
+          completion: customerCardElement("status", "6"),
+          orderNumber: customerCardElement("details", "1"),
+          customerName: customerCardElement("details", "2"),
+          logo: customerCardElement("details", "3"),
+          divider: customerCardElement("details", "4"),
+          item: customerCardElement("details", "5"),
+          prepTime: customerCardElement("details", "6"),
         },
       },
       input: { radius: 9, height: 44, borderWidth: 1, fontSize: 14 },
@@ -178,7 +192,8 @@
     sidebarPosition: ["right", "left", "bottom"],
     textAlign: ["start", "center", "end"],
     zone: ["status", "details"],
-    order: ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    order: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    align: ["start", "center", "end"],
     shadow: ["none", "soft", "medium"],
     density: ["compact", "normal", "comfortable"],
     entry: ["none", "fade", "fade-up", "slide"],
@@ -222,6 +237,8 @@
     size: [96, 512],
     durationMs: [0, 1500],
     paddingXDesktop: [0, 64],
+    widthPercent: [0, 100],
+    marginTop: [0, 64],
   };
   const fonts = [
     "system",
@@ -285,7 +302,9 @@
           path,
         )
           ? [120, 1200]
-          : numericLimits[field] || [0, 100];
+          : /\.components\.card\.elements\.[^.]+\.fontSize$/.test(path)
+            ? [0, 48]
+            : numericLimits[field] || [0, 100];
       return Number.isFinite(value) && value >= limits[0] && value <= limits[1]
         ? value
         : null;
@@ -294,8 +313,11 @@
       const field = path.split(".").at(-1);
       if (
         path.includes(".colors.") ||
-        /\.components\.qr\.background$/.test(path)
+        /\.components\.qr\.background$/.test(path) ||
+        /\.components\.card\.elements\.[^.]+\.(textColor|backgroundColor)$/.test(path)
       )
+        if (raw === "inherit" || raw === "transparent") return raw;
+        else
         return typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw)
           ? raw.toLowerCase()
           : null;
@@ -747,6 +769,24 @@
       const zoneNode = layoutRoot.querySelector(`[data-card-zone="${zone}"]`);
       if (zoneNode && node.parentElement !== zoneNode) zoneNode.append(node);
       node.style.order = String(settings.order || "1");
+      node.style.width = settings.widthPercent
+        ? `${settings.widthPercent}%`
+        : "";
+      node.style.fontSize = settings.fontSize ? `${settings.fontSize}px` : "";
+      node.style.textAlign = settings.align || "";
+      node.style.marginTop = settings.marginTop
+        ? `${settings.marginTop}px`
+        : "";
+      node.style.padding = settings.padding ? `${settings.padding}px` : "";
+      node.style.borderRadius = settings.radius ? `${settings.radius}px` : "";
+      node.style.color =
+        settings.textColor && settings.textColor !== "inherit"
+          ? settings.textColor
+          : "";
+      node.style.backgroundColor =
+        settings.backgroundColor && settings.backgroundColor !== "transparent"
+          ? settings.backgroundColor
+          : "";
     }
   }
 
