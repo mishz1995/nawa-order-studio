@@ -46,9 +46,13 @@
     headerHeight: "ارتفاع الرأس",
     sectionGap: "المسافة بين الأقسام",
     cardGap: "المسافة بين البطاقات",
+    tabletColumns: "أعمدة الآيباد",
+    mobileColumns: "أعمدة الجوال",
+    tabletContentWidth: "عرض محتوى الآيباد",
+    mobileContentWidth: "عرض محتوى الجوال",
     showLogo: "إظهار الشعار",
     showStoreName: "إظهار اسم المتجر",
-    showPoweredBy: "إظهار Powered by Stap",
+    showPoweredBy: "إظهار عبارة Stap أسفل الصفحة",
     components: "المكونات",
     button: "الأزرار",
     card: "البطاقات",
@@ -74,11 +78,18 @@
     rowHeight: "ارتفاع الصف",
     density: "كثافة الجدول",
     width: "العرض",
+    widthPercent: "عرض العنصر بالنسبة للقسم",
+    xPercent: "الموضع الأفقي داخل البطاقة",
+    yPercent: "الموضع العمودي داخل البطاقة",
+    marginTop: "مسافة أعلى العنصر",
+    align: "محاذاة النص",
+    textColor: "لون النص",
+    backgroundColor: "لون خلفية العنصر",
     markSize: "حجم المؤشر",
     rowGap: "المسافة بين الخطوات",
     lineWidth: "سماكة الخط",
     overlay: "تعتيم الصورة",
-    size: "حجم QR",
+    size: "مقاس رمز QR",
     background: "الخلفية",
     motion: "الحركة",
     enabled: "تفعيل الحركة",
@@ -103,9 +114,9 @@
     templateEnabled: "تفعيل قالب الصورة الكامل",
     templateImage: "صورة قالب البطاقة الكامل",
     elements: "عناصر البطاقة",
-    visible: "إظهار العنصر",
-    zone: "الموضع داخل البطاقة",
-    order: "ترتيب العنصر",
+    visible: "إظهار العنصر للعميل",
+    zone: "القسم الذي يظهر فيه العنصر",
+    order: "ترتيب العنصر داخل القسم",
     brand: "اسم المتجر وشريط اللغة",
     status: "حالة الطلب الحالية",
     progress: "مراحل الطلب",
@@ -168,13 +179,93 @@
     ],
   };
   const enumLabels = {
-    zone: { status: "قسم الحالة", details: "قسم التفاصيل" },
+    appearance: { light: "فاتح دائمًا", dark: "داكن دائمًا", system: "حسب إعداد الجهاز" },
+    sidebarPosition: { right: "يمين الصفحة", left: "يسار الصفحة", bottom: "أسفل الشاشة" },
+    textAlign: { start: "بداية السطر", center: "الوسط", end: "نهاية السطر" },
+    zone: { status: "قسم حالة الطلب", details: "قسم تفاصيل الطلب" },
+    shadow: { none: "بدون ظل", soft: "ظل خفيف", medium: "ظل واضح" },
+    density: { compact: "مضغوط", normal: "عادي", comfortable: "واسع" },
+    entry: { none: "بدون حركة", fade: "ظهور تدريجي", "fade-up": "ظهور من الأسفل", slide: "انزلاق" },
+    status: { none: "بدون حركة", fade: "تلاشي", slide: "انزلاق" },
+    qr: { none: "بدون حركة", fade: "تلاشي", scale: "تكبير تدريجي" },
     order: Object.fromEntries(
       ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((value, index) => [
         value,
         `الموضع ${index + 1}`,
       ]),
     ),
+  };
+  const componentTitles = {
+    button: "الأزرار",
+    card: "بطاقات المحتوى",
+    input: "حقول الإدخال",
+    sidebar: "القائمة الجانبية",
+    table: "الجداول",
+    modal: "النوافذ المنبثقة",
+    notification: "التنبيهات",
+    orderStatus: "شارة حالة الطلب",
+    progress: "مراحل تقدم الطلب",
+    banner: "بانر المتجر",
+    qr: "رمز QR",
+  };
+  const componentHints = {
+    button: "شكل الأزرار وأحجامها داخل هذه الوجهة.",
+    card: "شكل بطاقات المحتوى العامة. إعداد عناصر بطاقة العميل موجود في محرر البطاقة أعلاه.",
+    input: "مظهر حقول الكتابة والإدخال.",
+    sidebar: "حجم عناصر القائمة الجانبية واستدارتها.",
+    table: "ارتفاع صفوف الجداول وكثافة عرضها.",
+    modal: "عرض النافذة المنبثقة واستدارة زواياها.",
+    notification: "شكل صناديق التنبيه داخل الواجهة.",
+    orderStatus: "مظهر شارة الحالة التي توضّح مرحلة الطلب.",
+    progress: "حجم دوائر وخطوات متابعة حالة الطلب.",
+    banner: "حجم بانر المتجر وتعتيم صورته ومحاذاة نصه.",
+    qr: "مقاس رمز QR وحواف وخلفية المساحة المحيطة به.",
+  };
+  const groupHints = {
+    colors: "ألوان هذه الوجهة؛ تتغير حسب اختيار الوضع الفاتح أو الداكن أعلاه.",
+    typography: "الخطوط وأحجام النصوص والأوزان المستخدمة في هذه الوجهة.",
+    layout: "عرض المحتوى ومكان القائمة وتوزيع الأعمدة والمسافات.",
+    components: "افتح مجموعة المكوّن المطلوب. كل مجموعة تغيّر شكله داخل الوجهة الحالية فقط.",
+    motion: "تأثيرات الحركة عند فتح الصفحة أو تغير الحالة أو رمز QR.",
+    assets: "الصور والشعارات المستخدمة داخل الوجهة الحالية.",
+  };
+  const contextualLabels = {
+    "colors.background": "لون خلفية الصفحة",
+    "colors.backgroundSubtle": "لون الخلفية الثانوية",
+    "colors.card": "لون البطاقات",
+    "colors.panel": "لون اللوحة الداكنة",
+    "colors.panelText": "لون النص فوق اللوحة الداكنة",
+    "colors.sidebar": "لون خلفية القائمة الجانبية",
+    "colors.sidebarText": "لون نص القائمة الجانبية",
+    "colors.sidebarActive": "لون خلفية الخيار المحدد",
+    "colors.sidebarActiveText": "لون نص الخيار المحدد",
+    "assets.background": "صورة خلفية الصفحة",
+    "assets.banner": "صورة البانر",
+    "assets.cardBackground": "صورة خلفية البطاقات",
+    "assets.storeIcon": "أيقونة المتجر",
+    "assets.favicon": "أيقونة الموقع في المتصفح",
+    "components.qr.background": "لون خلفية رمز QR",
+    "components.banner.overlay": "نسبة تعتيم الصورة المرفوعة",
+    "components.banner.height": "ارتفاع البانر",
+    "components.qr.size": "عرض وارتفاع رمز QR",
+    "motion.status": "حركة تبديل حالة الطلب",
+    "motion.qr": "حركة تبديل رمز QR",
+    "layout.responsive.tabletColumns": "عدد أعمدة المحتوى على الآيباد",
+    "layout.responsive.mobileColumns": "عدد أعمدة المحتوى على الجوال",
+    "layout.responsive.tabletContentWidth": "أقصى عرض للمحتوى على الآيباد",
+    "layout.responsive.mobileContentWidth": "أقصى عرض للمحتوى على الجوال",
+  };
+  const fieldUnits = {
+    bodySize: "px", headingSize: "px", letterSpacing: "px",
+    sidebarWidth: "px", contentWidth: "px", headerHeight: "px",
+    sectionGap: "px", cardGap: "px", radius: "px", height: "px",
+    paddingX: "px", paddingY: "px", padding: "px", borderWidth: "px",
+    fontSize: "px", itemRadius: "px", itemHeight: "px", rowHeight: "px",
+    width: "px", markSize: "px", rowGap: "px", lineWidth: "px",
+    size: "px", customerCardRadius: "px", customerCardPadding: "px",
+    tabletContentWidth: "px", mobileContentWidth: "px",
+    overlay: "%", durationMs: "مللي ثانية",
+    columns: "أعمدة", tabletColumns: "أعمدة", mobileColumns: "أعمدة",
   };
   const fontNames = {
     "thmanyah-sans": "Thmanyah Sans",
@@ -206,6 +297,21 @@
     let node = object;
     for (const key of path.slice(0, -1)) node = node[key] ?? (node[key] = {});
     node[path.at(-1)] = value;
+  };
+  const pathDelete = (object, path) => {
+    const parents = [];
+    let node = object;
+    for (const key of path.slice(0, -1)) {
+      if (!node || typeof node !== "object") return;
+      parents.push([node, key]);
+      node = node[key];
+    }
+    if (!node || typeof node !== "object") return;
+    delete node[path.at(-1)];
+    for (const [parent, key] of parents.reverse()) {
+      if (Object.keys(parent[key] || {}).length) break;
+      delete parent[key];
+    }
   };
   const idLabel = (id, rows) => rows.find(([value]) => value === id)?.[1] || id;
 
@@ -259,54 +365,91 @@
     const activeLayer = () => {
       if (surface === "all") return modeConfig();
       if (component === "all")
-        return ((draft.surfaces[surface] ??= {})[mode] ??= draft.surfaces[
-          surface
-        ][mode] =
-          window.ThemeSystem.clone(window.ThemeSystem.DEFAULT_MODE));
+        return ((draft.surfaces[surface] ??= {})[mode] ??= {});
       const bySurface = (draft.components[surface] ??= {}),
         byComponent = (bySurface[component] ??= {});
-      return (byComponent[mode] ??= window.ThemeSystem.clone(
-        window.ThemeSystem.DEFAULT_MODE.components[component],
-      ));
+      return (byComponent[mode] ??= {});
     };
-    function makeFields(value, path = [], group = "") {
-      if (value && typeof value === "object" && !Array.isArray(value))
-        return `<div class="theme-field-grid">${Object.entries(value)
-          .map(([key, child]) => makeFields(child, [...path, key], group))
-          .join("")}</div>`;
+    function makeFields(value, path = []) {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        const children = Object.entries(value)
+          .map(([key, child]) => makeFields(child, [...path, key]))
+          .join("");
+        return path.at(-1) === "responsive"
+          ? `<fieldset class="theme-inline-field-group"><legend>تخصيص حسب حجم الشاشة</legend><p>هذه القيم تضبط توزيع المحتوى على الآيباد والجوال بشكل مستقل.</p>${children}</fieldset>`
+          : `<div class="theme-field-grid">${children}</div>`;
+      }
       const key = path.at(-1),
-        label = labels[key] || key,
-        full = path.join(".");
+        full = path.join("."),
+        label =
+          contextualLabels[full] ||
+          (component === "qr" && key === "background"
+            ? "لون خلفية المساحة حول رمز QR"
+            : component === "banner" && key === "height"
+              ? "ارتفاع البانر"
+              : labels[key] || key),
+        unit = fieldUnits[key] || (key.endsWith("Percent") ? "٪" : ""),
+        hint =
+          key === "bodyFont" || key === "headingFont" || key === "numberFont"
+            ? "يتغير هذا الخط في الوجهة المحددة فقط."
+            : key === "bodySize" || key === "headingSize"
+              ? "القيمة بالبكسل (px)."
+              : key === "bodyWeight" || key === "headingWeight"
+                ? "سماكة الخط: 100 خفيف جدًا، و900 عريض جدًا."
+                : key === "lineHeight"
+                  ? "نسبة ارتفاع السطر إلى حجم الخط؛ مثل 1.5 تعني سطرًا ونصفًا."
+                  : key === "columns" || key === "tabletColumns" || key === "mobileColumns"
+                    ? "عدد الأعمدة التي توزّع عليها البطاقات في هذا المقاس."
+              : key === "sidebarPosition"
+                ? "حدد جهة ظهور القائمة على الشاشات الكبيرة."
+                : key === "overlay"
+                  ? "0% صورة واضحة، و100% تعتيم كامل."
+                  : key === "durationMs"
+                    ? "مدة الحركة بالمللي ثانية؛ القيمة الأقل أسرع."
+                    : key === "enabled" && path.includes("motion")
+                      ? "إيقافه يعطّل الحركات في هذه الوجهة."
+                      : key === "width" && path.includes("modal")
+                        ? "أقصى عرض للنافذة على الشاشة الكبيرة."
+                        : key === "background" && path.includes("assets")
+                          ? "صورة خلفية للوجهة الحالية؛ اتركها فارغة لاستخدام لون الثيم."
+                          : "";
+      const help = hint ? `<small class="theme-control-hint">${hint}</small>` : "";
       const reset = `<button class="theme-property-reset" type="button" data-reset-path="${esc(full)}" title="إعادة الخاصية للافتراضي" aria-label="إعادة ${esc(label)} للافتراضي">↺</button>`;
       if (typeof value === "boolean")
-        return `<label class="theme-control theme-check"><span>${esc(label)}${reset}</span><input type="checkbox" data-config-path="${esc(full)}" ${value ? "checked" : ""}></label>`;
+        return `<label class="theme-control theme-check"><span>${esc(label)}${reset}</span><input type="checkbox" data-config-path="${esc(full)}" ${value ? "checked" : ""}>${help}</label>`;
       if (typeof value === "number") {
         const limits =
           key === "height" &&
           (component === "banner" || path.includes("banner"))
             ? [120, 1200]
             : window.ThemeSystem.numericLimits[key] || [0, 100];
-        return `<label class="theme-control"><span>${esc(label)} <output>${esc(value)}</output>${reset}</span><input type="range" data-config-path="${esc(full)}" min="${limits[0]}" max="${limits[1]}" step="${["lineHeight"].includes(key) ? ".05" : ["letterSpacing"].includes(key) ? ".25" : "1"}" value="${value}"></label>`;
+        return `<label class="theme-control"><span>${esc(label)} <output data-unit="${esc(unit)}">${esc(value)}${unit ? ` ${unit}` : ""}</output>${reset}</span><input type="range" data-config-path="${esc(full)}" min="${limits[0]}" max="${limits[1]}" step="${["lineHeight"].includes(key) ? ".05" : ["letterSpacing"].includes(key) ? ".25" : "1"}" value="${value}">${help}</label>`;
       }
       if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value))
-        return `<label class="theme-control"><span>${esc(label)}${reset}</span><span class="theme-color-value"><input type="color" data-config-path="${esc(full)}" value="${value}"><code>${esc(value)}</code></span></label>`;
+        return `<label class="theme-control"><span>${esc(label)}${reset}</span><span class="theme-color-value"><input type="color" data-config-path="${esc(full)}" value="${value}"><code>${esc(value)}</code></span>${help}</label>`;
       if (enums[key])
-        return `<label class="theme-control"><span>${esc(label)}${reset}</span><select class="input" data-config-path="${esc(full)}">${enums[key].map((item) => `<option value="${esc(item)}" ${item === value ? "selected" : ""}>${esc(enumLabels[key]?.[item] || fontNames[item] || item)}</option>`).join("")}</select></label>`;
+        return `<label class="theme-control"><span>${esc(label)}${reset}</span><select class="input" data-config-path="${esc(full)}">${enums[key].map((item) => `<option value="${esc(item)}" ${item === value ? "selected" : ""}>${esc(enumLabels[key]?.[item] || fontNames[item] || item)}</option>`).join("")}</select>${help}</label>`;
       if (
         /^data:image\//.test(value) ||
         key === "storeIcon" ||
         key === "favicon" ||
-        key === "background" ||
+        (key === "background" && path.includes("assets")) ||
         key === "banner" ||
         key === "cardBackground" ||
         key === "templateImage"
       )
-        return `<label class="theme-control"><span>${esc(label)}${reset}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-image-path="${esc(full)}"><small>${value ? "تم رفع صورة" : "اختر صورة"}</small></label>`;
-      return `<label class="theme-control"><span>${esc(label)}${reset}</span><input class="input" data-config-path="${esc(full)}" value="${esc(value)}" maxlength="80"></label>`;
+        return `<label class="theme-control"><span>${esc(label)}${reset}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-image-path="${esc(full)}"><small>${value ? "تم رفع صورة · اختر ملفًا لاستبدالها" : "لم تُرفع صورة · اختر ملفًا للرفع"}</small><small class="theme-control-hint">PNG أو JPEG أو WebP · الحد الأقصى 1.5 ميغابايت.</small>${help}</label>`;
+      return `<label class="theme-control"><span>${esc(label)}${reset}</span><input class="input" data-config-path="${esc(full)}" value="${esc(value)}" maxlength="80">${help}</label>`;
     }
     const controlsFor = () => {
       const val = activeLayer();
-      const displayValue = clone(val);
+      const inherited =
+        surface === "all"
+          ? {}
+          : component === "all"
+            ? modeConfig()
+            : modeConfig().components?.[component] || {};
+      const displayValue = window.ThemeSystem.merge(inherited, val);
       if (surface === "customerCard" && component === "all") {
         const allowedCardComponents = ["card", "button", "orderStatus", "progress"];
         displayValue.components = Object.fromEntries(
@@ -320,26 +463,51 @@
         delete displayValue.components?.card?.templateEnabled;
         delete displayValue.components?.card?.templateImage;
       }
-      if (surface === "customerCard" && component === "card") {
+      if (component === "all" && surface !== "customerCard") {
+        delete displayValue.components?.card?.elements;
+        delete displayValue.components?.card?.templateEnabled;
+        delete displayValue.components?.card?.templateImage;
+      }
+      if (component === "card") {
         delete displayValue.elements;
         delete displayValue.templateEnabled;
         delete displayValue.templateImage;
       }
+      if (component !== "all") {
+        const title = componentTitles[component] || labels[component] || component;
+        return `<details class="theme-group theme-component-settings" open><summary>إعدادات ${esc(title)}</summary><p class="theme-group-help">${esc(componentHints[component] || "تتحكم هذه القيم في شكل المكوّن ضمن الوجهة والوضع المحددين.")}</p>${makeFields(displayValue)}</details>`;
+      }
       const fields = Object.entries(displayValue)
         .filter(([key]) => key !== "assets")
         .map(
-          ([key, value]) =>
-            `<details class="theme-group" ${surface === "customerCard" ? "" : "open"}><summary>${esc(labels[key] || key)}</summary>${makeFields(value, [key])}</details>`,
+          ([key, value]) => {
+            const contents =
+              key === "components"
+                ? Object.entries(value || {})
+                    .map(
+                      ([id, componentValue]) =>
+                        `<details class="theme-subgroup"><summary>${esc(componentTitles[id] || labels[id] || id)}<small>${esc(componentHints[id] || "إعدادات هذا المكوّن في الوجهة المحددة.")}</small></summary>${makeFields(componentValue, [key, id])}</details>`,
+                    )
+                    .join("")
+                : makeFields(value, [key]);
+            const title = key === "components" && surface === "customerCard"
+              ? "إعدادات المظهر العامة للمكونات"
+              : labels[key] || key;
+            const open = surface !== "customerCard" || key === "components";
+            return `<details class="theme-group" ${open ? "open" : ""}><summary>${esc(title)}</summary>${groupHints[key] ? `<p class="theme-group-help">${esc(groupHints[key])}</p>` : ""}${contents}</details>`;
+          },
         )
         .join("");
-      const themeAssets = val.assets ? { ...val.assets } : null;
+      const themeAssets = displayValue.assets
+        ? { ...displayValue.assets }
+        : null;
       if (themeAssets) {
         delete themeAssets.logoLight;
         delete themeAssets.logoDark;
       }
       const assetFields =
         themeAssets && Object.keys(themeAssets).length
-          ? `<details class="theme-group"><summary>صور الثيم والأيقونات</summary>${makeFields(themeAssets, ["assets"])}</details>`
+          ? `<details class="theme-group" open><summary>صور الثيم والأيقونات</summary><p class="theme-group-help">${groupHints.assets}</p>${makeFields(themeAssets, ["assets"])}</details>`
           : "";
       return fields + assetFields;
     };
@@ -354,13 +522,9 @@
     const cardThemeSettings = () => {
       const layerPath = ["surfaces", "customerCard", mode];
       let layer = pathRead(draft, layerPath);
-      if (!layer || !layer.components?.card) {
-        layer = window.ThemeSystem.merge(
-          window.ThemeSystem.clone(window.ThemeSystem.DEFAULT_MODE),
-          layer || {},
-        );
-        pathWrite(draft, layerPath, layer);
-      }
+      if (!layer) pathWrite(draft, layerPath, (layer = {}));
+      layer.components ??= {};
+      layer.components.card ??= {};
       return layer.components.card;
     };
     const cardLayoutDefaults = () =>
@@ -368,16 +532,9 @@
     const cardLayout = () => {
       const layerPath = ["surfaces", "customerCard", mode];
       let layer = pathRead(draft, layerPath);
-      if (!layer) {
-        layer = clone(window.ThemeSystem.DEFAULT_MODE);
-        pathWrite(draft, layerPath, layer);
-      } else if (!layer.colors || !layer.components?.card) {
-        layer = window.ThemeSystem.merge(
-          window.ThemeSystem.DEFAULT_MODE,
-          layer,
-        );
-        pathWrite(draft, layerPath, layer);
-      }
+      if (!layer) pathWrite(draft, layerPath, (layer = {}));
+      layer.components ??= {};
+      layer.components.card ??= {};
       let value = pathRead(draft, cardLayoutPath);
       if (!value) {
         value = clone(cardLayoutDefaults());
@@ -441,7 +598,17 @@
         textColor = toHex(item.textColor === "inherit" ? computed?.color : item.textColor, "#252821"),
         backgroundColor = toHex(item.backgroundColor === "transparent" ? computed?.backgroundColor : item.backgroundColor, "#ffffff");
       const templateOn = cardTemplateOn();
-      return `<div class="theme-card-editor-title"><div><strong>${esc(labels[id])}</strong><small>${templateOn ? "اسحب العنصر داخل البطاقة أو استخدم قيم الموضع بالنسب المئوية." : "تخصيص العنصر المحدد"}</small></div><select class="input" id="cardEditorElement" aria-label="اختر عنصر البطاقة">${availableElements.map((name) => `<option value="${name}" ${name === id ? "selected" : ""}>${esc(labels[name])}</option>`).join("")}</select></div><div class="theme-card-editor-grid"><label><span>إظهار العنصر</span><input type="checkbox" data-card-property="visible" ${item.visible !== false ? "checked" : ""}></label>${templateOn ? "" : `<label><span>القسم</span><select class="input" data-card-property="zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>الحالة</option><option value="details" ${item.zone === "details" ? "selected" : ""}>التفاصيل</option></select></label>`}${templateOn ? [["xPercent", "الموضع الأفقي ٪", 0, 100, item.xPercent ?? 50], ["yPercent", "الموضع العمودي ٪", 0, 100, item.yPercent ?? 50], ["widthPercent", "العرض ٪ · صفر تلقائي", 0, 100, item.widthPercent || 0], ["fontSize", "حجم الخط · صفر تلقائي", 0, 48, item.fontSize || 0]].map(([key, label, min, max, value]) => `<label class="theme-card-range"><span>${label}<output>${value}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}"></label>`).join("") : [["order", "الترتيب", 1, 12, item.order || "1"], ["widthPercent", "العرض ٪ · صفر تلقائي", 0, 100, item.widthPercent || 0], ["fontSize", "حجم الخط · صفر تلقائي", 0, 48, item.fontSize || 0], ["marginTop", "المسافة العلوية", 0, 64, item.marginTop || 0], ["padding", "الحشو الداخلي", 0, 48, item.padding || 0], ["radius", "استدارة الحواف", 0, 32, item.radius || 0]].map(([key, label, min, max, value]) => `<label class="theme-card-range"><span>${label}<output>${value}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}"></label>`).join("")}<label><span>محاذاة النص</span><select class="input" data-card-property="align"><option value="start" ${item.align === "start" ? "selected" : ""}>بداية</option><option value="center" ${item.align === "center" ? "selected" : ""}>وسط</option><option value="end" ${item.align === "end" ? "selected" : ""}>نهاية</option></select></label><label><span>لون النص</span><input type="color" value="${textColor}" data-card-property="textColor"></label><label><span>لون خلفية العنصر</span><input type="color" value="${backgroundColor}" data-card-property="backgroundColor"></label></div><button class="mini-button" type="button" id="resetCardElement">إعادة ضبط هذا العنصر</button>`;
+      const range = (key, label, min, max, value, hint = "") => {
+        const unit = key.endsWith("Percent") ? "٪" : ["fontSize", "marginTop", "padding", "radius"].includes(key) ? "px" : "";
+        return `<label class="theme-card-range"><span>${label}<output data-unit="${unit}">${value}${unit ? ` ${unit}` : ""}</output></span><input type="range" min="${min}" max="${max}" step="1" value="${value}" data-card-property="${key}">${hint ? `<small>${hint}</small>` : ""}</label>`;
+      };
+      const toggle = `<label class="theme-card-visible"><span><strong>إظهار العنصر للعميل</strong><small>أوقفه لإخفائه من البطاقة دون حذف إعداداته.</small></span><input type="checkbox" data-card-property="visible" ${item.visible !== false ? "checked" : ""}></label>`;
+      const alignment = `<label class="theme-card-choice"><span>محاذاة النص</span><select class="input" data-card-property="align"><option value="start" ${item.align === "start" ? "selected" : ""}>بداية السطر</option><option value="center" ${item.align === "center" ? "selected" : ""}>الوسط</option><option value="end" ${item.align === "end" ? "selected" : ""}>نهاية السطر</option></select></label>`;
+      const colors = `<fieldset class="theme-card-editor-group"><legend>الألوان</legend><div class="theme-card-editor-grid"><label class="theme-card-choice"><span>لون النص</span><input type="color" value="${textColor}" data-card-property="textColor"><small>يُستخدم اللون المحدد لهذا العنصر.</small></label><label class="theme-card-choice"><span>خلفية العنصر</span><input type="color" value="${backgroundColor}" data-card-property="backgroundColor"><small>اتركها شفافة ليظهر لون البطاقة تحته.</small></label></div></fieldset>`;
+      const placement = templateOn
+        ? `<fieldset class="theme-card-editor-group"><legend>الموقع والحجم فوق صورة القالب</legend><p class="theme-card-help">القيم نسب مئوية من مساحة البطاقة: 0% عند الطرف و100% عند الطرف المقابل. اسحب العنصر على المعاينة أو استخدم الأشرطة.</p><div class="theme-card-editor-grid">${range("xPercent", "الموضع الأفقي", 0, 100, item.xPercent ?? 50)}${range("yPercent", "الموضع العمودي", 0, 100, item.yPercent ?? 50)}${range("widthPercent", "عرض العنصر · 0 تلقائي", 0, 100, item.widthPercent || 0, "الصفر يترك العرض حسب محتوى العنصر.")}${range("fontSize", "حجم الخط · 0 تلقائي", 0, 48, item.fontSize || 0, "الصفر يستخدم حجم الخط من الثيم.")}</div></fieldset>`
+        : `<fieldset class="theme-card-editor-group"><legend>المكان والترتيب</legend><div class="theme-card-editor-grid"><label class="theme-card-choice"><span>القسم الذي يظهر فيه</span><select class="input" data-card-property="zone"><option value="status" ${item.zone === "status" ? "selected" : ""}>قسم حالة الطلب</option><option value="details" ${item.zone === "details" ? "selected" : ""}>قسم تفاصيل الطلب</option></select><small>انقل العنصر بين جهتي البطاقة.</small></label>${range("order", "ترتيبه داخل القسم · 1 أولًا", 1, 12, Number(item.order) || 1, "العناصر ذات الرقم الأصغر تظهر قبل غيرها.")}</div></fieldset><fieldset class="theme-card-editor-group"><legend>الحجم والمسافات</legend><div class="theme-card-editor-grid">${range("widthPercent", "العرض ٪ · 0 تلقائي", 0, 100, item.widthPercent || 0, "الصفر يجعل العرض تلقائيًا حسب القسم.")}${range("fontSize", "حجم الخط · 0 تلقائي", 0, 48, item.fontSize || 0, "الصفر يستخدم حجم الخط من الثيم.")}${range("marginTop", "المسافة فوق العنصر", 0, 64, item.marginTop || 0)}${range("padding", "المساحة داخل العنصر", 0, 48, item.padding || 0)}${range("radius", "استدارة زوايا العنصر", 0, 32, item.radius || 0)}</div></fieldset>`;
+      return `<div class="theme-card-editor-title"><div><strong>تخصيص: ${esc(labels[id])}</strong><small>${templateOn ? "غيّر موقع العنصر فوق القالب أو اسحبه مباشرة في المعاينة." : "اختر عنصرًا من المعاينة أو القائمة، ثم عدّل خصائصه هنا."}</small></div><label class="theme-card-element-picker"><span>العنصر المحدد</span><select class="input" id="cardEditorElement" aria-label="اختر عنصر البطاقة">${availableElements.map((name) => `<option value="${name}" ${name === id ? "selected" : ""}>${esc(labels[name])}</option>`).join("")}</select></label></div><p class="theme-card-editor-guide"><strong>طريقة التعديل:</strong> اختر العنصر بالنقر عليه في المعاينة أو من القائمة، غيّر خصائصه في الأقسام أدناه، ثم احفظ المسودة. لن تظهر التغييرات للعميل إلا بعد النشر.</p><div class="theme-card-editor-content">${toggle}${placement}<fieldset class="theme-card-editor-group"><legend>تنسيق النص</legend><div class="theme-card-editor-grid">${alignment}</div></fieldset>${colors}<div class="theme-card-editor-actions"><button class="mini-button" type="button" id="resetCardElement">إعادة هذا العنصر لإعداداته الأصلية</button><small>هذا الزر يعيد العنصر المحدد فقط، ولا يمس بقية البطاقة.</small></div></div>`;
     };
     const renderCardElementPanel = () => {
       const editor = view.querySelector("#cardElementEditor");
@@ -522,7 +689,10 @@
               .map((elementId) => Number(cardLayout()[elementId].order) || 0);
             item.order = String(Math.min(12, Math.max(0, ...existingOrders) + 1));
           }
-          if (input.type === "range") input.previousElementSibling.querySelector("output").value = input.value;
+          if (input.type === "range") {
+            const output = input.previousElementSibling.querySelector("output");
+            output.textContent = `${input.value}${output.dataset.unit ? ` ${output.dataset.unit}` : ""}`;
+          }
           preview();
         };
         input.addEventListener(input.type === "range" ? "input" : "change", updateProperty);
@@ -802,6 +972,24 @@
       appearance.className = "theme-control theme-appearance";
       appearance.innerHTML = `<span>التبديل بين الفاتح والداكن</span><select class="input" id="themeAppearance"><option value="light" ${draft.appearance === "light" ? "selected" : ""}>فاتح دائمًا</option><option value="dark" ${draft.appearance === "dark" ? "selected" : ""}>داكن دائمًا</option><option value="system" ${draft.appearance === "system" ? "selected" : ""}>حسب إعداد الجهاز</option></select>`;
       view.querySelector(".theme-editor-title").after(appearance);
+      const selectorHelp = {
+        themeTarget: "اختر الثيم الافتراضي أو هوية المنصة أو متجرًا بعينه.",
+        themeSurface: "اختر الصفحة التي تريد تخصيصها؛ إعدادها مستقل عن بقية الصفحات.",
+        themeComponent: "اختر مكوّنًا محددًا، أو اترك «كل المكونات» لعرض إعدادات الصفحة كاملة.",
+        themeMode: "حدد الوضع الذي تعدّل ألوانه وتعاينه الآن.",
+      };
+      for (const [id, message] of Object.entries(selectorHelp)) {
+        const label = view.querySelector(`#${id}`)?.closest("label");
+        if (!label) continue;
+        const help = document.createElement("small");
+        help.className = "theme-target-help";
+        help.textContent = message;
+        label.append(help);
+      }
+      const appearanceHelp = document.createElement("small");
+      appearanceHelp.className = "theme-control-hint";
+      appearanceHelp.textContent = "هذا يحدد الوضع الذي يراه المستخدم؛ اختر الفاتح أو الداكن أو اتبع إعداد جهازه.";
+      appearance.append(appearanceHelp);
       const logoPair = document.createElement("section");
       logoPair.className = "theme-logo-pair";
       logoPair.innerHTML = `<div class="theme-logo-pair-head"><div><strong>شعار الواجهة حسب الوضع</strong><small>ارفع نسخة لكل وضع؛ يبدّل التطبيق بينها تلقائيًا مع الوضع المختار أو إعداد الجهاز.</small></div><button class="mini-button" type="button" data-copy-logo="${mode}">استخدم نسخة ${mode === "dark" ? "الداكن" : "الفاتح"} في الوضعين</button></div><div class="theme-logo-pair-grid"><label class="theme-logo-choice"><span>الوضع الفاتح</span><div class="theme-logo-swatch light"><img data-logo-preview="light" alt="معاينة شعار الوضع الفاتح"></div><small data-logo-info="light"></small><input type="file" accept="image/png,image/jpeg,image/webp" data-logo-mode="light"></label><label class="theme-logo-choice"><span>الوضع الداكن</span><div class="theme-logo-swatch dark"><img data-logo-preview="dark" alt="معاينة شعار الوضع الداكن"></div><small data-logo-info="dark"></small><input type="file" accept="image/png,image/jpeg,image/webp" data-logo-mode="dark"></label></div>`;
@@ -921,9 +1109,10 @@
                     ? input.value
                     : input.value;
             pathWrite(host, path, value);
-            if (input.type === "range")
-              input.previousElementSibling.querySelector("output").value =
-                value;
+            if (input.type === "range") {
+              const output = input.previousElementSibling.querySelector("output");
+              output.textContent = `${value}${output.dataset.unit ? ` ${output.dataset.unit}` : ""}`;
+            }
             if (input.type === "color")
               input.nextElementSibling.textContent = value;
             preview();
@@ -1037,6 +1226,11 @@
         (button) =>
           (button.onclick = () => {
             const path = button.dataset.resetPath.split(".");
+            if (surface !== "all") {
+              pathDelete(activeLayer(), path);
+              render();
+              return;
+            }
             let reference = window.ThemeSystem.DEFAULT_MODE;
             if (component !== "all")
               reference = reference.components[component] || reference;

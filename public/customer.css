@@ -1032,11 +1032,11 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   place-items: center;
   min-height: 100svh;
   padding: 12px;
-  background: var(--color-ticket-cream);
-  color: var(--color-ticket-wine-type);
+  background: var(--store-bg, var(--color-ticket-cream));
+  color: var(--store-ink, var(--color-ticket-wine-type));
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-shell {
-  width: min(600px, calc(100vw - 24px));
+  width: min(750px, calc(100vw - 24px));
   margin: auto;
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-order-loading {
@@ -1069,7 +1069,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   width: 100%;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   direction: ltr;
-  height: min(800px, calc(100svh - 24px));
+  height: min(660px, calc(100svh - 24px));
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -1695,7 +1695,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
 :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-  height: min(800px, calc(100svh - 24px));
+  height: min(660px, calc(100svh - 24px));
   min-height: 0;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
@@ -1759,12 +1759,12 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   padding: 12px;
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-shell {
-  width: min(600px, calc(100vw - 24px));
+  width: min(750px, calc(100vw - 24px));
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
 :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
   width: 100%;
-  height: min(800px, calc(100svh - 24px));
+  height: min(660px, calc(100svh - 24px));
   min-height: 0;
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
@@ -1780,7 +1780,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 @media (max-width: 620px) {
   :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
   :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-    height: min(800px, calc(100svh - 24px));
+    height: min(660px, calc(100svh - 24px));
     min-height: 0;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
