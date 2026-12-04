@@ -1590,6 +1590,8 @@ body.customer-page .ticket-store-logo img {
 .ui-icon {
   display: inline-block;
   flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
   vertical-align: -0.16em;
   stroke: currentColor;
 }
