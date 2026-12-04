@@ -318,7 +318,7 @@ const translations = {
   "هذا اليوم": "Today",
   "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.":
     "Manage stores, accounts, menu items, orders, and design from one page.",
-  "＋ إضافة متجر": "＋ Add store",
+  "إضافة متجر": "Add store",
   المتجر: "Store",
   "اسم المستخدم": "Username",
   "شاشة الطلب": "Order screen",
@@ -342,7 +342,7 @@ const translations = {
   "بانتظار التسليم": "Waiting for pickup",
   "غيّر الحالة من بطاقة الطلب. حالة الطلب يديرها المتجر.":
     "Update the status on each order card. The store manages order status.",
-  "＋ طلب جديد": "＋ New order",
+  "طلب جديد": "New order",
   "لا توجد طلبات قيد التنفيذ": "No active orders",
   "طلبات متجرك الجديدة ستظهر هنا.": "New store orders will appear here.",
   "إنشاء طلب جديد": "Create an order",
@@ -414,7 +414,7 @@ const translations = {
   "استلام الطلب": "Order received",
 };
 Object.assign(translations, {
-  "＋ إنشاء طلب جديد": "＋ Create a new order",
+  "إنشاء طلب جديد": "Create a new order",
   "كل طلب واضح. كل خطوة في وقتها.":
     "Every order is clear. Every step, on time.",
   "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.":
@@ -447,8 +447,8 @@ Object.assign(translations, {
   "الأقسام غير متاحة لهذا المتجر. تواصل مع الأدمن.":
     "Sections are unavailable. Contact the admin.",
   "لا توجد طلبات قيد التنفيذ": "No active orders",
-  "＋ طلب جديد": "＋ New order",
-  "＋ إنشاء طلب جديد": "＋ Create order",
+  "طلب جديد": "New order",
+  "إنشاء طلب جديد": "Create order",
   "كل طلب واضح. كل خطوة في وقتها.": "Every order, clear and on time.",
   "إدارة تفاصيل طلبك": "Manage your order details",
   "تم الاستلام": "Received",
@@ -497,7 +497,7 @@ Object.assign(translations, {
   إخفاء: "Hide",
   إظهار: "Show",
   "القائمة فارغة. أضف أول صنف.": "Your menu is empty. Add your first item.",
-  "＋ إضافة الصنف": "＋ Add item",
+  "إضافة الصنف": "Add item",
   "مثال: لاتيه بارد": "Example: iced latte",
   لديك: "You have",
   "اختر صنفًا واحدًا على الأقل": "Choose at least one item",
@@ -630,7 +630,7 @@ Object.assign(translations, {
   "ثيماتك الخاصة": "Your themes",
   "احفظ ألوانك مرة، وستظهر لك في اختيار ثيم المتجر وبطاقة العميل.":
     "Save your colors once and they will be available for stores and customer cards.",
-  "＋ إضافة ثيم": "＋ Add theme",
+  "إضافة ثيم": "Add theme",
   "لم تضف ثيمات خاصة بعد.": "No custom themes yet.",
   "ثيم جديد": "New theme",
   "اسم الثيم": "Theme name",
@@ -661,7 +661,7 @@ for (const [ar, en] of Object.entries(translations))
   reverseTranslations[en] = ar;
 Object.assign(translations, {
   "فعّل صوت الجاهزية": "Enable ready sound",
-  "✓ صوت الجاهزية مفعّل": "✓ Ready sound enabled",
+  "صوت الجاهزية مفعّل": "Ready sound enabled",
   "نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.":
     "A short chime while the order card stays open.",
   "تعذر تشغيل الصوت في هذا المتصفح.":
@@ -671,7 +671,7 @@ Object.assign(translations, {
 });
 for (const [ar, en] of Object.entries({
   "فعّل صوت الجاهزية": "Enable ready sound",
-  "✓ صوت الجاهزية مفعّل": "✓ Ready sound enabled",
+  "صوت الجاهزية مفعّل": "Ready sound enabled",
   "نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.":
     "A short chime while the order card stays open.",
   "تعذر تشغيل الصوت في هذا المتصفح.":
@@ -843,7 +843,7 @@ function openDirectChat(shopId, shopName, isAdmin = false) {
     "aria-label",
     isAdmin ? `محادثة ${shopName}` : "التواصل مع الأدمن",
   );
-  box.innerHTML = `<header><div><strong>${isAdmin ? `محادثة ${esc(shopName)}` : "تواصل مع الأدمن"}</strong><small>${isAdmin ? "رسائل هذا المتجر" : "نحن هنا لمساعدتك"}</small></div><button type="button" class="close" aria-label="إغلاق">×</button></header><div class="direct-chat-messages" aria-live="polite"><div class="loading-row">جاري تحميل المحادثة…</div></div><form class="direct-chat-compose"><textarea class="input" name="text" rows="2" maxlength="1000" placeholder="اكتب رسالتك…" required></textarea><button class="button primary" type="submit">إرسال</button></form>`;
+  box.innerHTML = `<header><div><strong>${isAdmin ? `محادثة ${esc(shopName)}` : "تواصل مع الأدمن"}</strong><small>${isAdmin ? "رسائل هذا المتجر" : "نحن هنا لمساعدتك"}</small></div><button type="button" class="close" aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></header><div class="direct-chat-messages" aria-live="polite"><div class="loading-row">جاري تحميل المحادثة…</div></div><form class="direct-chat-compose"><textarea class="input" name="text" rows="2" maxlength="1000" placeholder="اكتب رسالتك…" required></textarea><button class="button primary" type="submit">إرسال</button></form>`;
   document.body.append(box);
   requestAnimationFrame(() => {
     if (box.isConnected) box.dataset.open = "true";
@@ -1043,15 +1043,15 @@ function brand(admin = false) {
 function shell(user, active = "home", body = "") {
   const admin = user.role === "admin";
   const storeNav = [
-    ["home", "◫", "الطلبات"],
-    ["menu", "☷", "قائمة الأصناف"],
-    ["design", "✳", "تصميم المتجر"],
+    ["home", "list", "الطلبات"],
+    ["menu", "coffee", "قائمة الأصناف"],
+    ["design", "brush", "تصميم المتجر"],
   ];
   const nav = admin
     ? [
-        ["home", "▦", "المتاجر"],
-        ["themes", "◐", "محرر الثيمات"],
-        ["settings", "⚙", "إعدادات النظام"],
+        ["home", "store", "المتاجر"],
+        ["themes", "palette", "محرر الثيمات"],
+        ["settings", "settings", "إعدادات النظام"],
       ]
     : storeNav.filter(([id]) =>
         (
@@ -1093,11 +1093,11 @@ function shell(user, active = "home", body = "") {
   for (const [arabic, english] of Object.entries(extraTranslations))
     reverseTranslations[english] = arabic;
   if (!admin && window.storeInfo?.chatEnabled !== false)
-    nav.push(["chat", "✉", "التواصل مع الأدمن"]);
+    nav.push(["chat", "message", "التواصل مع الأدمن"]);
   const displayName = admin
     ? user.displayName || user.name || user.username
     : user.name || user.username;
-  app.innerHTML = `<div class="shell"><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${ico}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions"><button class="icon-button" id="refreshBtn" aria-label="تحديث">↻</button>${admin ? `<div class="profile"><div class="avatar">${siteIcon ? `<img class="app-avatar-image" src="${esc(siteIcon)}" alt="">` : esc(brandCopy.brandMark)}</div><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn">خروج <span>↗</span></button></div></header><section id="view">${body}</section></main></div>`;
+  app.innerHTML = `<div class="shell"><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${window.StepIcons.svg(ico, 20)}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions"><button class="icon-button" id="refreshBtn" aria-label="تحديث">${window.StepIcons.svg("refresh", 20)}</button>${admin ? `<div class="profile"><div class="avatar">${siteIcon ? `<img class="app-avatar-image" src="${esc(siteIcon)}" alt="">` : esc(brandCopy.brandMark)}</div><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn"><span>${window.StepIcons.svg("logout", 16)}</span> خروج</button></div></header><section id="view">${body}</section></main></div>`;
   document.getElementById("logoutBtn").onclick = async () => {
     await api("/api/auth/logout", { method: "POST" });
     location.href = "/";
@@ -1123,7 +1123,7 @@ function shell(user, active = "home", body = "") {
 function login(initialMessage = "") {
   window.currentUser = null;
   delete document.documentElement.dataset.adminTheme;
-  app.innerHTML = `<main class="login-wrap"><section class="login-art">${platformBrand(brandCopy.loginBrandTag)}<h2 id="loginHeadline"></h2><p id="loginIntro"></p><div class="art-mark" aria-hidden="true"><i></i><i></i><i></i></div><div class="art-foot" id="loginBrandTag"></div></section><section class="login-side"><div class="login-box">${platformBrand("")}<h1>مرحبًا بك</h1><p class="login-intro">سجّل الدخول إلى مساحة إدارة الطلبات</p><form id="loginForm" class="form-stack"><div class="field"><label for="username">اسم المستخدم</label><input class="input" id="username" name="username" autocomplete="username" placeholder="مثال: admin" required></div><div class="field"><label for="password">كلمة المرور</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><div class="error" id="loginError"></div><button class="button primary" type="submit">دخول إلى لوحة العمل <span>←</span></button></form><div class="secure-note"><span>◈</span><span>اتصال خاص وجلسة آمنة. أنشئ حسابات المتاجر من لوحة الأدمن.</span></div></div></section></main>`;
+  app.innerHTML = `<main class="login-wrap"><section class="login-art">${platformBrand(brandCopy.loginBrandTag)}<h2 id="loginHeadline"></h2><p id="loginIntro"></p><div class="art-mark" aria-hidden="true"><i></i><i></i><i></i></div><div class="art-foot" id="loginBrandTag"></div></section><section class="login-side"><div class="login-box">${platformBrand("")}<h1>مرحبًا بك</h1><p class="login-intro">سجّل الدخول إلى مساحة إدارة الطلبات</p><form id="loginForm" class="form-stack"><div class="field"><label for="username">اسم المستخدم</label><input class="input" id="username" name="username" autocomplete="username" placeholder="مثال: admin" required></div><div class="field"><label for="password">كلمة المرور</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><div class="error" id="loginError"></div><button class="button primary" type="submit">دخول إلى لوحة العمل ${window.StepIcons.svg("arrow-left",18)}</button></form><div class="secure-note">${window.StepIcons.svg("shield",18)}<span>اتصال خاص وجلسة آمنة. أنشئ حسابات المتاجر من لوحة الأدمن.</span></div></div></section></main>`;
   document.getElementById("loginHeadline").textContent =
     brandCopy.loginHeadline;
   document.getElementById("loginIntro").textContent = brandCopy.loginIntro;
@@ -1364,7 +1364,7 @@ async function adminView(
     ["متاجر نشطة", active, "تعمل الآن"],
     ["متاجر متوقفة", all.length - active, "يمكن تفعيلها"],
     ["أضيفت اليوم", today, "هذا اليوم"],
-  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">＋ إضافة متجر</button>`)}<div class="panel table-wrap shop-admin-table-wrap"><table class="table shop-admin-table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : '<span class="shop-avatar">◈</span>'}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ↗</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-card-target="${esc(s.id)}">بطاقة العميل</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
+  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">${window.StepIcons.svg("plus",18)} إضافة متجر</button>`)}<div class="panel table-wrap shop-admin-table-wrap"><table class="table shop-admin-table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : '<span class="shop-avatar">${window.StepIcons.svg("store",20)}</span>'}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ${window.StepIcons.svg("arrow-up-right",14)}</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-card-target="${esc(s.id)}">بطاقة العميل</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
   shell(user, "home", body);
   document.getElementById("pageTitle").textContent = "المتاجر";
   document.getElementById("addShopBtn").onclick = () => shopModal();
@@ -1450,7 +1450,7 @@ async function adminShopOrdersView(shop, user) {
     completed = orders.filter((order) => order.status === "completed");
   const renderOrder = (o) =>
     `<article class="order-card"><div class="order-no">#${esc(o.number)}</div><div><div class="order-title">${o.customerName ? `<span class="subtle">${esc(o.customerName)} · </span>` : ""}${esc(o.item)}</div><div class="order-meta">${new Date(o.createdAt).toLocaleString(uiLocale())} · ${o.prepMinutes ? `تحضير نحو ${o.prepMinutes} د` : "طلب يدوي"}</div></div><div class="order-status ${o.status === "ready" ? "ready" : o.status === "preparing" ? "preparing" : ""}">${labels[o.status]}</div><div class="status-actions">${o.status === "queued" ? `<button class="button soft admin-order-status" data-id="${esc(o.id)}" data-next="preparing">بدء التحضير</button>` : o.status === "preparing" ? `<button class="button lime admin-order-status" data-id="${esc(o.id)}" data-next="ready">جاهز للاستلام</button>` : o.status === "ready" ? `<button class="button primary admin-order-status" data-id="${esc(o.id)}" data-next="completed">تأكيد التسليم</button>` : ""}</div></article>`;
-  const body = `${sectionHead(`طلبات ${esc(shop.name)}`, "سوبر أدمن: عرض وتحديث كل طلبات المتجر.", `<button class="button soft" id="backToShops">← المتاجر</button><button class="button primary" id="adminCreateOrder" ${shop.active ? "" : "disabled"}>＋ طلب جديد</button>`)}<div class="order-list">${active.length ? active.map(renderOrder).join("") : `<div class="panel empty active-empty"><strong>لا توجد طلبات حالية</strong><span>أنشئ طلبًا لهذا المتجر أو راجع المكتمل.</span></div>`}</div><section class="completed-orders"><div class="completed-head"><strong>الطلبات المكتملة <span>${completed.length}</span></strong><button class="mini-button del" id="adminClearCompleted" ${completed.length ? "" : "disabled"}>تصفير المكتمل</button></div>${completed.length ? `<details><summary>عرض الطلبات المكتملة</summary><div class="order-list">${completed.map(renderOrder).join("")}</div></details>` : `<p class="completed-empty">لا توجد طلبات مكتملة حاليًا.</p>`}</section><div class="grid content-grid"><article class="panel card"><div class="eyebrow">إدارة المتجر بالكامل</div><p class="section-sub">تعديل بيانات الحساب ورابط Google Maps والتصميم وطريقة استقبال الطلبات، وإدارة قائمة الأصناف.</p><div class="row-actions"><button class="mini-button" id="adminEditShop">بيانات المتجر</button><button class="mini-button" id="adminEditItems">قائمة الأصناف</button><a class="mini-button" target="_blank" href="/screen/${encodeURIComponent(shop.slug)}">شاشة QR ↗</a></div></article></div>`;
+  const body = `${sectionHead(`طلبات ${esc(shop.name)}`, "سوبر أدمن: عرض وتحديث كل طلبات المتجر.", `<button class="button soft" id="backToShops">${window.StepIcons.svg("arrow-right",18)} المتاجر</button><button class="button primary" id="adminCreateOrder" ${shop.active ? "" : "disabled"}>${window.StepIcons.svg("plus",18)} طلب جديد</button>`)}<div class="order-list">${active.length ? active.map(renderOrder).join("") : `<div class="panel empty active-empty"><strong>لا توجد طلبات حالية</strong><span>أنشئ طلبًا لهذا المتجر أو راجع المكتمل.</span></div>`}</div><section class="completed-orders"><div class="completed-head"><strong>الطلبات المكتملة <span>${completed.length}</span></strong><button class="mini-button del" id="adminClearCompleted" ${completed.length ? "" : "disabled"}>تصفير المكتمل</button></div>${completed.length ? `<details><summary>عرض الطلبات المكتملة</summary><div class="order-list">${completed.map(renderOrder).join("")}</div></details>` : `<p class="completed-empty">لا توجد طلبات مكتملة حاليًا.</p>`}</section><div class="grid content-grid"><article class="panel card"><div class="eyebrow">إدارة المتجر بالكامل</div><p class="section-sub">تعديل بيانات الحساب ورابط Google Maps والتصميم وطريقة استقبال الطلبات، وإدارة قائمة الأصناف.</p><div class="row-actions"><button class="mini-button" id="adminEditShop">بيانات المتجر</button><button class="mini-button" id="adminEditItems">قائمة الأصناف</button><a class="mini-button" target="_blank" href="/screen/${encodeURIComponent(shop.slug)}">شاشة QR ↗</a></div></article></div>`;
   shell(user, "shops", body);
   document.getElementById("pageTitle").textContent = `طلبات ${shop.name}`;
   document.getElementById("backToShops").onclick = () =>
@@ -1526,7 +1526,7 @@ function shopModal(shop = null) {
       shop?.subscriptionEndDate || (!editing ? defaultExpiry : "");
   const host = document.createElement("div");
   host.className = "modal-backdrop";
-  host.innerHTML = `<form class="modal form-stack shop-admin-modal" id="shopForm" method="post" action="/"><div class="modal-head"><div><h2>${editing ? "إدارة كاملة للمتجر" : "إنشاء مساحة متجر"}</h2><p>${editing ? "إعداد الحساب والمظهر والصلاحيات والصور." : "بيانات الدخول ورابط المتجر تنشأ فور الحفظ."}</p></div><button class="close" type="button" data-close>×</button></div><div class="field"><label>اسم المتجر</label><input class="input" name="name" value="${esc(shop?.name || "")}" placeholder="مثال: مقهى ندى" required minlength="2"></div><div class="form-grid"><div class="field"><label>اسم المستخدم</label><input class="input" name="username" value="${esc(shop?.username || "")}" placeholder="nada.cafe" required pattern="[A-Za-z0-9_.-]{3,40}"></div><div class="field"><label>${editing ? "كلمة مرور جديدة (اتركها فارغة للإبقاء عليها)" : "كلمة المرور"}</label><input class="input" name="password" type="password" minlength="8" maxlength="128" placeholder="8 خانات على الأقل" ${editing ? "" : "required"}></div></div><div class="field"><label for="subscriptionEndDate">انتهاء الاشتراك (بتوقيت الرياض)</label><input class="input" id="subscriptionEndDate" name="subscriptionEndDate" type="date" value="${esc(subscriptionEndDate)}" required><small>يظل المتجر فعالًا حتى نهاية اليوم المحدد. يظهر تنبيه لصاحب المتجر خلال آخر 5 أيام.</small></div><div class="field"><label>طريقة استقبال الطلبات</label><input type="hidden" name="orderMode" value="${orderMode}"><div class="mode-options"><button type="button" class="mode-card ${orderMode === "catalog" ? "selected" : ""}" data-order-mode="catalog"><strong>قائمة أصناف</strong><small>اختيار أصناف قابلة للبحث</small></button><button type="button" class="mode-card ${orderMode === "custom" ? "selected" : ""}" data-order-mode="custom"><strong>طلب يدوي</strong><small>إدخال تفاصيل الطلب كتابةً</small></button></div></div><div class="field"><label>عبارة شاشة البانر</label><input class="input" name="bannerText" maxlength="90" value="${esc(shop?.bannerText || "أهلاً بك — اطلب واستمتع")}"></div><div class="field"><label>صورة بانر المتجر</label><input class="input" type="file" name="bannerFile" accept="image/jpeg,image/png,image/webp"><small>اختر صورتك؛ سيتم ضغطها تلقائيًا لتناسب الجوال والشاشة.</small><img class="shop-image-preview" data-preview="banner" src="${esc(shop?.bannerImage || "")}" alt="معاينة البنر" ${shop?.bannerImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearBanner"> إزالة صورة البنر</label></div><div class="field"><label>أيقونة المتجر</label><input class="input" type="file" name="iconFile" accept="image/jpeg,image/png,image/webp"><small>تظهر في بطاقة المتجر وشاشة الطلب.</small><img class="shop-icon-preview" data-preview="icon" src="${esc(shop?.iconImage || "")}" alt="معاينة الأيقونة" ${shop?.iconImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearIcon"> إزالة الأيقونة</label></div><div class="field"><label>أقسام المتجر الظاهرة لصاحب المتجر</label><div class="section-visibility">${[
+  host.innerHTML = `<form class="modal form-stack shop-admin-modal" id="shopForm" method="post" action="/"><div class="modal-head"><div><h2>${editing ? "إدارة كاملة للمتجر" : "إنشاء مساحة متجر"}</h2><p>${editing ? "إعداد الحساب والمظهر والصلاحيات والصور." : "بيانات الدخول ورابط المتجر تنشأ فور الحفظ."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></div><div class="field"><label>اسم المتجر</label><input class="input" name="name" value="${esc(shop?.name || "")}" placeholder="مثال: مقهى ندى" required minlength="2"></div><div class="form-grid"><div class="field"><label>اسم المستخدم</label><input class="input" name="username" value="${esc(shop?.username || "")}" placeholder="nada.cafe" required pattern="[A-Za-z0-9_.-]{3,40}"></div><div class="field"><label>${editing ? "كلمة مرور جديدة (اتركها فارغة للإبقاء عليها)" : "كلمة المرور"}</label><input class="input" name="password" type="password" minlength="8" maxlength="128" placeholder="8 خانات على الأقل" ${editing ? "" : "required"}></div></div><div class="field"><label for="subscriptionEndDate">انتهاء الاشتراك (بتوقيت الرياض)</label><input class="input" id="subscriptionEndDate" name="subscriptionEndDate" type="date" value="${esc(subscriptionEndDate)}" required><small>يظل المتجر فعالًا حتى نهاية اليوم المحدد. يظهر تنبيه لصاحب المتجر خلال آخر 5 أيام.</small></div><div class="field"><label>طريقة استقبال الطلبات</label><input type="hidden" name="orderMode" value="${orderMode}"><div class="mode-options"><button type="button" class="mode-card ${orderMode === "catalog" ? "selected" : ""}" data-order-mode="catalog"><strong>قائمة أصناف</strong><small>اختيار أصناف قابلة للبحث</small></button><button type="button" class="mode-card ${orderMode === "custom" ? "selected" : ""}" data-order-mode="custom"><strong>طلب يدوي</strong><small>إدخال تفاصيل الطلب كتابةً</small></button></div></div><div class="field"><label>عبارة شاشة البانر</label><input class="input" name="bannerText" maxlength="90" value="${esc(shop?.bannerText || "أهلاً بك — اطلب واستمتع")}"></div><div class="field"><label>صورة بانر المتجر</label><input class="input" type="file" name="bannerFile" accept="image/jpeg,image/png,image/webp"><small>اختر صورتك؛ سيتم ضغطها تلقائيًا لتناسب الجوال والشاشة.</small><img class="shop-image-preview" data-preview="banner" src="${esc(shop?.bannerImage || "")}" alt="معاينة البنر" ${shop?.bannerImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearBanner"> إزالة صورة البنر</label></div><div class="field"><label>أيقونة المتجر</label><input class="input" type="file" name="iconFile" accept="image/jpeg,image/png,image/webp"><small>تظهر في بطاقة المتجر وشاشة الطلب.</small><img class="shop-icon-preview" data-preview="icon" src="${esc(shop?.iconImage || "")}" alt="معاينة الأيقونة" ${shop?.iconImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearIcon"> إزالة الأيقونة</label></div><div class="field"><label>أقسام المتجر الظاهرة لصاحب المتجر</label><div class="section-visibility">${[
     ["home", "الطلبات الحالية"],
     ["menu", "قائمة الأصناف"],
     ["design", "تصميم المتجر"],
@@ -1794,7 +1794,7 @@ async function catalogDialog(shop, admin) {
     : "/api/shop/items";
   const host = document.createElement("div");
   host.className = "modal-backdrop";
-  host.innerHTML = `<section class="modal form-stack catalog-modal"><div class="modal-head"><div><h2>أصناف ${esc(shop.name)}</h2><p>أضف المنتجات وحدد مدة تحضير كل صنف.</p></div><button class="close" type="button" data-close>×</button></div><form id="itemForm" class="item-form"><input type="hidden" name="id"><div class="form-grid"><div class="field"><label>اسم الصنف</label><input class="input" name="name" placeholder="مثال: لاتيه بارد" required minlength="2"></div><div class="field"><label>التصنيف</label><input class="input" name="category" placeholder="قهوة" maxlength="35"></div></div><div class="form-grid"><div class="field"><label>مدة التحضير (دقائق)</label><input class="input" name="prepMinutes" type="number" min="1" max="180" value="4" required></div><button class="button primary" type="submit" id="itemSave">＋ إضافة الصنف</button></div></form><div class="eyebrow">الأصناف المتاحة</div><div class="catalog-list" id="catalogList"><div class="loading-row">جاري تحميل القائمة…</div></div></section>`;
+  host.innerHTML = `<section class="modal form-stack catalog-modal"><div class="modal-head"><div><h2>أصناف ${esc(shop.name)}</h2><p>أضف المنتجات وحدد مدة تحضير كل صنف.</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></div><form id="itemForm" class="item-form"><input type="hidden" name="id"><div class="form-grid"><div class="field"><label>اسم الصنف</label><input class="input" name="name" placeholder="مثال: لاتيه بارد" required minlength="2"></div><div class="field"><label>التصنيف</label><input class="input" name="category" placeholder="قهوة" maxlength="35"></div></div><div class="form-grid"><div class="field"><label>مدة التحضير (دقائق)</label><input class="input" name="prepMinutes" type="number" min="1" max="180" value="4" required></div><button class="button primary" type="submit" id="itemSave">${window.StepIcons.svg("plus",18)} إضافة الصنف</button></div></form><div class="eyebrow">الأصناف المتاحة</div><div class="catalog-list" id="catalogList"><div class="loading-row">جاري تحميل القائمة…</div></div></section>`;
   document.body.append(host);
   host.querySelector("[data-close]").onclick = () => host.remove();
   host.onclick = (e) => {
@@ -1882,7 +1882,7 @@ async function catalogDialog(shop, admin) {
       field("prepMinutes").value = 4;
       field("image").value = catalogPhotos[0];
       imagePicker.querySelector("img").src = field("image").value;
-      host.querySelector("#itemSave").textContent = "＋ إضافة الصنف";
+      host.querySelector("#itemSave").innerHTML = `${window.StepIcons.svg("plus",18)} إضافة الصنف`;
       refresh();
       toast(id ? "حُفظ الصنف" : "أُضيف الصنف");
     } catch (err) {
@@ -1926,7 +1926,7 @@ async function storeOrderModal(user, adminShop = null) {
   const host = document.createElement("div");
   host.className = "modal-backdrop";
   const custom = shop.orderMode === "custom";
-  host.innerHTML = `<section class="modal form-stack store-order-modal"><div class="modal-head"><div><h2>إنشاء طلب جديد</h2><p>${custom ? "أدخل اسم العميل وتفاصيل الطلب." : "ابحث عن الأصناف وحدد الكمية قبل إرسال الطلب."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">×</button></div><form id="storeOrderForm" class="form-stack"><div class="field"><label for="storeCustomerName">اسم العميل</label><input class="input" id="storeCustomerName" name="customerName" maxlength="60" placeholder="مثال: أحمد" required minlength="2"></div>${custom ? `<div class="field"><label for="storeCustomItem">تفاصيل الطلب</label><textarea class="input" id="storeCustomItem" name="item" rows="3" maxlength="180" placeholder="اكتب تفاصيل الطلب…" required minlength="2"></textarea></div>` : `<label class="search-box"><span>⌕</span><input class="input" id="storeItemSearch" type="search" placeholder="ابحث عن صنف…" autocomplete="off"><kbd>⌕</kbd></label><div class="category-chips" id="storeCategoryChips"></div><div class="store-product-grid" id="storeProductGrid"></div><div class="store-basket" id="storeBasket"><span>لم يتم اختيار أصناف</span></div>`}<div class="modal-actions"><button class="button primary" id="storeSubmit" type="submit" ${custom ? "" : "disabled"}>إنشاء الطلب</button><button class="button soft" type="button" data-close>إلغاء</button></div></form></section>`;
+  host.innerHTML = `<section class="modal form-stack store-order-modal"><div class="modal-head"><div><h2>إنشاء طلب جديد</h2><p>${custom ? "أدخل اسم العميل وتفاصيل الطلب." : "ابحث عن الأصناف وحدد الكمية قبل إرسال الطلب."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></div><form id="storeOrderForm" class="form-stack"><div class="field"><label for="storeCustomerName">اسم العميل</label><input class="input" id="storeCustomerName" name="customerName" maxlength="60" placeholder="مثال: أحمد" required minlength="2"></div>${custom ? `<div class="field"><label for="storeCustomItem">تفاصيل الطلب</label><textarea class="input" id="storeCustomItem" name="item" rows="3" maxlength="180" placeholder="اكتب تفاصيل الطلب…" required minlength="2"></textarea></div>` : `<label class="search-box"><span>${window.StepIcons.svg("search",18)}</span><input class="input" id="storeItemSearch" type="search" placeholder="ابحث عن صنف…" autocomplete="off"></label><div class="category-chips" id="storeCategoryChips"></div><div class="store-product-grid" id="storeProductGrid"></div><div class="store-basket" id="storeBasket"><span>لم يتم اختيار أصناف</span></div>`}<div class="modal-actions"><button class="button primary" id="storeSubmit" type="submit" ${custom ? "" : "disabled"}>إنشاء الطلب</button><button class="button soft" type="button" data-close>إلغاء</button></div></form></section>`;
   document.body.append(host);
   host
     .querySelectorAll("[data-close]")
@@ -1960,7 +1960,7 @@ async function storeOrderModal(user, adminShop = null) {
         ? matches
             .map(
               (i) =>
-                `<article class="store-product"><div><strong>${esc(i.name)}</strong><small>${esc(i.category)} · ${i.prepMinutes} د</small></div><div class="quantity-control"><button type="button" data-minus="${esc(i.id)}" aria-label="تقليل">−</button><span>${cart.get(i.id) || 0}</span><button type="button" data-plus="${esc(i.id)}" aria-label="زيادة">＋</button></div></article>`,
+                `<article class="store-product"><div><strong>${esc(i.name)}</strong><small>${esc(i.category)} · ${i.prepMinutes} د</small></div><div class="quantity-control"><button type="button" data-minus="${esc(i.id)}" aria-label="تقليل">${window.StepIcons.svg("minus",16)}</button><span>${cart.get(i.id) || 0}</span><button type="button" data-plus="${esc(i.id)}" aria-label="زيادة">${window.StepIcons.svg("plus",16)}</button></div></article>`,
             )
             .join("")
         : `<div class="empty">لا توجد أصناف مطابقة.</div>`;
@@ -2129,7 +2129,7 @@ async function storeView(page = "home", user) {
     page === "menu" ? "menu" : page === "design" ? "design" : "dashboard",
   );
   if (page === "menu") {
-    const body = `${sectionHead("قائمة الأصناف", "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.")}<div class="panel card catalog-manage"><div class="catalog-callout"><span class="shop-avatar">☷</span><div><strong>أصناف متجرك</strong><small>تظهر الأصناف المتاحة للعميل مع البحث والتصنيف والمدة التقديرية.</small></div></div><button class="button primary" id="openCatalog">إدارة القائمة <span>←</span></button></div><div class="inline-alert" style="margin-top:13px">يمكن للأدمن أو صاحب المتجر إدارة الأصناف. إخفاء صنف يوقف ظهوره في الطلبات الجديدة، وتبقى الطلبات السابقة كما هي.</div>${subscriptionNotice(storeConfig)}`;
+    const body = `${sectionHead("قائمة الأصناف", "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.")}<div class="panel card catalog-manage"><div class="catalog-callout"><span class="shop-avatar">${window.StepIcons.svg("list",20)}</span><div><strong>أصناف متجرك</strong><small>تظهر الأصناف المتاحة للعميل مع البحث والتصنيف والمدة التقديرية.</small></div></div><button class="button primary" id="openCatalog">إدارة القائمة ${window.StepIcons.svg("arrow-left",18)}</button></div><div class="inline-alert" style="margin-top:13px">يمكن للأدمن أو صاحب المتجر إدارة الأصناف. إخفاء صنف يوقف ظهوره في الطلبات الجديدة، وتبقى الطلبات السابقة كما هي.</div>${subscriptionNotice(storeConfig)}`;
     shell(user, "menu", body);
     document.getElementById("pageTitle").textContent = "قائمة الأصناف";
     document.getElementById("openCatalog").onclick = () =>
@@ -2189,14 +2189,14 @@ async function storeView(page = "home", user) {
     `<article class="order-card"><div class="order-no">#${esc(o.number)}</div><div><div class="order-title">${o.customerName ? `<span class="subtle">${esc(o.customerName)} · </span>` : ""}${esc(o.item)}</div><div class="order-meta">${new Date(o.createdAt).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })} · ${o.prepMinutes ? `تحضير نحو ${o.prepMinutes} د` : "طلب يدوي"}</div></div><div class="order-status ${o.status === "ready" ? "ready" : o.status === "preparing" ? "preparing" : ""}">${labels[o.status]}</div><div class="status-actions">${o.status === "queued" ? `<button class="button soft next-status" data-status="${esc(o.id)}" data-next="preparing">بدء التحضير</button>` : o.status === "preparing" ? `<button class="button lime next-status" data-status="${esc(o.id)}" data-next="ready">جاهز للاستلام</button>` : o.status === "ready" ? `<button class="button primary next-status" data-status="${esc(o.id)}" data-next="completed">تأكيد التسليم</button>` : ""}</div></article>`;
   const activeList = activeOrders.length
     ? activeOrders.map(renderOrder).join("")
-    : `<div class="panel empty active-empty"><strong>لا توجد طلبات قيد التنفيذ</strong><span>طلبات متجرك الجديدة ستظهر هنا.</span><button class="button primary" id="emptyCreateOrder">＋ إنشاء طلب جديد</button></div>`;
+    : `<div class="panel empty active-empty"><strong>لا توجد طلبات قيد التنفيذ</strong><span>طلبات متجرك الجديدة ستظهر هنا.</span><button class="button primary" id="emptyCreateOrder">${window.StepIcons.svg("plus",18)} إنشاء طلب جديد</button></div>`;
   const completedList = `<section class="completed-orders"><div class="completed-head"><strong>الطلبات المكتملة <span>${completedOrders.length}</span></strong><button class="mini-button del" id="clearCompleted" ${completedOrders.length ? "" : "disabled"}>تصفير المكتمل</button></div>${completedOrders.length ? `<details><summary>عرض الطلبات المكتملة</summary><div class="order-list">${completedOrders.map(renderOrder).join("")}</div></details>` : `<p class="completed-empty">لا توجد طلبات مكتملة حاليًا.</p>`}</section>`;
   const body = `${stats([
     ["طلبات اليوم", today, "منذ بداية اليوم"],
     ["طلبات جديدة", waiting, "بانتظار بدء التحضير"],
     ["قيد التحضير", prep, "اضغط عند الجاهزية"],
     ["جاهزة للاستلام", ready, "بانتظار التسليم"],
-  ])}<div class="current-orders-head">${sectionHead("الطلبات الحالية", "غيّر الحالة من بطاقة الطلب. حالة الطلب يديرها المتجر.", `<button class="button primary" id="createOrderBtn">＋ طلب جديد</button>`)}</div><div class="order-list" id="ordersList">${activeList}</div>${completedList}<div class="grid content-grid"><aside><div class="panel card" style="margin-top:13px"><div class="eyebrow">روابط سريعة</div><div class="form-stack" style="margin-top:12px"><a class="button soft" target="_blank" href="/screen/${encodeURIComponent(window.storeInfo?.slug || "")}">شاشة البانر وQR ↗</a><button class="button soft" data-page="design">تخصيص الهوية</button><button class="button soft" data-page="menu">إدارة الأصناف</button></div></div></aside></div>${subscriptionNotice(window.storeInfo)}`;
+  ])}<div class="current-orders-head">${sectionHead("الطلبات الحالية", "غيّر الحالة من بطاقة الطلب. حالة الطلب يديرها المتجر.", `<button class="button primary" id="createOrderBtn">${window.StepIcons.svg("plus",18)} طلب جديد</button>`)}</div><div class="order-list" id="ordersList">${activeList}</div>${completedList}<div class="grid content-grid"><aside><div class="panel card" style="margin-top:13px"><div class="eyebrow">روابط سريعة</div><div class="form-stack" style="margin-top:12px"><a class="button soft" target="_blank" href="/screen/${encodeURIComponent(window.storeInfo?.slug || "")}">شاشة البانر وQR ↗</a><button class="button soft" data-page="design">تخصيص الهوية</button><button class="button soft" data-page="menu">إدارة الأصناف</button></div></div></aside></div>${subscriptionNotice(window.storeInfo)}`;
   shell(user, "home", body);
   document.getElementById("pageTitle").textContent = "إدارة الطلبات";
   document
@@ -2256,7 +2256,7 @@ function orderPage(id) {
   if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
   document.body.className = "customer-page";
   window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork`;
-  app.innerHTML = `<main class="customer-shell" id="orderPage"><div class="customer-order-loading" id="orderLoading" role="status" aria-live="polite"><span class="customer-order-loading-mark" aria-hidden="true"></span><strong id="orderLoadingMessage">جارٍ تجهيز بطاقة طلبك…</strong><button class="button soft hidden" id="retryOrderLoad" type="button">إعادة المحاولة</button></div><article class="customer-ticket customer-card customer-card--09 hidden" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" id="enableNotify" type="button">♧ فعّل تنبيه الجاهزية</button><p class="notification-hint" data-card-element="notificationHint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" id="enableSound" type="button" aria-pressed="false">♫ فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark" aria-hidden="true">✓</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt" id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" data-card-element="reviewButton" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ↗</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
+  app.innerHTML = `<main class="customer-shell" id="orderPage"><div class="customer-order-loading" id="orderLoading" role="status" aria-live="polite"><span class="customer-order-loading-mark" aria-hidden="true"></span><strong id="orderLoadingMessage">جارٍ تجهيز بطاقة طلبك…</strong><button class="button soft hidden" id="retryOrderLoad" type="button">إعادة المحاولة</button></div><article class="customer-ticket customer-card customer-card--09 hidden" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" id="enableNotify" type="button">${window.StepIcons.svg("bell",18)} فعّل تنبيه الجاهزية</button><p class="notification-hint" data-card-element="notificationHint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" id="enableSound" type="button" aria-pressed="false">${window.StepIcons.svg("volume",18)} فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark" aria-hidden="true">${window.StepIcons.svg("check",22)}</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt" id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" data-card-element="reviewButton" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ${window.StepIcons.svg("arrow-up-right",16)}</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
   let lastOrderStatus = null;
   const soundButton = document.getElementById("enableSound"),
     soundHint = document.getElementById("soundHint");
@@ -2430,12 +2430,12 @@ function playReadySound() {
 async function setupPush(orderId) {
   const button = document.getElementById("enableNotify"),
     hint = document.getElementById("notifyHint");
-  button.textContent = "♧ فعّل الصوت وإشعار الجاهزية";
+  button.innerHTML = `${window.StepIcons.svg("bell",18)} فعّل الصوت وإشعار الجاهزية`;
   const soundOnly = async () => {
     try {
       await playReadySound();
       customerReadySoundEnabled = true;
-      button.textContent = "✓ تم تفعيل صوت الجاهزية";
+      button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل صوت الجاهزية`;
       hint.textContent = "سيعمل الصوت عند جاهزية الطلب ما دامت البطاقة مفتوحة.";
     } catch {
       hint.textContent =
@@ -2470,7 +2470,7 @@ async function setupPush(orderId) {
       try {
         await soundPromise;
         customerReadySoundEnabled = true;
-        button.textContent = "✓ تم تفعيل صوت الجاهزية";
+        button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل صوت الجاهزية`;
       } catch {}
       hint.textContent =
         "سيعمل الصوت عند جاهزية الطلب والبطاقة مفتوحة. لإشعارات الخلفية على iPhone، أضف الموقع للشاشة الرئيسية وافتحه منها.";
@@ -2480,7 +2480,7 @@ async function setupPush(orderId) {
       try {
         await soundPromise;
         customerReadySoundEnabled = true;
-        button.textContent = "✓ تم تفعيل الصوت · الإشعار محظور";
+        button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل الصوت · الإشعار محظور`;
       } catch {}
       hint.textContent =
         "تم تفعيل الصوت للصفحة المفتوحة، لكن الإشعارات محظورة من إعدادات المتصفح.";
@@ -2500,7 +2500,7 @@ async function setupPush(orderId) {
         hint.textContent = customerReadySoundEnabled
           ? "تم تفعيل الصوت. لم يتم السماح بإشعارات الخلفية؛ ستتحدث الحالة داخل الصفحة."
           : "لم يتم السماح بالإشعارات؛ ستتحدث الحالة داخل الصفحة.";
-        if (customerReadySoundEnabled) button.textContent = "✓ تم تفعيل الصوت";
+        if (customerReadySoundEnabled) button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل الصوت`;
         return;
       }
       const { key } = await api("/api/public/push-key");
@@ -2515,7 +2515,7 @@ async function setupPush(orderId) {
         method: "POST",
         body: json({ subscription: subscription.toJSON() }),
       });
-      button.textContent = "✓ تم تفعيل الصوت والإشعارات";
+      button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل الصوت والإشعارات`;
       button.disabled = true;
       hint.textContent =
         "سيعمل الصوت داخل الصفحة، وسيصلك إشعار عند جاهزية الطلب.";

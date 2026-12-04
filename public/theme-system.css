@@ -1587,3 +1587,16 @@ body.customer-page .ticket-store-logo img {
     content: none;
   }
 }
+.ui-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: -0.16em;
+  stroke: currentColor;
+}
+
+button:has(.ui-icon),
+a:has(.ui-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
