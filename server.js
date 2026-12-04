@@ -518,6 +518,12 @@ function normalizeAndSeedDb() {
       .filter((theme) => theme.name.length >= 2 && theme.config);
     db.settings.themeSystem = {
       version: 1,
+      defaultThemeId:
+        typeof system.defaultThemeId === "string" &&
+        (system.defaultThemeId === "stap-default" ||
+          themes.some((theme) => theme.id === system.defaultThemeId))
+          ? system.defaultThemeId
+          : "stap-default",
       storeDefault: sanitizeRecord(
         system.storeDefault,
         ThemeSystem.DEFAULT_THEME,
@@ -1071,6 +1077,7 @@ const makeThemeRecord = (config) => ({
 });
 const makeThemeSystem = (themes = []) => ({
   version: 1,
+  defaultThemeId: "stap-default",
   storeDefault: makeThemeRecord(ThemeSystem.DEFAULT_THEME),
   platform: makeThemeRecord({
     ...ThemeSystem.clone(ThemeSystem.DEFAULT_THEME),
@@ -1094,11 +1101,41 @@ const themeById = (id) =>
     : db.settings?.themeSystem?.themes?.find((theme) => theme.id === id) ||
       null;
 const publicThemeCatalog = () => [
-  { id: "stap-default", name: "stap Default Theme", protected: true },
+  {
+    id: "stap-default",
+    name: "الثيم الأساسي (يتبع الافتراضي المختار)",
+    protected: true,
+    isDefault: db.settings?.themeSystem?.defaultThemeId === "stap-default",
+    previewColors: themePreviewColors(
+      db.settings?.themeSystem?.storeDefault?.published || ThemeSystem.DEFAULT_THEME,
+    ),
+    assignedShops: db.shops.filter(
+      (shop) =>
+        shop.themeSystem?.published?.themeId === "stap-default" ||
+        shop.themeSystem?.draft?.themeId === "stap-default",
+    ).length,
+  },
   ...(db.settings?.themeSystem?.themes || []).map(
-    ({ id, name, updatedAt }) => ({ id, name, updatedAt }),
+    ({ id, name, updatedAt, config }) => ({
+      id,
+      name,
+      updatedAt,
+      previewColors: themePreviewColors(config),
+      isDefault: db.settings?.themeSystem?.defaultThemeId === id,
+      assignedShops: db.shops.filter(
+        (shop) =>
+          shop.themeSystem?.published?.themeId === id ||
+          shop.themeSystem?.draft?.themeId === id,
+      ).length,
+    }),
   ),
 ];
+function themePreviewColors(config) {
+  const colors = config?.modes?.light?.colors || {};
+  return [colors.background, colors.accent, colors.panel, colors.text]
+    .filter((color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color))
+    .slice(0, 4);
+}
 function safeThemeConfig(raw, partial = false) {
   return ThemeSystem.sanitizeConfig(
     raw,
@@ -1576,15 +1613,48 @@ app.post(
   requireLogin,
   requireAdmin,
   async (req, res) => {
-    const shop = db.shops.find((entry) => entry.id === req.body?.shopId),
-      themeId = String(req.body?.themeId || "");
-    if (!shop || !isKnownTheme(themeId))
-      return res.status(400).json({ error: "اختر متجرًا وثيمًا صالحين" });
-    const state = sanitizeShopThemeState(shop.themeSystem, shop.theme);
-    state.draft = { themeId, overrides: {} };
-    shop.themeSystem = state;
+    const target = String(req.body?.target || "shop"),
+      themeId = String(req.body?.themeId || ""),
+      theme = themeById(themeId);
+    if (!theme)
+      return res.status(400).json({ error: "اختر ثيمًا صالحًا" });
+    if (target === "platform") {
+      db.settings.themeSystem.platform.draft = ThemeSystem.clone(theme.config);
+    } else {
+      const shop = db.shops.find((entry) => entry.id === req.body?.shopId);
+      if (!shop)
+        return res.status(400).json({ error: "اختر متجرًا صالحًا" });
+      const state = sanitizeShopThemeState(shop.themeSystem, shop.theme);
+      state.draft = { themeId, overrides: {} };
+      shop.themeSystem = state;
+    }
     await saveDb();
     res.json({ ok: true, requiresPublish: true });
+  },
+);
+app.post(
+  "/api/admin/theme-builder/default",
+  requireLogin,
+  requireAdmin,
+  async (req, res) => {
+    const themeId = String(req.body?.themeId || ""),
+      theme = themeById(themeId),
+      config =
+        themeId === "stap-default"
+          ? ThemeSystem.DEFAULT_THEME
+          : theme?.config;
+    if (!theme || !config)
+      return res.status(400).json({ error: "اختر ثيمًا صالحًا" });
+    const storeDefault = db.settings.themeSystem.storeDefault;
+    storeDefault.versions = [
+      ...(storeDefault.versions || []),
+      { config: ThemeSystem.clone(storeDefault.published), createdAt: Date.now() },
+    ].slice(-20);
+    db.settings.themeSystem.defaultThemeId = themeId;
+    storeDefault.published = ThemeSystem.clone(config);
+    storeDefault.draft = ThemeSystem.clone(config);
+    await saveDb();
+    res.json({ ok: true, defaultThemeId: themeId });
   },
 );
 app.post(
@@ -1613,24 +1683,54 @@ app.delete(
     const id = req.params.id;
     if (!/^theme-[a-f0-9]{12}$/.test(id))
       return res.status(400).json({ error: "لا يمكن حذف الثيم الافتراضي" });
-    if (
-      db.shops.some(
+    const wasDefault = db.settings.themeSystem.defaultThemeId === id,
+      replacement = wasDefault
+        ? db.settings.themeSystem.themes.find((theme) => theme.id !== id)
+        : null,
+      replacementId = wasDefault
+        ? replacement?.id || "stap-default"
+        : db.settings.themeSystem.defaultThemeId || "stap-default",
+      affectedShops = db.shops.filter(
         (shop) =>
           shop.themeSystem?.published?.themeId === id ||
           shop.themeSystem?.draft?.themeId === id,
-      )
-    )
-      return res
-        .status(409)
-        .json({ error: "الثيم مستخدم لدى متجر؛ عيّن له ثيمًا آخر أولًا" });
+      );
+    if (!db.settings.themeSystem.themes.some((theme) => theme.id === id))
+      return res.status(404).json({ error: "الثيم غير موجود" });
+    for (const shop of affectedShops) {
+      const state = sanitizeShopThemeState(shop.themeSystem, shop.theme);
+      if (state.published.themeId === id)
+        state.published.themeId = replacementId;
+      if (state.draft?.themeId === id) state.draft.themeId = replacementId;
+      state.versions = state.versions.map((version) => ({
+        ...version,
+        revision:
+          version.revision.themeId === id
+            ? { ...version.revision, themeId: replacementId }
+            : version.revision,
+      }));
+      shop.themeSystem = state;
+      shop.theme = state.published.themeId;
+    }
     const before = db.settings.themeSystem.themes.length;
     db.settings.themeSystem.themes = db.settings.themeSystem.themes.filter(
       (theme) => theme.id !== id,
     );
     if (before === db.settings.themeSystem.themes.length)
       return res.status(404).json({ error: "الثيم غير موجود" });
+    if (wasDefault) {
+      db.settings.themeSystem.defaultThemeId = replacementId;
+      const fallback = replacement?.config || ThemeSystem.DEFAULT_THEME;
+      const storeDefault = db.settings.themeSystem.storeDefault;
+      storeDefault.versions = [
+        ...(storeDefault.versions || []),
+        { config: ThemeSystem.clone(storeDefault.published), createdAt: Date.now() },
+      ].slice(-20);
+      storeDefault.published = ThemeSystem.clone(fallback);
+      storeDefault.draft = ThemeSystem.clone(fallback);
+    }
     await saveDb();
-    res.json({ ok: true });
+    res.json({ ok: true, reassignedShops: affectedShops.length });
   },
 );
 app.post("/api/admin/themes", requireLogin, requireAdmin, (req, res) =>

@@ -1543,6 +1543,17 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-item-copy {
   display: none;
 }
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .ticket-progress {
+  display: none !important;
+}
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-notification-group,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-sound-group {
+  display: none !important;
+}
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .ticket-complete-mark,
+:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed #reviewPrompt {
+  display: none !important;
+}
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-ticket-info {
   justify-content: center;
 }
@@ -1693,12 +1704,6 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   background: var(--customer-card-surface, var(--color-ticket-cream));
   color: var(--customer-card-text, var(--color-ticket-wine-type));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-:is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-  height: min(660px, calc(100svh - 24px));
-  min-height: 0;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-}
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status {
   min-height: 0;
   overflow: auto;
@@ -1725,7 +1730,6 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   overflow-wrap: anywhere;
 }
 :is(body.customer-page, .theme-preview-customer-live) .ticket-info-rule {
-  flex: none;
   background: var(--customer-card-border, var(--color-rule));
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-order-number,
@@ -1742,30 +1746,9 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   max-height: 100%;
 }
 @media (max-width: 620px) {
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-  :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-    min-height: 0;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status,
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info {
-    min-width: 0;
-  }
   :is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
     min-height: clamp(30px, 6vh, 44px);
   }
-}
-:is(body.customer-page, .theme-preview-customer-live) {
-  padding: 12px;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-shell {
-  width: min(750px, calc(100vw - 24px));
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-:is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-  width: 100%;
-  height: min(660px, calc(100svh - 24px));
-  min-height: 0;
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
 :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
@@ -1776,14 +1759,6 @@ body[data-disabled-sections~="design"] [data-page="design"] {
         var(--customer-card-shadow, 10%),
       transparent
     );
-}
-@media (max-width: 620px) {
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-  :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-    height: min(660px, calc(100svh - 24px));
-    min-height: 0;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
 }
 @media (max-width: 620px) {
   :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand {
@@ -1802,60 +1777,8 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   }
 }
 
-:is(body.customer-page, .theme-preview-customer-live) .card-element-hidden {
-  display: none !important;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-:is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
-  border-width: var(--component-card-border, 1px);
-  border-radius: var(--customer-card-radius, 24px);
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info {
-  padding: var(--customer-card-content-padding, 16px);
-}
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress {
-  gap: var(--component-progress-row-gap, 8px);
-}
 :is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
   gap: var(--component-progress-row-gap, 8px);
-}
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-mark {
-  width: var(--component-progress-mark-size, 26px);
-  height: var(--component-progress-mark-size, 26px);
-}
-:is(body.customer-page, .theme-preview-customer-live) .notification-setup,
-:is(body.customer-page, .theme-preview-customer-live) .notification-sound-setup,
-:is(body.customer-page, .theme-preview-customer-live) .review-btn {
-  min-height: var(--component-button-height, 44px);
-  padding-inline: var(--component-button-padding-x, 16px);
-  border-width: var(--component-button-border, 1px);
-  border-radius: var(--component-button-radius, 10px);
-  font-size: var(--component-button-font-size, 14px);
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-notification-group,
-:is(body.customer-page, .theme-preview-customer-live) .customer-sound-group {
-  display: grid;
-  gap: 0;
-  width: 100%;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-notification-group {
-  margin-top: auto;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-notification-group .notification-setup {
-  margin-top: 0;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-sound-group {
-  margin-top: 8px;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-sound-group audio {
-  display: none;
-}
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info > .prep-estimate {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 11px;
-  text-align: center;
 }
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-status-label,
 :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-progress-step,

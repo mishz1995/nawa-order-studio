@@ -759,6 +759,9 @@ function applyLanguage(root = document) {
   const language = getLanguagePreference();
   document.documentElement.lang = language;
   document.documentElement.dir = language === "en" ? "ltr" : "rtl";
+  // قد تصل مراقبة التغييرات إلى عقدة أزيلت من الصفحة؛ تجاهلها بأمان.
+  if (!root || ![Node.DOCUMENT_NODE, Node.ELEMENT_NODE].includes(root.nodeType))
+    root = document.body || document;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
@@ -789,7 +792,7 @@ function applyLanguage(root = document) {
     window.__stepLanguageObserver = new MutationObserver((records) => {
       for (const record of records) {
         if (record.type === "characterData")
-          applyLanguage(record.target.parentElement);
+          applyLanguage(record.target.parentElement || document.body);
         else
           for (const added of record.addedNodes)
             if (added.nodeType === Node.ELEMENT_NODE) applyLanguage(added);
@@ -1534,7 +1537,7 @@ function shopModal(shop = null) {
     )
     .join(
       "",
-    )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><div class="inline-alert">إعداد الثيم المخصص لهذا المتجر موجود في محرر الثيمات المركزي.</div><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
+    )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><div class="shop-theme-panel" id="shopThemePanel" aria-live="polite"><strong>ثيم المتجر</strong><p>اختَر ثيمًا محفوظًا لهذا المتجر فقط، ثم خصص ألوان نسخته دون تعديل الأصل.</p><div class="shop-theme-picker subtle">${editing ? "جارٍ تحميل الثيمات المحفوظة…" : "احفظ المتجر أولًا، ثم افتح إعداداته لاختيار ثيم."}</div></div><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
   const sectionField = host
       .querySelector('[name="visibleSections"]')
@@ -1548,6 +1551,7 @@ function shopModal(shop = null) {
   designField.innerHTML = shopDesignFields(shop || {});
   sectionField.before(designField);
   bindShopDesignFields(host, shop);
+  if (editing) bindShopThemePanel(host, shop, window.currentUser);
   host.querySelectorAll("[data-order-mode]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -1658,6 +1662,103 @@ function shopModal(shop = null) {
   form.addEventListener("submit", saveShopForm);
   submitButton.addEventListener("click", saveShopForm);
 }
+async function bindShopThemePanel(host, shop, user = window.currentUser) {
+  const panel = host.querySelector("#shopThemePanel"),
+    picker = panel?.querySelector(".shop-theme-picker");
+  if (!panel || !picker || !shop?.id) return;
+  let catalog;
+  try {
+    const data = await api(
+      `/api/admin/theme-builder?target=shop&shopId=${encodeURIComponent(shop.id)}`,
+    );
+    catalog = data.themes || [];
+  } catch (error) {
+    picker.textContent = error.message || "تعذر تحميل الثيمات.";
+    return;
+  }
+  if (!catalog.length) {
+    picker.textContent = "لا توجد ثيمات محفوظة للاختيار.";
+    return;
+  }
+  let selectedId = catalog.some((theme) => theme.id === shop.theme)
+    ? shop.theme
+    : catalog[0].id;
+  const renderOptions = () => {
+    picker.innerHTML = `<div class="shop-theme-options">${catalog
+      .map(
+        (theme) =>
+          `<button type="button" class="shop-theme-option ${theme.id === selectedId ? "selected" : ""}" data-shop-theme="${esc(theme.id)}" aria-pressed="${theme.id === selectedId}"><span class="shop-theme-swatches">${(theme.previewColors || [])
+            .map(
+              (color) =>
+                `<i aria-hidden="true" style="--theme-swatch:${esc(color)}"></i>`,
+            )
+            .join("")}</span><span><strong>${esc(theme.name)}</strong><small>${theme.id === shop.theme ? "الثيم المستخدم حاليًا" : theme.isDefault ? "الثيم الافتراضي" : "ثيم محفوظ"}</small></span>${theme.id === selectedId ? '<b aria-hidden="true">✓</b>' : ""}</button>`,
+      )
+      .join("")}</div><div class="shop-theme-actions"><button type="button" class="button primary" id="applyShopTheme">تطبيق على هذا المتجر</button><button type="button" class="button soft" id="customizeShopTheme">تخصيص ألوان المتجر</button></div><small class="shop-theme-note">التطبيق يخص «${esc(shop.name)}» فقط. تخصيص الألوان يُحفظ لهذا المتجر ولا يغيّر الثيم الأصلي.</small>`;
+    picker.querySelectorAll("[data-shop-theme]").forEach((button) => {
+      button.onclick = () => {
+        selectedId = button.dataset.shopTheme;
+        renderOptions();
+      };
+    });
+    picker.querySelector("#applyShopTheme").onclick = async () => {
+      if (
+        !confirm(
+          `تطبيق «${catalog.find((theme) => theme.id === selectedId)?.name || "الثيم"}» على متجر «${shop.name}»؟ سيستبدل ذلك تخصيص الثيم الحالي لهذا المتجر فقط.`,
+        )
+      )
+        return;
+      try {
+        await api("/api/admin/theme-builder/assign", {
+          method: "POST",
+          body: json({ target: "shop", shopId: shop.id, themeId: selectedId }),
+        });
+        await api("/api/admin/theme-builder/publish", {
+          method: "POST",
+          body: json({ target: "shop", shopId: shop.id }),
+        });
+        host.remove();
+        toast(`طُبق الثيم على متجر ${shop.name} فقط`);
+        adminView("home", user);
+      } catch (error) {
+        toast(error.message || "تعذر تطبيق الثيم.");
+      }
+    };
+    picker.querySelector("#customizeShopTheme").onclick = async () => {
+      try {
+        if (selectedId !== shop.theme) {
+          const selectedTheme = catalog.find((theme) => theme.id === selectedId);
+          if (
+            !confirm(
+              `سيتم استخدام «${selectedTheme?.name || "الثيم المختار"}» كأساس لنسخة ألوان خاصة بمتجر «${shop.name}». هل تريد المتابعة؟`,
+            )
+          )
+            return;
+          await api("/api/admin/theme-builder/assign", {
+            method: "POST",
+            body: json({ target: "shop", shopId: shop.id, themeId: selectedId }),
+          });
+          await api("/api/admin/theme-builder/publish", {
+            method: "POST",
+            body: json({ target: "shop", shopId: shop.id }),
+          });
+        }
+        host.remove();
+        shell(user, "themes", "");
+        document.getElementById("pageTitle").textContent = `تخصيص ثيم ${shop.name}`;
+        window.openThemeBuilder(user, {
+          target: "shop",
+          shopId: shop.id,
+          surface: "all",
+        });
+      } catch (error) {
+        toast(error.message || "تعذر فتح تخصيص الثيم.");
+      }
+    };
+  };
+  renderOptions();
+}
+
 function shopDesignFields(shop = {}) {
   const cardStyle = shop.customerCardStyle || "split";
   return `<div class="field"><strong>هوية المتجر وبطاقة العميل</strong><small>ارفع نسخة للشعار على الخلفية الفاتحة وأخرى للداكنة، واختر تخطيط البطاقة أو أضف صورة خلفية خاصة.</small></div><div class="form-grid"><div class="field"><label>شعار الوضع النهاري</label><input class="input" type="file" name="logoLightFile" accept="image/png,image/jpeg,image/webp"><img class="shop-image-preview" data-preview="logoLight" src="${esc(shop.logoLight || "")}" alt="شعار الوضع النهاري" ${shop.logoLight ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearLogoLight"> إزالة شعار النهار</label></div><div class="field"><label>شعار الوضع الليلي</label><input class="input" type="file" name="logoDarkFile" accept="image/png,image/jpeg,image/webp"><img class="shop-image-preview dark-logo-preview" data-preview="logoDark" src="${esc(shop.logoDark || "")}" alt="شعار الوضع الليلي" ${shop.logoDark ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearLogoDark"> إزالة شعار الليل</label></div></div><div class="field"><label>شكل بطاقة العميل</label><select class="input" name="customerCardStyle"><option value="split" ${cardStyle === "split" ? "selected" : ""}>نموذج 09 — مقسمة جانبيًا (الافتراضي)</option><option value="editorial" ${cardStyle === "editorial" ? "selected" : ""}>نموذج 11 — الحالة بالأعلى والتفاصيل بالأسفل</option><option value="vertical" ${cardStyle === "vertical" ? "selected" : ""}>عمودية</option><option value="compact" ${cardStyle === "compact" ? "selected" : ""}>مضغوطة</option></select><div class="card-layout-preview" id="cardStylePreview" data-style="${esc(cardStyle)}" role="img" aria-label="معاينة شكل بطاقة العميل"><div class="card-layout-preview-status"><strong>STEP</strong><b>جاري التحضير</b><ol><li>تم استلام الطلب</li><li>جاري التحضير</li><li>جاهز للاستلام</li></ol><span>تفعيل تنبيه الجاهزية</span></div><div class="card-layout-preview-details"><b>طلب #128</b><span>لاتيه بارد</span><span>زر التقييم يظهر عند التسليم</span></div></div><small>المعاينة تتغير عند اختيار النموذج. الأزرار في بطاقة العميل الفعلية تبقى تفاعلية.</small></div><div class="field"><label>صورة أو تصميم خلفية البطاقة</label><input class="input" type="file" name="cardBackgroundFile" accept="image/png,image/jpeg,image/webp"><small>تظهر كخلفية هادئة مع طبقة تحافظ على وضوح حالة الطلب ومعلوماته.</small><img class="shop-image-preview" data-preview="cardBackground" src="${esc(shop.cardBackgroundImage || "")}" alt="معاينة خلفية البطاقة" ${shop.cardBackgroundImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearCardBackground"> إزالة خلفية البطاقة</label></div>`;

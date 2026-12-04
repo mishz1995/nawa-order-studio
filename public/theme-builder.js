@@ -324,10 +324,11 @@
       component = "all",
       mode = "light",
       device = "desktop",
-      cardPreviewState = "active",
+      cardPreviewState = "queued",
       selectedCardElement = "brand",
       draft,
       catalog = [],
+      selectedSavedThemeId = "",
       shops = [],
       versions = [],
       fonts = [];
@@ -339,9 +340,20 @@
         ...(target === "shop" ? { shopId } : {}),
       });
       const data = await window.api(`/api/admin/theme-builder?${query}`);
+      const shopData = await window.api("/api/admin/shops");
       draft = clone(data.config);
+      const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")
+        .matches;
+      mode =
+        draft.appearance === "dark" ||
+        (draft.appearance !== "light" && prefersDark)
+          ? "dark"
+          : "light";
       catalog = data.themes;
-      shops = data.shops;
+      if (!catalog.some((item) => item.id === selectedSavedThemeId))
+        selectedSavedThemeId =
+          catalog.find((item) => item.isDefault)?.id || catalog[0]?.id || "";
+      shops = shopData.shops || data.shops;
       versions = data.versions || [];
       fonts = data.fonts || [];
       render();
@@ -752,16 +764,20 @@
       const assets = resolved.assets || {};
       const shop =
         target === "shop" ? shops.find((item) => item.id === shopId) : null;
-      const previewName = shop?.name || name;
+      const previewName = shop?.name || "اسم المتجر";
       const logo = shop?.iconImage || logoFor(mode);
       const brand = `<div class="theme-preview-brand"><img class="${shop?.iconImage ? "theme-preview-store-icon" : ""}" src="${esc(logo)}" alt=""><span>${esc(previewName)}</span></div>`;
       const card = (title, body, action = "") =>
         `<article class="theme-preview-card"><strong>${title}</strong><span>${body}</span>${action}</article>`;
       const order = `<div class="theme-preview-order"><b>#128</b><div><strong>لاتيه بارد</strong><small>طاولة 08 · منذ 5 دقائق</small></div><span class="theme-preview-status">جاري التحضير</span></div>`;
       const dashboard = `<div class="theme-preview-app">${brand}<div class="theme-preview-app-layout"><nav class="theme-preview-sidebar"><b>مساحة المتجر</b><span>الرئيسية</span><span>الطلبات</span><span>قائمة الأصناف</span></nav><main class="theme-preview-main"><h2>إدارة الطلبات</h2><p>متابعة الطلبات الحالية</p><div class="theme-preview-stats"><div><small>طلبات اليوم</small><b>24</b></div><div><small>قيد التحضير</small><b>06</b></div></div>${card("الطلبات الحالية", order + order)}</main></div></div>`;
-      const customerName = shop?.name || name;
-      const customerLogo = shop?.iconImage || "";
-      const customer = `<div class="theme-preview-customer-live customer-page"><main class="customer-shell"><article class="customer-ticket customer-card customer-card--09 theme-preview-card09" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong>${esc(customerName)}</strong></span><span class="language-toggle">English</span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus">جاري التحضير</h1></div><ol class="ticket-progress" data-card-element="progress"><li class="ticket-progress-step done"><span class="ticket-progress-mark"></span><span>تم استلام الطلب</span></li><li class="ticket-progress-step current"><span class="ticket-progress-mark"></span><span>جاري التحضير</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>جاهز للاستلام</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>شكراً لزيارتك</span></li></ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" type="button" disabled>فعّل إشعار الجاهزية</button><p class="notification-hint" data-card-element="notificationHint">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" type="button" disabled>فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint">تعمل النغمة عند بقاء البطاقة مفتوحة.</p></div><div class="ticket-complete ${cardPreviewState === "completed" ? "" : "hidden"}" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark">✓</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><button class="button review-btn" data-card-element="reviewButton" type="button" disabled>قيّم تجربتك على Google Maps ↗</button></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#128</strong></div><p id="orderCustomer" data-card-element="customerName">باسم: أحمد</p><div class="ticket-store-logo" data-card-element="logo">${customerLogo ? `<img src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">` : `<span>${esc(customerName.slice(0, 1))}</span>`}</div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">لاتيه بارد × 1</p></div><p class="prep-estimate" data-card-element="prepTime">المدة التقديرية: 5 دقائق</p></section></article></main></div>`;      const signage = `<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
+      const customerName = shop?.name || "اسم المتجر";
+      const customerLogo =
+        shop?.[mode === "dark" ? "logoDark" : "logoLight"] ||
+        shop?.[mode === "dark" ? "logoLight" : "logoDark"] ||
+        shop?.iconImage ||
+        "";
+      const customer = `<div class="theme-preview-customer-live customer-page"><main class="customer-shell"><article class="customer-ticket customer-card customer-card--09" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong>${esc(customerName)}</strong></span><span class="language-toggle">English</span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus">جاري التحضير</h1></div><ol class="ticket-progress" data-card-element="progress"><li class="ticket-progress-step done"><span class="ticket-progress-mark"></span><span>تم استلام الطلب</span></li><li class="ticket-progress-step current"><span class="ticket-progress-mark"></span><span>جاري التحضير</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>جاهز للاستلام</span></li><li class="ticket-progress-step"><span class="ticket-progress-mark"></span><span>شكراً لزيارتك</span></li></ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" type="button" disabled>فعّل إشعار الجاهزية</button><p class="notification-hint" data-card-element="notificationHint">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" type="button" disabled>فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint">تعمل النغمة عند بقاء البطاقة مفتوحة.</p></div><div class="ticket-complete ${cardPreviewState === "completed" ? "" : "hidden"}" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark">✓</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><button class="button review-btn" data-card-element="reviewButton" type="button" disabled>قيّم تجربتك على Google Maps ↗</button></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#128</strong></div><p id="orderCustomer" data-card-element="customerName">باسم: أحمد</p><div class="ticket-store-logo" data-card-element="logo">${customerLogo ? `<img src="${esc(customerLogo)}" alt="شعار ${esc(customerName)}">` : `<span>${esc(customerName.slice(0, 1))}</span>`}</div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">لاتيه بارد × 1</p></div><p class="prep-estimate" data-card-element="prepTime">المدة التقديرية: 5 دقائق</p></section></article></main></div>`;      const signage = `<div class="theme-preview-signage">${brand}<div class="theme-preview-signage-banner"><div><small>أهلًا بكم</small><h2>استمتعوا بوقتكم</h2><p>امسح الرمز لتقديم طلبك</p></div></div><div class="theme-preview-signage-order"><strong>طلب جديد · #128</strong><span class="theme-preview-fake-qr" aria-label="رمز QR تجريبي"></span></div></div>`;
       const surfaceViews = {
         dashboard,
         orders: `<div class="theme-preview-app">${brand}<main class="theme-preview-main"><h2>الطلبات الحالية</h2><div class="theme-preview-toolbar-row"><input class="input" placeholder="ابحث برقم الطلب أو الصنف"><button class="button soft">كل الحالات</button></div>${order}${order}${order}</main></div>`,
@@ -805,6 +821,36 @@
       stage.dataset.themeMode = mode;
       stage.dataset.previewSurface = activeSurface;
       stage.innerHTML = `<div class="theme-preview-context"><span>${esc(targetName)}</span><span>${esc(surfaceName)}${isComponent ? ` · ${esc(componentName)}` : ""}</span><span>${mode === "dark" ? "داكن" : "فاتح"} · ${device === "mobile" ? "جوال" : device === "tablet" ? "آيباد" : "كمبيوتر"}</span></div>${activeSurface === "customerCard" ? customer : isComponent ? componentViews[component] || surfaceViews[activeSurface] : surfaceViews[activeSurface] || dashboard}`;
+      if (activeSurface === "customerCard") {
+        const progress = [
+            ["queued", "تم استلام الطلب"],
+            ["preparing", "جاري التحضير"],
+            ["ready", "جاهز للاستلام"],
+            ["completed", "شكراً لزيارتك"],
+          ],
+          currentStep = progress.findIndex(([status]) => status === cardPreviewState);
+        stage.querySelector("#orderStatus").textContent =
+          cardPreviewState === "completed"
+            ? "تم التسليم"
+            : progress[currentStep]?.[1] || progress[0][1];
+        stage.querySelectorAll(".ticket-progress-step").forEach((step, index) => {
+          step.classList.toggle(
+            "done",
+            index < currentStep ||
+              (index === currentStep &&
+                ["ready", "completed"].includes(cardPreviewState)),
+          );
+          step.classList.toggle(
+            "current",
+            index === currentStep && cardPreviewState !== "completed",
+          );
+        });
+        if (!customerLogo) {
+          const logoFrame = stage.querySelector('[data-card-element="logo"]');
+          logoFrame?.classList.add("hidden");
+          if (logoFrame) logoFrame.replaceChildren();
+        }
+      }
       if (activeSurface === "customerCard" && target === "shop")
         stage.querySelector(".theme-preview-customer-live")?.classList.add(
           `customer-card-layout-${shop?.customerCardStyle || "split"}`,
@@ -945,35 +991,102 @@
             )
             .join("")
         : '<span class="subtle">لا توجد إصدارات سابقة بعد.</span>';
-      view.innerHTML = `<div class="theme-builder"><header class="theme-builder-head"><div><span class="eyebrow">STAP · DESIGN SYSTEM</span><h2>محرر الثيمات</h2><p>عدّل الثيم، عاينه، احفظه كمسودة ثم انشره.</p></div><div class="theme-builder-actions"><button class="button soft" id="themeExport">تصدير JSON</button><label class="button soft theme-import">استيراد JSON<input id="themeImport" type="file" accept="application/json"></label><button class="button soft" id="themeReset">استعادة الافتراضي</button><button class="button soft" id="themeSave">حفظ مسودة</button><button class="button primary" id="themePublish">نشر التعديلات</button></div></header><div class="theme-builder-targets"><label>المساحة المستهدفة<select id="themeTarget" class="input">${targetOptions.map(([v, l]) => `<option value="${esc(v)}" ${activeTargetKey === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label>الواجهة<select id="themeSurface" class="input">${surfaceRows.map(([v, l]) => `<option value="${esc(v)}" ${surface === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label>المكون<select id="themeComponent" class="input"><option value="all">كل المكونات</option>${components.map(([v, l]) => `<option value="${esc(v)}" ${component === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label>الوضع<select id="themeMode" class="input"><option value="light" ${mode === "light" ? "selected" : ""}>فاتح</option><option value="dark" ${mode === "dark" ? "selected" : ""}>داكن</option></select></label></div><div class="theme-builder-body"><section class="theme-editor panel card"><div class="theme-editor-title"><div><h3>${esc(draft.name || "stap Default Theme")}</h3><small>${target === "shop" ? "تخصيص مستقل لهذا المتجر" : target === "platform" ? "هوية المنصة الأم" : "تعديلات الثيم المحدد"}</small></div><button class="mini-button" id="saveAsTheme">حفظ كثيم جديد</button></div>${target === "platform" || target.startsWith("theme:") ? `<label class="theme-control"><span>اسم الثيم</span><input class="input" id="themeName" value="${esc(draft.name)}" maxlength="60"></label>` : ""}${surface === "customerCard" ? cardLayoutControls() : ""}<div class="theme-control-grid">${controlsFor()}</div><div class="theme-version-list"><strong>الإصدارات السابقة</strong><div>${versionRows}</div></div><details class="theme-group theme-assign"><summary>تعيين ثيم لمتجر أو نسخ ثيم إليه</summary><div class="theme-assign-controls"><select class="input" id="assignShop">${shops.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select><select class="input" id="assignTheme">${catalog.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select><button class="button soft" id="assignThemeButton">نسخ وتعيين كمسودة</button></div></details><details class="theme-group"><summary>الخطوط المخصصة</summary><p class="subtle">خطوط Stap الأصلية جاهزة للاستخدام. أضف خط WOFF2 خاصًا بك عند الحاجة.</p><form id="themeFontForm" class="theme-font-form"><input class="input" name="name" placeholder="اسم الخط" minlength="2" maxlength="50" required><input class="input" name="file" type="file" accept=".woff2,font/woff2" required><button class="button soft">رفع الخط</button></form><div class="theme-font-list">${fonts.length ? fonts.map((font) => `<div><span>${esc(font.name)} · ${Math.ceil(font.bytes / 1024)} KB</span><button class="mini-button del" type="button" data-font-remove="${esc(font.id)}">حذف</button></div>`).join("") : '<small class="subtle">لا توجد خطوط مخصصة مرفوعة.</small>'}</div></details></section><section class="theme-preview-column"><div class="theme-preview-toolbar"><strong>معاينة مباشرة</strong><div><button class="mini-button" data-device="mobile">جوال</button><button class="mini-button" data-device="tablet">آيباد</button><button class="mini-button" data-device="desktop">كمبيوتر</button></div></div><div id="themePreview" class="theme-preview-stage"></div><p class="subtle">المعاينة توضح تطبيق إعدادات الثيم الأساسية. التغييرات لا تظهر للمتجر حتى النشر.</p></section></div></div>`;
+      view.innerHTML = `<div class="theme-builder"><header class="theme-builder-head"><div><span class="eyebrow">STAP · DESIGN SYSTEM</span><h2>محرر الثيمات</h2><p>عدّل الثيم، عاينه، احفظه كمسودة ثم انشره.</p></div><div class="theme-builder-actions"><button class="button soft" id="themeExport">تصدير JSON</button><label class="button soft theme-import">استيراد JSON<input id="themeImport" type="file" accept="application/json"></label><button class="button soft" id="themeReset">استعادة الافتراضي</button><button class="button soft" id="themeSave">حفظ مسودة</button><button class="button primary" id="themePublish">نشر التعديلات</button></div></header><div class="theme-builder-targets"><label>المساحة المستهدفة<select id="themeTarget" class="input">${targetOptions.map(([v, l]) => `<option value="${esc(v)}" ${activeTargetKey === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label>الواجهة<select id="themeSurface" class="input">${surfaceRows.map(([v, l]) => `<option value="${esc(v)}" ${surface === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label>المكون<select id="themeComponent" class="input"><option value="all">كل المكونات</option>${components.map(([v, l]) => `<option value="${esc(v)}" ${component === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label>الوضع<select id="themeMode" class="input"><option value="light" ${mode === "light" ? "selected" : ""}>فاتح</option><option value="dark" ${mode === "dark" ? "selected" : ""}>داكن</option></select></label></div><div class="theme-builder-body"><section class="theme-editor panel card"><div class="theme-editor-title"><div><h3>${esc(draft.name || "stap Default Theme")}</h3><small>${target === "shop" ? "تخصيص مستقل لهذا المتجر" : target === "platform" ? "هوية المنصة الأم" : "تعديلات الثيم المحدد"}</small></div></div>${target === "platform" || target.startsWith("theme:") ? `<label class="theme-control"><span>اسم الثيم</span><input class="input" id="themeName" value="${esc(draft.name)}" maxlength="60"></label>` : ""}${surface === "customerCard" ? cardLayoutControls() : ""}<div class="theme-control-grid">${controlsFor()}</div><div class="theme-version-list"><strong>الإصدارات السابقة</strong><div>${versionRows}</div></div><details class="theme-group"><summary>الخطوط المخصصة</summary><p class="subtle">خطوط Stap الأصلية جاهزة للاستخدام. أضف خط WOFF2 خاصًا بك عند الحاجة.</p><form id="themeFontForm" class="theme-font-form"><input class="input" name="name" placeholder="اسم الخط" minlength="2" maxlength="50" required><input class="input" name="file" type="file" accept=".woff2,font/woff2" required><button class="button soft">رفع الخط</button></form><div class="theme-font-list">${fonts.length ? fonts.map((font) => `<div><span>${esc(font.name)} · ${Math.ceil(font.bytes / 1024)} KB</span><button class="mini-button del" type="button" data-font-remove="${esc(font.id)}">حذف</button></div>`).join("") : '<small class="subtle">لا توجد خطوط مخصصة مرفوعة.</small>'}</div></details></section><section class="theme-preview-column"><div class="theme-preview-toolbar"><strong>معاينة مباشرة</strong><div><button class="mini-button" data-device="mobile">جوال</button><button class="mini-button" data-device="tablet">آيباد</button><button class="mini-button" data-device="desktop">كمبيوتر</button></div></div><div id="themePreview" class="theme-preview-stage"></div><p class="subtle">تستخدم المعاينة المتجر والوضع وحالة الطلب المحددة أعلاه. التغييرات لا تظهر للعميل حتى النشر.</p></section></div></div>`;
+      // لوحة واحدة لحفظ النسخ وتسميتها واختيارها للوجهة المحددة في الأعلى.
+      const library = document.createElement("section");
+      library.className = "theme-library panel";
+      const selectedSavedTheme =
+          catalog.find((item) => item.id === selectedSavedThemeId) || catalog[0],
+        libraryDestination =
+          target === "shop"
+            ? `متجر ${shops.find((item) => item.id === shopId)?.name || ""}`
+            : target === "platform"
+              ? "لوحة الإدارة"
+              : target === "default"
+                ? "الثيم الافتراضي"
+                : "الثيم الجاري تحريره";
+      library.innerHTML = `<div class="theme-library-heading"><div><strong>الثيمات المحفوظة</strong><small>احفظ التصميم الحالي باسم، ثم اختر نسخة محفوظة للوجهة المحددة.</small></div><span>${catalog.length} ثيم</span></div><div class="theme-save-controls"><label>اسم الثيم<input class="input" id="newThemeName" value="${esc(draft.name || "")}" placeholder="اكتب اسمًا للثيم" maxlength="60" minlength="2"></label><button class="button soft" id="saveAsTheme" type="button">حفظ التصميم باسم</button></div><div class="theme-library-select"><label>اختيار ثيم محفوظ<select class="input" id="savedThemeSelect">${catalog.map((item) => `<option value="${esc(item.id)}" ${item.id === selectedSavedThemeId ? "selected" : ""}>${esc(item.name)}${item.isDefault ? " · الافتراضي" : ""}</option>`).join("")}</select></label><div class="theme-library-buttons"><button class="button primary" id="applySavedTheme" type="button" ${selectedSavedTheme ? "" : "disabled"}>استخدام الثيم في ${esc(libraryDestination)}</button><button class="button soft del" id="deleteSavedTheme" type="button" ${!selectedSavedTheme || selectedSavedTheme.protected ? "disabled" : ""}>حذف الثيم المختار</button></div></div><small class="theme-library-help" id="themeLibraryHelp">${target === "default" ? "تطبيقه يعيّنه افتراضيًا للمتاجر التي تستخدم الافتراضي." : target === "shop" || target === "platform" ? "يُحمّل كمسودة للوجهة؛ اضغط «نشر التعديلات» لاعتماده." : "يُنسخ إلى مسودة الثيم الجاري تحريره."}</small>`;
+      view.querySelector(".theme-version-list").before(library);
+      library.querySelector("#savedThemeSelect").onchange = (event) => {
+        selectedSavedThemeId = event.target.value;
+        const item = catalog.find((entry) => entry.id === selectedSavedThemeId);
+        library.querySelector("#deleteSavedTheme").disabled =
+          !item || item.protected;
+      };
+      library.querySelector("#applySavedTheme").onclick = async () => {
+        const item = catalog.find((entry) => entry.id === selectedSavedThemeId);
+        if (!item) return;
+        try {
+          if (target === "default") {
+            if (!confirm(`تعيين «${item.name}» كثيم افتراضي للمتاجر؟`)) return;
+            await window.api("/api/admin/theme-builder/default", {
+              method: "POST",
+              body: json({ themeId: item.id }),
+            });
+            alert("تم تعيين الثيم الافتراضي.");
+          } else if (target === "shop" || target === "platform") {
+            await window.api("/api/admin/theme-builder/assign", {
+              method: "POST",
+              body: json({
+                target,
+                ...(target === "shop" ? { shopId } : {}),
+                themeId: item.id,
+              }),
+            });
+            alert("تم تحميل الثيم كمسودة للوجهة المحددة. اضغط «نشر التعديلات» لاعتماده.");
+          } else {
+            const savedTheme = await window.api(
+              `/api/admin/theme-builder?target=${encodeURIComponent(`theme:${item.id}`)}`,
+            );
+            const config = clone(savedTheme.config || draft);
+            config.name = draft.name || item.name;
+            await window.api("/api/admin/theme-builder/draft", {
+              method: "PATCH",
+              body: json({ target, config }),
+            });
+            alert("تم تحميل الثيم كمسودة. اضغط «نشر التعديلات» لاعتماده.");
+          }
+          await fetchTarget();
+        } catch (error) {
+          alert(error.message);
+        }
+      };
+      library.querySelector("#deleteSavedTheme").onclick = async () => {
+        const item = catalog.find((entry) => entry.id === selectedSavedThemeId);
+        if (!item || item.protected) return;
+        const warning = `${item.assignedShops ? ` سيتم تحويل ${item.assignedShops} متجر إلى الثيم البديل.` : ""}${item.isDefault ? " سيصبح الثيم التالي افتراضيًا، أو يعود النظام للأساسي." : ""}`;
+        if (!confirm(`حذف «${item.name}»؟${warning}`)) return;
+        try {
+          const result = await window.api(
+            `/api/admin/theme-builder/themes/${encodeURIComponent(item.id)}`,
+            { method: "DELETE" },
+          );
+          if (target === `theme:${item.id}`) target = "default";
+          selectedSavedThemeId = "";
+          await fetchTarget();
+          if (result.reassignedShops)
+            alert(`نُقلت إعدادات ${result.reassignedShops} متجر إلى الثيم البديل كمسودة.`);
+        } catch (error) {
+          alert(error.message);
+        }
+      };
       if (surface === "customerCard") {
         const toolbar = view.querySelector(".theme-preview-toolbar"),
           stateControls = document.createElement("div");
         stateControls.className = "theme-card-preview-states";
-        stateControls.innerHTML = `<button class="mini-button ${cardPreviewState === "active" ? "active" : ""}" type="button" data-card-preview-state="active">قيد التحضير</button><button class="mini-button ${cardPreviewState === "completed" ? "active" : ""}" type="button" data-card-preview-state="completed">تم التسليم</button>`;
+        stateControls.innerHTML = `<span>حالة المعاينة</span><select class="input" id="cardPreviewState"><option value="queued" ${cardPreviewState === "queued" ? "selected" : ""}>تم استلام الطلب</option><option value="preparing" ${cardPreviewState === "preparing" ? "selected" : ""}>جاري التحضير</option><option value="ready" ${cardPreviewState === "ready" ? "selected" : ""}>جاهز للاستلام</option><option value="completed" ${cardPreviewState === "completed" ? "selected" : ""}>تم التسليم</option></select>`;
         toolbar.append(stateControls);
-        stateControls.querySelectorAll("[data-card-preview-state]").forEach(
-          (button) =>
-            (button.onclick = () => {
-              cardPreviewState = button.dataset.cardPreviewState;
-              preview();
-              stateControls
-                .querySelectorAll("button")
-                .forEach((item) =>
-                  item.classList.toggle(
-                    "active",
-                    item.dataset.cardPreviewState === cardPreviewState,
-                  ),
-                );
-            }),
-        );
+        stateControls.querySelector("select").onchange = (event) => {
+          cardPreviewState = event.target.value;
+          preview();
+        };
       }
       const appearance = document.createElement("label");
       appearance.className = "theme-control theme-appearance";
       appearance.innerHTML = `<span>التبديل بين الفاتح والداكن</span><select class="input" id="themeAppearance"><option value="light" ${draft.appearance === "light" ? "selected" : ""}>فاتح دائمًا</option><option value="dark" ${draft.appearance === "dark" ? "selected" : ""}>داكن دائمًا</option><option value="system" ${draft.appearance === "system" ? "selected" : ""}>حسب إعداد الجهاز</option></select>`;
       view.querySelector(".theme-editor-title").after(appearance);
       const selectorHelp = {
-        themeTarget: "اختر الثيم الافتراضي أو هوية المنصة أو متجرًا بعينه.",
+        themeTarget: "اختر المتجر نفسه لمعاينة بطاقته وشعاره؛ الثيم الافتراضي للمتاجر التي تتبعه.",
         themeSurface: "اختر الصفحة التي تريد تخصيصها؛ إعدادها مستقل عن بقية الصفحات.",
         themeComponent: "اختر مكوّنًا محددًا، أو اترك «كل المكونات» لعرض إعدادات الصفحة كاملة.",
         themeMode: "حدد الوضع الذي تعدّل ألوانه وتعاينه الآن.",
@@ -995,27 +1108,6 @@
       logoPair.innerHTML = `<div class="theme-logo-pair-head"><div><strong>شعار الواجهة حسب الوضع</strong><small>ارفع نسخة لكل وضع؛ يبدّل التطبيق بينها تلقائيًا مع الوضع المختار أو إعداد الجهاز.</small></div><button class="mini-button" type="button" data-copy-logo="${mode}">استخدم نسخة ${mode === "dark" ? "الداكن" : "الفاتح"} في الوضعين</button></div><div class="theme-logo-pair-grid"><label class="theme-logo-choice"><span>الوضع الفاتح</span><div class="theme-logo-swatch light"><img data-logo-preview="light" alt="معاينة شعار الوضع الفاتح"></div><small data-logo-info="light"></small><input type="file" accept="image/png,image/jpeg,image/webp" data-logo-mode="light"></label><label class="theme-logo-choice"><span>الوضع الداكن</span><div class="theme-logo-swatch dark"><img data-logo-preview="dark" alt="معاينة شعار الوضع الداكن"></div><small data-logo-info="dark"></small><input type="file" accept="image/png,image/jpeg,image/webp" data-logo-mode="dark"></label></div>`;
       view.querySelector(".theme-control-grid").before(logoPair);
       renderLogoPair();
-      if (target.startsWith("theme:")) {
-        const remove = document.createElement("button");
-        remove.className = "mini-button del";
-        remove.type = "button";
-        remove.id = "deleteTheme";
-        remove.textContent = "حذف الثيم";
-        view.querySelector(".theme-editor-title").append(remove);
-        remove.onclick = async () => {
-          if (!confirm("حذف هذا الثيم من المكتبة؟")) return;
-          try {
-            await window.api(
-              `/api/admin/theme-builder/themes/${encodeURIComponent(target.slice(6))}`,
-              { method: "DELETE" },
-            );
-            target = "default";
-            await fetchTarget();
-          } catch (error) {
-            alert(error.message);
-          }
-        };
-      }
       view.querySelector("#themeTarget").onchange = async (e) => {
         const val = e.target.value;
         target = val.startsWith("shop:") ? "shop" : val;
@@ -1334,31 +1426,19 @@
         render();
       };
       view.querySelector("#saveAsTheme").onclick = async () => {
-        const name = prompt("اسم الثيم الجديد", draft.name || "ثيم جديد");
-        if (!name) return;
+        const name = view.querySelector("#newThemeName").value.trim();
+        if (name.length < 2 || name.length > 60) {
+          alert("اكتب اسمًا للثيم من حرفين إلى 60 حرفًا.");
+          return;
+        }
         try {
-          await window.api("/api/admin/theme-builder/themes", {
+          const saved = await window.api("/api/admin/theme-builder/themes", {
             method: "POST",
             body: json({ name, config: { ...draft, name } }),
           });
-          alert("تم حفظ الثيم الجديد");
+          selectedSavedThemeId = saved.theme.id;
+          alert("حُفظ الثيم وأصبح محددًا في قائمة الثيمات المحفوظة.");
           await fetchTarget();
-        } catch (err) {
-          alert(err.message);
-        }
-      };
-      view.querySelector("#assignThemeButton").onclick = async () => {
-        try {
-          await window.api("/api/admin/theme-builder/assign", {
-            method: "POST",
-            body: json({
-              shopId: view.querySelector("#assignShop").value,
-              themeId: view.querySelector("#assignTheme").value,
-            }),
-          });
-          alert(
-            "تم التعيين كمسودة. افتح المتجر من القائمة المستهدفة ثم انشره.",
-          );
         } catch (err) {
           alert(err.message);
         }
