@@ -55,9 +55,9 @@
   white-space: nowrap;
 }
 .category-chip.selected {
-  background: var(--store-ink, var(--color-ref-171914));
-  color: var(--color-cotton);
-  border-color: var(--store-ink, var(--color-ref-171914));
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: var(--color-accent);
 }
 .product-grid {
   display: grid;

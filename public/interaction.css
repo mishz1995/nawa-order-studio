@@ -11,9 +11,13 @@
   text-align: right;
 }
 .mode-card.selected {
-  border-color: var(--color-ref-6c8552);
-  box-shadow: 0 0 0 2px var(--color-ref-8ca56d25);
-  background: var(--color-ref-f8faf4);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 24%, transparent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.mode-card.selected small {
+  color: var(--color-accent-ink);
 }
 .mode-card strong,
 .mode-card small {

@@ -1,5 +1,5 @@
 /* التصميم العام للوحات STEP: يستورد tokens.css للألوان وbase.css للقواعد المشتركة. */
-@import url("./tokens.css");
+@import url("./tokens.css?v=20261204-admin-contrast1");
 @import url("./base.css");
 :root {
   --font-display: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
@@ -62,8 +62,8 @@ a {
   min-height: 100vh;
 }
 .rail {
-  background: var(--color-ref-171914);
-  color: var(--color-ref-fff);
+  background: var(--color-sidebar, var(--color-ref-171914));
+  color: var(--color-sidebar-text, var(--color-ref-fff));
   padding: 27px 18px;
   display: flex;
   flex-direction: column;
@@ -89,14 +89,14 @@ a {
 }
 .brand small {
   display: block;
-  color: var(--color-ref-96998f);
+  color: color-mix(in srgb, var(--color-sidebar-text) 72%, var(--color-sidebar));
   font-size: 10px;
   letter-spacing: 0;
   font-weight: 500;
   margin-top: 1px;
 }
 .rail-label {
-  color: var(--color-ref-7f8278);
+  color: color-mix(in srgb, var(--color-sidebar-text) 72%, var(--color-sidebar));
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0;
@@ -109,7 +109,7 @@ a {
 .nav-item {
   border: 0;
   background: transparent;
-  color: var(--color-ref-aaada4);
+  color: var(--color-sidebar-text, var(--color-ref-aaada4));
   padding: var(--space-sm) 13px;
   text-align: right;
   border-radius: 12px;
@@ -120,8 +120,8 @@ a {
 }
 .nav-item.active,
 .nav-item:hover {
-  background: var(--color-ref-292b24);
-  color: var(--color-ref-fff);
+  background: var(--color-sidebar-active, var(--color-ref-292b24));
+  color: var(--color-sidebar-active-text, var(--color-sidebar-text));
 }
 .nav-ico {
   font-size: 16px;
@@ -130,14 +130,14 @@ a {
 }
 .rail-bottom {
   margin-top: auto;
-  border-top: 1px solid var(--color-ref-2d3028);
+  border-top: 1px solid color-mix(in srgb, var(--color-sidebar-text) 20%, var(--color-sidebar));
   padding: 17px 10px 0;
-  color: var(--color-ref-96998f);
+  color: color-mix(in srgb, var(--color-sidebar-text) 72%, var(--color-sidebar));
   font-size: 11px;
   line-height: 1.8;
 }
 .rail-bottom strong {
-  color: var(--color-ref-fff);
+  color: var(--color-sidebar-text, var(--color-ref-fff));
   display: block;
   font-size: 13px;
 }
@@ -213,11 +213,12 @@ a {
   color: var(--color-ref-fff);
 }
 .primary:hover {
-  background: var(--color-ref-33362d);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 .lime {
   background: var(--lime);
-  color: var(--ink);
+  color: var(--color-accent-ink, var(--ink));
 }
 .soft {
   background: var(--color-ref-fff);

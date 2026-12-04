@@ -551,7 +551,7 @@ function normalizeAndSeedDb() {
     db.settings.adminDisplayName = "";
     changed = true;
   }
-  if (db.settings.adminTheme !== "stap-default") {
+  if (!fixedThemeById(db.settings.adminTheme)) {
     db.settings.adminTheme = "stap-default";
     changed = true;
   }
@@ -1064,13 +1064,6 @@ const safeCustomFont = (raw) => {
 };
 const customFontById = (id) =>
   db.settings?.customFonts?.find((font) => font.id === id) || null;
-const publicFontCatalog = () =>
-  (db.settings?.customFonts || []).map(({ id, name, format, bytes }) => ({
-    id,
-    name,
-    format,
-    bytes,
-  }));
 const makeThemeRecord = (config) => ({
   draft: ThemeSystem.clone(config),
   published: ThemeSystem.clone(config),
@@ -1097,7 +1090,6 @@ const fixedThemeById = (id) =>
   ThemeSystem.FIXED_THEMES.find((theme) => theme.id === id) || null;
 const resolveFixedThemeId = (id) =>
   fixedThemeById(id) ? id : "stap-default";
-const themeById = (id) => fixedThemeById(id);
 const publicThemeCatalog = () =>
   ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
     id,
@@ -1176,60 +1168,6 @@ function resolveThemeData(shop, target = "store") {
     target,
   };
 }
-function adminThemeTarget(target, shopId) {
-  const system = db.settings.themeSystem;
-  if (target === "platform" || target === "default") {
-    const record =
-      target === "platform" ? system.platform : system.storeDefault;
-    return {
-      kind: target,
-      name: target === "platform" ? "هوية المنصة" : "stap Default Theme",
-      record,
-      config: ThemeSystem.clone(record.draft || record.published),
-      versions: record.versions || [],
-    };
-  }
-  if (target.startsWith("theme:")) {
-    const record = system.themes.find((entry) => entry.id === target.slice(6));
-    return record
-      ? {
-          kind: "theme",
-          id: record.id,
-          name: record.name,
-          record,
-          config: ThemeSystem.clone(record.draft || record.config),
-          versions: record.versions || [],
-        }
-      : null;
-  }
-  if (target === "shop" && shopId) {
-    const shop = db.shops.find((entry) => entry.id === shopId);
-    if (!shop) return null;
-    const published = shop.themeSystem?.published || {
-      themeId: "stap-default",
-      overrides: {},
-    };
-    const draft = shop.themeSystem?.draft;
-    const source = draft || published;
-    const assigned =
-      themeById(source.themeId)?.config || system.storeDefault.published;
-    const config = ThemeSystem.merge(
-      system.storeDefault.published,
-      assigned,
-      source.overrides || {},
-    );
-    return {
-      kind: "shop",
-      id: shop.id,
-      name: shop.name,
-      shop,
-      config,
-      versions: shop.themeSystem?.versions || [],
-    };
-  }
-  return null;
-}
-// -----------------------------------------------------------------------------
 // المصادقة العامة ونقاط فحص صحة الخدمة
 // -----------------------------------------------------------------------------
 const isKnownTheme = (id) => Boolean(fixedThemeById(id));
@@ -1450,289 +1388,6 @@ app.use("/api/admin/themes", requireLogin, requireAdmin, (req, res) =>
 app.use("/api/admin/fonts", requireLogin, requireAdmin, (req, res) =>
   res.status(410).json({ error: "إضافة الخطوط المخصصة غير متاحة مع الثيمات الثابتة." }),
 );
-app.get("/api/admin/theme-builder", requireLogin, requireAdmin, (req, res) => {
-  const target = String(req.query.target || "default");
-  const data = adminThemeTarget(target, String(req.query.shopId || ""));
-  if (!data) return res.status(404).json({ error: "وجهة الثيم غير موجودة" });
-  let published =
-    data.kind === "shop"
-      ? data.config
-      : data.kind === "theme"
-        ? data.record.config
-        : data.record.published;
-  if (data.kind === "shop") {
-    const revision = data.shop.themeSystem?.published || {
-      themeId: "stap-default",
-      overrides: {},
-    };
-    published = ThemeSystem.merge(
-      db.settings.themeSystem.storeDefault.published,
-      themeById(revision.themeId)?.config || {},
-      revision.overrides || {},
-    );
-  }
-  res.json({
-    target: { kind: data.kind, id: data.id || "", name: data.name },
-    config: data.config,
-    published,
-    versions: data.versions,
-    themes: publicThemeCatalog(),
-    shops: db.shops.map((shop) => ({
-      id: shop.id,
-      name: shop.name,
-      iconImage: safeImage(shop.iconImage),
-      customerCardStyle: customerCardStyles.includes(shop.customerCardStyle)
-        ? shop.customerCardStyle
-        : "split",
-    })),
-    fonts: publicFontCatalog(),
-  });
-});
-app.patch(
-  "/api/admin/theme-builder/draft",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const target = String(req.body?.target || "default"),
-      data = adminThemeTarget(target, String(req.body?.shopId || ""));
-    const config = safeThemeConfig(req.body?.config);
-    if (!data || !config)
-      return res
-        .status(400)
-        .json({ error: "إعدادات الثيم غير صالحة أو الوجهة غير موجودة" });
-    if (data.kind === "shop") {
-      const state =
-        data.shop.themeSystem || sanitizeShopThemeState(null, data.shop.theme);
-      const overrides = sanitizeThemeOverride(config);
-      if (!overrides)
-        return res.status(400).json({ error: "تعذر حفظ تخصيص المتجر" });
-      state.draft = {
-        themeId: state.draft?.themeId || state.published.themeId,
-        overrides,
-      };
-      data.shop.themeSystem = state;
-    } else if (data.kind === "theme") data.record.draft = config;
-    else {
-      if (data.kind === "default") config.name = "stap Default Theme";
-      data.record.draft = config;
-    }
-    await saveDb();
-    res.json({ ok: true, config });
-  },
-);
-app.post(
-  "/api/admin/theme-builder/publish",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const target = String(req.body?.target || "default"),
-      data = adminThemeTarget(target, String(req.body?.shopId || ""));
-    if (!data) return res.status(404).json({ error: "وجهة الثيم غير موجودة" });
-    const time = Date.now();
-    if (data.kind === "shop") {
-      const state =
-        data.shop.themeSystem || sanitizeShopThemeState(null, data.shop.theme);
-      const draft = state.draft || { themeId: "stap-default", overrides: {} };
-      state.versions = [
-        ...(state.versions || []),
-        { revision: state.published, createdAt: time },
-      ].slice(-20);
-      state.published = draft;
-      state.draft = null;
-      data.shop.themeSystem = state;
-      data.shop.theme = draft.themeId;
-    } else {
-      data.record.versions = [
-        ...(data.record.versions || []),
-        {
-          config: data.record.published || data.record.config,
-          createdAt: time,
-        },
-      ].slice(-20);
-      if (data.kind === "theme") {
-        data.record.config = data.record.draft || data.record.config;
-        data.record.name =
-          cleanText(data.record.config.name, 60) || data.record.name;
-      } else data.record.published = data.record.draft || data.record.published;
-      data.record.draft = ThemeSystem.clone(
-        data.record.config || data.record.published,
-      );
-    }
-    await saveDb();
-    res.json({ ok: true });
-  },
-);
-app.post(
-  "/api/admin/theme-builder/themes",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const name = cleanText(req.body?.name, 60),
-      config = safeThemeConfig(req.body?.config);
-    if (
-      name.length < 2 ||
-      !config ||
-      db.settings.themeSystem.themes.length >= 40
-    )
-      return res.status(400).json({
-        error: "تحقق من اسم الثيم وإعداداته أو عدد الثيمات (الحد 40)",
-      });
-    const id = `theme-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
-    config.name = name;
-    const record = {
-      id,
-      name,
-      config,
-      draft: ThemeSystem.clone(config),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      versions: [],
-    };
-    db.settings.themeSystem.themes.push(record);
-    await saveDb();
-    res.status(201).json({ theme: { id, name }, themes: publicThemeCatalog() });
-  },
-);
-app.post(
-  "/api/admin/theme-builder/assign",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const target = String(req.body?.target || "shop"),
-      themeId = String(req.body?.themeId || ""),
-      theme = themeById(themeId);
-    if (!theme)
-      return res.status(400).json({ error: "اختر ثيمًا صالحًا" });
-    if (target === "platform") {
-      db.settings.themeSystem.platform.draft = ThemeSystem.clone(theme.config);
-    } else {
-      const shop = db.shops.find((entry) => entry.id === req.body?.shopId);
-      if (!shop)
-        return res.status(400).json({ error: "اختر متجرًا صالحًا" });
-      const state = sanitizeShopThemeState(shop.themeSystem, shop.theme);
-      state.draft = { themeId, overrides: {} };
-      shop.themeSystem = state;
-    }
-    await saveDb();
-    res.json({ ok: true, requiresPublish: true });
-  },
-);
-app.post(
-  "/api/admin/theme-builder/default",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const themeId = String(req.body?.themeId || ""),
-      theme = themeById(themeId),
-      config =
-        themeId === "stap-default"
-          ? ThemeSystem.DEFAULT_THEME
-          : theme?.config;
-    if (!theme || !config)
-      return res.status(400).json({ error: "اختر ثيمًا صالحًا" });
-    const storeDefault = db.settings.themeSystem.storeDefault;
-    storeDefault.versions = [
-      ...(storeDefault.versions || []),
-      { config: ThemeSystem.clone(storeDefault.published), createdAt: Date.now() },
-    ].slice(-20);
-    db.settings.themeSystem.defaultThemeId = themeId;
-    storeDefault.published = ThemeSystem.clone(config);
-    storeDefault.draft = ThemeSystem.clone(config);
-    await saveDb();
-    res.json({ ok: true, defaultThemeId: themeId });
-  },
-);
-app.post(
-  "/api/admin/theme-builder/restore",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const target = String(req.body?.target || "default"),
-      data = adminThemeTarget(target, String(req.body?.shopId || ""));
-    const index = Number(req.body?.index);
-    const version = data?.versions?.[index];
-    if (!data || !version)
-      return res.status(404).json({ error: "الإصدار غير موجود" });
-    if (data.kind === "shop") data.shop.themeSystem.draft = version.revision;
-    else if (data.kind === "theme") data.record.draft = version.config;
-    else data.record.draft = version.config;
-    await saveDb();
-    res.json({ ok: true });
-  },
-);
-app.delete(
-  "/api/admin/theme-builder/themes/:id",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const id = req.params.id;
-    if (!/^theme-[a-f0-9]{12}$/.test(id))
-      return res.status(400).json({ error: "لا يمكن حذف الثيم الافتراضي" });
-    const wasDefault = db.settings.themeSystem.defaultThemeId === id,
-      replacement = wasDefault
-        ? db.settings.themeSystem.themes.find((theme) => theme.id !== id)
-        : null,
-      replacementId = wasDefault
-        ? replacement?.id || "stap-default"
-        : db.settings.themeSystem.defaultThemeId || "stap-default",
-      affectedShops = db.shops.filter(
-        (shop) =>
-          shop.themeSystem?.published?.themeId === id ||
-          shop.themeSystem?.draft?.themeId === id,
-      );
-    if (!db.settings.themeSystem.themes.some((theme) => theme.id === id))
-      return res.status(404).json({ error: "الثيم غير موجود" });
-    for (const shop of affectedShops) {
-      const state = sanitizeShopThemeState(shop.themeSystem, shop.theme);
-      if (state.published.themeId === id)
-        state.published.themeId = replacementId;
-      if (state.draft?.themeId === id) state.draft.themeId = replacementId;
-      state.versions = state.versions.map((version) => ({
-        ...version,
-        revision:
-          version.revision.themeId === id
-            ? { ...version.revision, themeId: replacementId }
-            : version.revision,
-      }));
-      shop.themeSystem = state;
-      shop.theme = state.published.themeId;
-    }
-    const before = db.settings.themeSystem.themes.length;
-    db.settings.themeSystem.themes = db.settings.themeSystem.themes.filter(
-      (theme) => theme.id !== id,
-    );
-    if (before === db.settings.themeSystem.themes.length)
-      return res.status(404).json({ error: "الثيم غير موجود" });
-    if (wasDefault) {
-      db.settings.themeSystem.defaultThemeId = replacementId;
-      const fallback = replacement?.config || ThemeSystem.DEFAULT_THEME;
-      const storeDefault = db.settings.themeSystem.storeDefault;
-      storeDefault.versions = [
-        ...(storeDefault.versions || []),
-        { config: ThemeSystem.clone(storeDefault.published), createdAt: Date.now() },
-      ].slice(-20);
-      storeDefault.published = ThemeSystem.clone(fallback);
-      storeDefault.draft = ThemeSystem.clone(fallback);
-    }
-    await saveDb();
-    res.json({ ok: true, reassignedShops: affectedShops.length });
-  },
-);
-app.post("/api/admin/themes", requireLogin, requireAdmin, (req, res) =>
-  res.status(410).json({
-    error: "تم إيقاف محرر الثيمات القديم. استخدم محرر الثيمات المركزي.",
-  }),
-);
-app.patch("/api/admin/themes/:id", requireLogin, requireAdmin, (req, res) =>
-  res.status(410).json({
-    error: "تم إيقاف محرر الثيمات القديم. استخدم محرر الثيمات المركزي.",
-  }),
-);
-app.delete("/api/admin/themes/:id", requireLogin, requireAdmin, (req, res) =>
-  res.status(410).json({
-    error: "تم إيقاف محرر الثيمات القديم. استخدم محرر الثيمات المركزي.",
-  }),
-);
 app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
   const admin = db.users.find(
     (user) => user.id === req.session.user.id && user.role === "admin",
@@ -1741,7 +1396,7 @@ app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
     settings: {
       appName: db.settings.appName || "STEP",
       adminDisplayName: db.settings.adminDisplayName || "",
-      adminTheme: "stap-default",
+      adminTheme: resolveFixedThemeId(db.settings.adminTheme),
       customThemes: [],
       customFonts: [],
       branding: publicBranding(),
@@ -1752,78 +1407,6 @@ app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
     },
   });
 });
-app.post("/api/admin/fonts", requireLogin, requireAdmin, async (req, res) => {
-  if (db.settings.customFonts.length >= 4)
-    return res.status(400).json({
-      error: "يمكن حفظ 4 خطوط مخصصة كحد أقصى؛ احذف خطًا غير مستخدم لإضافة آخر",
-    });
-  const name = cleanText(req.body?.name, 50),
-    dataUrl = req.body?.dataUrl;
-  const encoded =
-    typeof dataUrl === "string"
-      ? /^data:font\/woff2;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl)?.[1]
-      : "";
-  const bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-  if (
-    name.length < 2 ||
-    !encoded ||
-    bytes.length < 16 ||
-    bytes.length > maxFontBytes ||
-    bytes.subarray(0, 4).toString("ascii") !== "wOF2"
-  )
-    return res
-      .status(400)
-      .json({ error: "ارفع ملف WOFF2 صالحًا بحجم لا يتجاوز 256 كيلوبايت" });
-  if (
-    db.settings.customFonts.some(
-      (font) => font.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
-    )
-  )
-    return res.status(409).json({ error: "يوجد خط بهذا الاسم بالفعل" });
-  const font = {
-    id: `font-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
-    name,
-    format: "woff2",
-    bytes: bytes.length,
-    data: encoded,
-  };
-  db.settings.customFonts.push(font);
-  await saveDb();
-  res.status(201).json({
-    customFonts: publicFontCatalog(),
-    customThemes: publicThemeCatalog(),
-  });
-});
-app.delete(
-  "/api/admin/fonts/:id",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    if (!customFontById(req.params.id))
-      return res.status(404).json({ error: "الخط المخصص غير موجود" });
-    const replaceReferences = (value) => {
-      if (!value || typeof value !== "object") return;
-      for (const [key, child] of Object.entries(value)) {
-        if (
-          ["bodyFont", "headingFont", "numberFont"].includes(key) &&
-          child === req.params.id
-        )
-          value[key] = "system";
-        else replaceReferences(child);
-      }
-    };
-    replaceReferences(db.settings.themeSystem);
-    for (const shop of db.shops) replaceReferences(shop.themeSystem);
-    db.settings.customFonts = db.settings.customFonts.filter(
-      (font) => font.id !== req.params.id,
-    );
-    await saveDb();
-    res.json({
-      customFonts: publicFontCatalog(),
-      customThemes: publicThemeCatalog(),
-    });
-  },
-);
 app.post(
   "/api/admin/password",
   requireLogin,
@@ -1945,8 +1528,11 @@ app.patch(
   requireLogin,
   requireAdmin,
   async (req, res) => {
-    if (req.body?.adminTheme !== undefined)
-      return res.status(403).json({ error: "ثيم المنصة ثابت؛ الأدمن يعيّن الثيم لكل متجر." });
+    if (
+      req.body?.adminTheme !== undefined &&
+      !isKnownTheme(req.body.adminTheme)
+    )
+      return res.status(400).json({ error: "اختر أحد الثيمات الأربعة المتاحة." });
     const appName =
       req.body?.appName === undefined
         ? db.settings.appName
@@ -1956,6 +1542,8 @@ app.patch(
         .status(400)
         .json({ error: "اسم الموقع يجب أن يكون حرفين على الأقل" });
     db.settings.appName = appName;
+    if (req.body?.adminTheme !== undefined)
+      db.settings.adminTheme = req.body.adminTheme;
     if (req.body?.adminDisplayName !== undefined)
       db.settings.adminDisplayName = cleanText(req.body.adminDisplayName, 60);
     if (req.body?.textOverrides !== undefined) {
@@ -2030,7 +1618,7 @@ app.patch(
       settings: {
         appName,
         adminDisplayName: db.settings.adminDisplayName || "",
-        adminTheme: "stap-default",
+        adminTheme: resolveFixedThemeId(db.settings.adminTheme),
         customThemes: [],
         customFonts: [],
         branding: publicBranding(),

@@ -1027,7 +1027,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   --color-ticket-side: oklch(91% 0.025 78);
   --color-ticket-wine-type: oklch(34% 0.09 18);
 }
-:is(body.customer-page, .theme-preview-customer-live) {
+body.customer-page {
   display: grid;
   place-items: center;
   min-height: 100svh;
@@ -1035,11 +1035,11 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   background: var(--store-bg, var(--color-ticket-cream));
   color: var(--store-ink, var(--color-ticket-wine-type));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-shell {
+body.customer-page .customer-shell {
   width: min(750px, calc(100vw - 24px));
   margin: auto;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-order-loading {
+body.customer-page .customer-order-loading {
   display: grid;
   min-height: min(420px, calc(100svh - 48px));
   place-items: center;
@@ -1052,7 +1052,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   color: var(--customer-card-text, var(--color-ticket-wine-type));
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-order-loading-mark {
+body.customer-page .customer-order-loading-mark {
   width: 34px;
   aspect-ratio: 1;
   border: 3px solid currentColor;
@@ -1063,8 +1063,8 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 @keyframes customer-order-spin {
   to { transform: rotate(1turn); }
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-:is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
+body.customer-page .customer-ticket--09,
+body.customer-page .customer-card--09 {
   display: grid;
   width: 100%;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -1080,7 +1080,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   color: var(--customer-card-text, var(--color-ticket-wine-type));
   font-size: calc(1rem * var(--customer-card-scale, 1));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status {
+body.customer-page .customer-ticket-status {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1091,7 +1091,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   color: var(--color-ticket-cream);
   direction: rtl;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand {
+body.customer-page .customer-ticket-brand {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1102,8 +1102,8 @@ body[data-disabled-sections~="design"] [data-page="design"] {
     color-mix(in oklch, var(--color-ticket-cream) 70%, transparent);
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand .brand-mark,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand .customer-shop-icon {
+body.customer-page .customer-ticket-brand .brand-mark,
+body.customer-page .customer-ticket-brand .customer-shop-icon {
   width: 40px;
   height: 40px;
   display: grid;
@@ -1116,16 +1116,16 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   font-weight: 750;
   object-fit: cover;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-brand-copy {
+body.customer-page .ticket-brand-copy {
   display: grid;
   gap: 4px;
   text-align: start;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-brand-copy strong {
+body.customer-page .ticket-brand-copy strong {
   font-size: 22px;
   line-height: 1.2;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-brand-copy small {
+body.customer-page .ticket-brand-copy small {
   max-width: 20ch;
   overflow: hidden;
   color: color-mix(in oklch, var(--color-ticket-cream) 76%, transparent);
@@ -1133,12 +1133,12 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:is(body.customer-page, .theme-preview-customer-live) #customerLanguage {
+body.customer-page #customerLanguage {
   position: absolute;
   top: 20px;
   inset-inline-start: 20px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .language-toggle {
+body.customer-page .language-toggle {
   min-height: 32px;
   padding: 4px 8px;
   border: 1px solid
@@ -1148,18 +1148,18 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   color: var(--color-ticket-cream);
   font-size: 10px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-status-body {
+body.customer-page .ticket-status-body {
   display: grid;
   justify-items: center;
   gap: 12px;
   margin: 24px;
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-status-label {
+body.customer-page .ticket-status-label {
   color: color-mix(in oklch, var(--color-ticket-cream) 76%, transparent);
   font-size: 12px;
 }
-:is(body.customer-page, .theme-preview-customer-live) #orderStatus {
+body.customer-page #orderStatus {
   max-width: 16ch;
   margin: 0;
   color: var(--color-ticket-cream);
@@ -1168,7 +1168,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   line-height: 1.4;
   text-wrap: balance;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress {
+body.customer-page .ticket-progress {
   position: relative;
   display: grid;
   gap: 0;
@@ -1176,7 +1176,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   padding: 0;
   list-style: none;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress:before {
+body.customer-page .ticket-progress:before {
   position: absolute;
   top: 15px;
   bottom: 15px;
@@ -1185,7 +1185,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   background: color-mix(in oklch, var(--color-ticket-cream) 48%, transparent);
   content: "";
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
+body.customer-page .ticket-progress-step {
   position: relative;
   display: flex;
   align-items: center;
@@ -1196,7 +1196,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   font-size: 14px;
   line-height: 1.4;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-mark {
+body.customer-page .ticket-progress-mark {
   z-index: 1;
   width: 26px;
   height: 26px;
@@ -1206,11 +1206,11 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   border-radius: 50%;
   background: var(--color-ticket-wine);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step.done .ticket-progress-mark {
+body.customer-page .ticket-progress-step.done .ticket-progress-mark {
   border-color: var(--color-ticket-cream);
   background: var(--color-ticket-cream);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step.done .ticket-progress-mark:after {
+body.customer-page .ticket-progress-step.done .ticket-progress-mark:after {
   display: block;
   width: 7px;
   height: 12px;
@@ -1220,11 +1220,11 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   content: "";
   transform: rotate(45deg);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step.current {
+body.customer-page .ticket-progress-step.current {
   color: var(--color-ticket-cream);
   font-weight: 700;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step.current .ticket-progress-mark {
+body.customer-page .ticket-progress-step.current .ticket-progress-mark {
   border-color: var(--customer-card-accent, var(--color-accent));
   box-shadow: 0 0 0 4px
     color-mix(
@@ -1233,12 +1233,12 @@ body[data-disabled-sections~="design"] [data-page="design"] {
       transparent
     );
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step.current.done .ticket-progress-mark {
+body.customer-page .ticket-progress-step.current.done .ticket-progress-mark {
   border-color: var(--color-ticket-cream);
   background: var(--color-ticket-cream);
   box-shadow: none;
 }
-:is(body.customer-page, .theme-preview-customer-live) .notification-setup {
+body.customer-page .notification-setup {
   width: 100%;
   min-height: 48px;
   margin-top: auto;
@@ -1250,14 +1250,14 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   font-size: 13px;
   font-weight: 700;
 }
-:is(body.customer-page, .theme-preview-customer-live) .notification-hint {
+body.customer-page .notification-hint {
   margin: 8px 0 0;
   color: color-mix(in oklch, var(--color-ticket-cream) 76%, transparent);
   font-size: 10px;
   line-height: 1.7;
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .notification-sound-setup {
+body.customer-page .notification-sound-setup {
   width: 100%;
   min-height: 40px;
   margin-top: 8px;
@@ -1269,7 +1269,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   font-size: 11px;
   font-weight: 650;
 }
-:is(body.customer-page, .theme-preview-customer-live) .notification-sound-setup[aria-pressed="true"] {
+body.customer-page .notification-sound-setup[aria-pressed="true"] {
   border-color: var(--customer-card-accent, var(--color-accent));
   background: color-mix(
     in oklch,
@@ -1278,11 +1278,11 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   );
   color: var(--color-ticket-cream);
 }
-:is(body.customer-page, .theme-preview-customer-live) .sound-hint {
+body.customer-page .sound-hint {
   margin-top: 4px;
   font-size: 9px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status .review-btn {
+body.customer-page .customer-ticket-status .review-btn {
   width: 100%;
   margin-top: 12px;
   border-color: color-mix(in oklch, var(--color-ticket-cream) 72%, transparent);
@@ -1291,7 +1291,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   color: var(--color-ticket-cream);
   font-size: 12px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info {
+body.customer-page .customer-ticket-info {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1306,16 +1306,16 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   direction: rtl;
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-order-number {
+body.customer-page .customer-order-number {
   width: 100%;
   display: grid;
   justify-items: center;
   gap: 4px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-order-number > span {
+body.customer-page .customer-order-number > span {
   font-size: 16px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-order-number > strong {
+body.customer-page .customer-order-number > strong {
   display: flex;
   direction: ltr;
   gap: 8px;
@@ -1325,13 +1325,13 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-:is(body.customer-page, .theme-preview-customer-live) #orderCustomer {
+body.customer-page #orderCustomer {
   min-height: 18px;
   margin: 4px 0 0;
   color: var(--color-muted);
   font-size: 11px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo {
+body.customer-page .ticket-store-logo {
   display: grid;
   place-items: center;
   width: 100%;
@@ -1339,14 +1339,14 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   min-height: 170px;
   color: var(--color-ticket-wine);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo img {
+body.customer-page .ticket-store-logo img {
   display: block;
   width: min(72%, 160px);
   max-height: 180px;
   object-fit: contain;
   border-radius: 18px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo span {
+body.customer-page .ticket-store-logo span {
   display: grid;
   place-items: center;
   width: 96px;
@@ -1356,7 +1356,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   font-size: 56px;
   font-weight: 700;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-info-rule {
+body.customer-page .ticket-info-rule {
   width: 100%;
   height: 1px;
   background: color-mix(
@@ -1365,15 +1365,15 @@ body[data-disabled-sections~="design"] [data-page="design"] {
     transparent
   );
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-item-copy {
+body.customer-page .customer-item-copy {
   width: 100%;
   padding-top: var(--customer-card-content-padding, 16px);
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-item-copy > span {
+body.customer-page .customer-item-copy > span {
   font-size: 11px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-item-copy #orderItem {
+body.customer-page .customer-item-copy #orderItem {
   margin: 8px 0 0;
   color: var(--customer-card-text, var(--color-ticket-wine-type));
   font-size: 20px;
@@ -1381,118 +1381,118 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-item-copy .prep-estimate {
+body.customer-page .customer-item-copy .prep-estimate {
   margin: 4px 0 0;
   color: var(--color-muted);
   font-size: 11px;
 }
 @media (max-width: 620px) {
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-  :is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
+  body.customer-page .customer-ticket--09,
+  body.customer-page .customer-card--09 {
     aspect-ratio: auto;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand {
+  body.customer-page .customer-ticket-brand {
     min-height: 44px;
     padding-bottom: 12px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand .brand-mark,
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand .customer-shop-icon {
+  body.customer-page .customer-ticket-brand .brand-mark,
+  body.customer-page .customer-ticket-brand .customer-shop-icon {
     width: 32px;
     height: 32px;
     font-size: 24px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) #customerLanguage {
+  body.customer-page #customerLanguage {
     top: 12px;
     inset-inline-start: 12px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .language-toggle {
+  body.customer-page .language-toggle {
     min-height: 28px;
     padding: 4px 8px;
     font-size: 9px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-live {
+  body.customer-page .ticket-live {
     top: 24px;
     inset-inline-end: 12px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-status-body {
+  body.customer-page .ticket-status-body {
     gap: 8px;
     margin: 12px 0 8px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-status-label {
+  body.customer-page .ticket-status-label {
     font-size: 10px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) #orderStatus {
+  body.customer-page #orderStatus {
     font-size: clamp(18px, 5.7vw, 23px);
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-progress {
+  body.customer-page .ticket-progress {
     gap: 0;
     margin-bottom: 12px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-progress:before {
+  body.customer-page .ticket-progress:before {
     right: 10px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
+  body.customer-page .ticket-progress-step {
     min-height: 44px;
     gap: 8px;
     padding: 4px 0;
     font-size: 11px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-progress-mark {
+  body.customer-page .ticket-progress-mark {
     width: 20px;
     height: 20px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step.done .ticket-progress-mark:after {
+  body.customer-page .ticket-progress-step.done .ticket-progress-mark:after {
     width: 4px;
     height: 8px;
     margin: 4px auto;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .notification-setup {
+  body.customer-page .notification-setup {
     min-height: 44px;
     margin-top: auto;
     font-size: 11px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .notification-hint {
+  body.customer-page .notification-hint {
     margin-top: 4px;
     font-size: 9px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-order-number {
+  body.customer-page .customer-order-number {
     gap: 4px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-order-number > span {
+  body.customer-page .customer-order-number > span {
     font-size: 13px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-order-number > strong {
+  body.customer-page .customer-order-number > strong {
     gap: 4px;
     font-size: 22px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) #orderCustomer {
+  body.customer-page #orderCustomer {
     font-size: 9px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo {
+  body.customer-page .ticket-store-logo {
     min-height: 128px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo img {
+  body.customer-page .ticket-store-logo img {
     width: min(76%, 110px);
     max-height: 120px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo span {
+  body.customer-page .ticket-store-logo span {
     width: 64px;
     height: 64px;
     font-size: 38px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-item-copy > span {
+  body.customer-page .customer-item-copy > span {
     font-size: 10px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-item-copy #orderItem {
+  body.customer-page .customer-item-copy #orderItem {
     margin-top: 4px;
     font-size: 15px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .customer-item-copy .prep-estimate {
+  body.customer-page .customer-item-copy .prep-estimate {
     font-size: 9px;
   }
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-complete {
+body.customer-page .ticket-complete {
   flex: 1;
   display: grid;
   align-content: center;
@@ -1501,7 +1501,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   padding: 24px 0;
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-complete-mark {
+body.customer-page .ticket-complete-mark {
   display: grid;
   place-items: center;
   width: 48px;
@@ -1512,7 +1512,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   color: var(--color-ticket-cream);
   font-size: 25px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-complete h1 {
+body.customer-page .ticket-complete h1 {
   max-width: 16ch;
   margin: 0;
   color: var(--color-ticket-cream);
@@ -1520,14 +1520,14 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   line-height: 1.4;
   text-wrap: balance;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-complete p {
+body.customer-page .ticket-complete p {
   max-width: 24ch;
   margin: 0;
   color: color-mix(in oklch, var(--color-ticket-cream) 84%, transparent);
   font-size: 14px;
   line-height: 1.7;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-complete .review-btn {
+body.customer-page .ticket-complete .review-btn {
   width: 100%;
   min-height: 50px;
   margin: 8px 0 0;
@@ -1538,53 +1538,53 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   font-size: 13px;
   font-weight: 700;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-order-number,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .ticket-info-rule,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-item-copy {
+body.customer-page .customer-ticket.is-completed .customer-order-number,
+body.customer-page .customer-ticket.is-completed .ticket-info-rule,
+body.customer-page .customer-ticket.is-completed .customer-item-copy {
   display: none;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .ticket-progress {
+body.customer-page .customer-ticket.is-completed .ticket-progress {
   display: none !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-notification-group,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-sound-group {
+body.customer-page .customer-ticket.is-completed .customer-notification-group,
+body.customer-page .customer-ticket.is-completed .customer-sound-group {
   display: none !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .ticket-complete-mark,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed #reviewPrompt {
+body.customer-page .customer-ticket.is-completed .ticket-complete-mark,
+body.customer-page .customer-ticket.is-completed #reviewPrompt {
   display: none !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-ticket-info {
+body.customer-page .customer-ticket.is-completed .customer-ticket-info {
   justify-content: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .ticket-store-logo {
+body.customer-page .customer-ticket.is-completed .ticket-store-logo {
   flex: 1;
   min-height: 0;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed {
+body.customer-page .customer-ticket.is-completed {
   grid-template-columns: minmax(0, 1fr);
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-ticket-info {
+body.customer-page .customer-ticket.is-completed .customer-ticket-info {
   display: none;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket.is-completed .customer-ticket-status {
+body.customer-page .customer-ticket.is-completed .customer-ticket-status {
   grid-column: 1/-1;
 }
 
-:is(body.customer-page, .theme-preview-customer-live) .card-element-hidden {
+body.customer-page .card-element-hidden {
   display: none !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-:is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
+body.customer-page .customer-ticket--09,
+body.customer-page .customer-card--09 {
   border-width: var(--component-card-border, 1px);
   border-radius: var(--customer-card-radius, 24px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info {
+body.customer-page .customer-ticket-status,
+body.customer-page .customer-ticket-info {
   padding: var(--customer-card-content-padding, 16px);
 }
 /* قالب البطاقة يحافظ على بنيتها وبياناتها، ويعرض صورة المتجر تحت العناصر المتحركة. */
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template {
+body.customer-page .customer-ticket--template {
   position: relative !important;
   display: block !important;
   isolation: isolate;
@@ -1593,31 +1593,31 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template .customer-ticket-status,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template .customer-ticket-info {
+body.customer-page .customer-ticket--template .customer-ticket-status,
+body.customer-page .customer-ticket--template .customer-ticket-info {
   position: static !important;
   display: contents !important;
   padding: 0 !important;
   background: transparent !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="notifications"],
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="sound"],
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="completion"] {
+body.customer-page .customer-ticket--template [data-card-element="notifications"],
+body.customer-page .customer-ticket--template [data-card-element="sound"],
+body.customer-page .customer-ticket--template [data-card-element="completion"] {
   position: static !important;
   display: contents !important;
   left: auto !important;
   top: auto !important;
   transform: none !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="notifications"].hidden,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="sound"].hidden,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="completion"].hidden,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="notifications"].card-element-hidden,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="sound"].card-element-hidden,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element="completion"].card-element-hidden {
+body.customer-page .customer-ticket--template [data-card-element="notifications"].hidden,
+body.customer-page .customer-ticket--template [data-card-element="sound"].hidden,
+body.customer-page .customer-ticket--template [data-card-element="completion"].hidden,
+body.customer-page .customer-ticket--template [data-card-element="notifications"].card-element-hidden,
+body.customer-page .customer-ticket--template [data-card-element="sound"].card-element-hidden,
+body.customer-page .customer-ticket--template [data-card-element="completion"].card-element-hidden {
   display: none !important;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--template [data-card-element] {
+body.customer-page .customer-ticket--template [data-card-element] {
   position: absolute !important;
   z-index: 1;
   min-width: 0;
@@ -1625,72 +1625,72 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   margin: 0 !important;
   transform: translate(-50%, -50%);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress {
+body.customer-page .ticket-progress {
   gap: var(--component-progress-row-gap, 8px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-mark {
+body.customer-page .ticket-progress-mark {
   width: var(--component-progress-mark-size, 26px);
   height: var(--component-progress-mark-size, 26px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .notification-setup,
-:is(body.customer-page, .theme-preview-customer-live) .notification-sound-setup,
-:is(body.customer-page, .theme-preview-customer-live) .review-btn {
+body.customer-page .notification-setup,
+body.customer-page .notification-sound-setup,
+body.customer-page .review-btn {
   min-height: var(--component-button-height, 44px);
   padding-inline: var(--component-button-padding-x, 16px);
   border-width: var(--component-button-border, 1px);
   border-radius: var(--component-button-radius, 10px);
   font-size: var(--component-button-font-size, 14px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-info-rule {
+body.customer-page .ticket-info-rule {
   order: 4;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status .ticket-progress-step {
+body.customer-page .customer-ticket-status .ticket-progress-step {
   gap: var(--component-progress-row-gap, 8px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-notification-group,
-:is(body.customer-page, .theme-preview-customer-live) .customer-sound-group {
+body.customer-page .customer-notification-group,
+body.customer-page .customer-sound-group {
   display: grid;
   gap: 0;
   width: 100%;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-notification-group {
+body.customer-page .customer-notification-group {
   margin-top: auto;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-notification-group .notification-setup {
+body.customer-page .customer-notification-group .notification-setup {
   margin-top: 0;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-sound-group {
+body.customer-page .customer-sound-group {
   margin-top: 8px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-sound-group audio {
+body.customer-page .customer-sound-group audio {
   display: none;
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info > .prep-estimate {
+body.customer-page .customer-ticket-info > .prep-estimate {
   margin: 0;
   color: var(--color-muted);
   font-size: 11px;
   text-align: center;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-info-rule {
+body.customer-page .ticket-info-rule {
   flex: none;
 }
 @media (max-width: 620px) {
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-complete {
+  body.customer-page .ticket-complete {
     gap: 12px;
     padding: 16px 0;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-complete-mark {
+  body.customer-page .ticket-complete-mark {
     width: 40px;
     height: 40px;
     font-size: 21px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-complete h1 {
+  body.customer-page .ticket-complete h1 {
     font-size: clamp(18px, 5vw, 23px);
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-complete p {
+  body.customer-page .ticket-complete p {
     font-size: 10px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-complete .review-btn {
+  body.customer-page .ticket-complete .review-btn {
     min-height: 44px;
     margin-top: 4px;
     font-size: 10px;
@@ -1704,54 +1704,54 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   background: var(--customer-card-surface, var(--color-ticket-cream));
   color: var(--customer-card-text, var(--color-ticket-wine-type));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-status {
+body.customer-page .customer-ticket-status {
   min-height: 0;
   overflow: auto;
   background: var(--customer-card-panel, var(--color-ticket-wine));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info {
+body.customer-page .customer-ticket-info {
   min-height: 0;
   overflow: auto;
   background: var(--customer-card-surface, var(--color-ticket-cream));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand,
-:is(body.customer-page, .theme-preview-customer-live) .ticket-status-body,
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress,
-:is(body.customer-page, .theme-preview-customer-live) .notification-setup,
-:is(body.customer-page, .theme-preview-customer-live) .notification-hint,
-:is(body.customer-page, .theme-preview-customer-live) .notification-sound-setup {
+body.customer-page .customer-ticket-brand,
+body.customer-page .ticket-status-body,
+body.customer-page .ticket-progress,
+body.customer-page .notification-setup,
+body.customer-page .notification-hint,
+body.customer-page .notification-sound-setup {
   flex-shrink: 0;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-status-body {
+body.customer-page .ticket-status-body {
   margin: clamp(8px, 3vh, 24px) clamp(4px, 2vw, 24px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
+body.customer-page .ticket-progress-step {
   min-height: clamp(32px, 7vh, 52px);
   overflow-wrap: anywhere;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-info-rule {
+body.customer-page .ticket-info-rule {
   background: var(--customer-card-border, var(--color-rule));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-order-number,
-:is(body.customer-page, .theme-preview-customer-live) .customer-item-copy {
+body.customer-page .customer-order-number,
+body.customer-page .customer-item-copy {
   flex: none;
   overflow-wrap: anywhere;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo {
+body.customer-page .ticket-store-logo {
   min-height: 0;
   flex: 1 1 120px;
 }
-:is(body.customer-page, .theme-preview-customer-live) .ticket-store-logo img {
+body.customer-page .ticket-store-logo img {
   max-width: 100%;
   max-height: 100%;
 }
 @media (max-width: 620px) {
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
+  body.customer-page .ticket-progress-step {
     min-height: clamp(30px, 6vh, 44px);
   }
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket--09,
-:is(body.customer-page, .theme-preview-customer-live) .customer-card--09 {
+body.customer-page .customer-ticket--09,
+body.customer-page .customer-card--09 {
   box-shadow: 0 16px 24px
     color-mix(
       in oklch,
@@ -1761,15 +1761,15 @@ body[data-disabled-sections~="design"] [data-page="design"] {
     );
 }
 @media (max-width: 620px) {
-  :is(body.customer-page, .theme-preview-customer-live) .customer-ticket-brand {
+  body.customer-page .customer-ticket-brand {
     justify-content: flex-start;
     padding-inline-start: 48px;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-brand-copy {
+  body.customer-page .ticket-brand-copy {
     min-width: 0;
     max-width: 100%;
   }
-  :is(body.customer-page, .theme-preview-customer-live) .ticket-brand-copy strong {
+  body.customer-page .ticket-brand-copy strong {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1777,23 +1777,23 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   }
 }
 
-:is(body.customer-page, .theme-preview-customer-live) .ticket-progress-step {
+body.customer-page .ticket-progress-step {
   gap: var(--component-progress-row-gap, 8px);
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-status-label,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-progress-step,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .notification-hint,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-complete p {
+body.customer-page .customer-ticket-info .ticket-status-label,
+body.customer-page .customer-ticket-info .ticket-progress-step,
+body.customer-page .customer-ticket-info .notification-hint,
+body.customer-page .customer-ticket-info .ticket-complete p {
   color: var(--customer-card-text, var(--color-ticket-wine-type));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-progress:before {
+body.customer-page .customer-ticket-info .ticket-progress:before {
   background: color-mix(
     in oklch,
     var(--customer-card-text, var(--color-ticket-wine-type)) 48%,
     transparent
   );
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-progress-mark {
+body.customer-page .customer-ticket-info .ticket-progress-mark {
   border-color: color-mix(
     in oklch,
     var(--customer-card-text, var(--color-ticket-wine-type)) 75%,
@@ -1801,46 +1801,46 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   );
   background: var(--customer-card-surface, var(--color-ticket-cream));
 }
-:is(body.customer-page, .theme-preview-customer-live)
+body.customer-page
   .customer-ticket-info
   .ticket-progress-step.done
   .ticket-progress-mark {
   border-color: var(--customer-card-accent, var(--color-accent));
   background: var(--customer-card-accent, var(--color-accent));
 }
-:is(body.customer-page, .theme-preview-customer-live)
+body.customer-page
   .customer-ticket-info
   .ticket-progress-step.done
   .ticket-progress-mark:after {
   border-color: var(--color-accent-ink, var(--color-ticket-cream));
 }
-:is(body.customer-page, .theme-preview-customer-live)
+body.customer-page
   .customer-ticket-info
   .ticket-progress-step.current
   .ticket-progress-mark {
   border-color: var(--customer-card-accent, var(--color-accent));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .notification-sound-setup {
+body.customer-page .customer-ticket-info .notification-sound-setup {
   border-color: var(--customer-card-border, var(--color-rule));
   color: var(--customer-card-text, var(--color-ticket-wine-type));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-complete h1,
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-complete-mark {
+body.customer-page .customer-ticket-info .ticket-complete h1,
+body.customer-page .customer-ticket-info .ticket-complete-mark {
   color: var(--customer-card-text, var(--color-ticket-wine-type));
 }
-:is(body.customer-page, .theme-preview-customer-live) .customer-ticket-info .ticket-complete-mark {
+body.customer-page .customer-ticket-info .ticket-complete-mark {
   border-color: var(--customer-card-border, var(--color-rule));
 }
-:is(body.customer-page, .theme-preview-customer-live)
+body.customer-page
   .customer-ticket.is-completed[data-card-completion-zone="details"] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-:is(body.customer-page, .theme-preview-customer-live)
+body.customer-page
   .customer-ticket.is-completed[data-card-completion-zone="details"]
   .customer-ticket-status {
   grid-column: 1;
 }
-:is(body.customer-page, .theme-preview-customer-live)
+body.customer-page
   .customer-ticket.is-completed[data-card-completion-zone="details"]
   .customer-ticket-info {
   display: flex;
@@ -1848,12 +1848,12 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 }
 
 /* نموذج تجريبي بديل يحافظ على أزرار البطاقة كعناصر فعلية قابلة للتفاعل. */
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1.15fr) minmax(0, 0.85fr);
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-ticket-status {
   gap: 8px;
@@ -1862,42 +1862,42 @@ body[data-disabled-sections~="design"] [data-page="design"] {
     radial-gradient(ellipse at 50% -30%, color-mix(in srgb, var(--customer-card-accent, #d49a9a) 24%, transparent), transparent 68%),
     var(--customer-card-panel, var(--color-ticket-wine));
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-ticket-brand {
   justify-content: space-between;
   min-height: 42px;
   padding-bottom: 10px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-status-body {
   gap: 4px;
   margin: 4px 0;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-status-label {
   font-size: 11px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   #orderStatus {
   font-size: clamp(20px, 4vw, 28px);
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-progress {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 8px;
   margin: 2px 0 6px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-progress::before {
   display: none;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-progress-step {
   min-height: 36px;
@@ -1908,18 +1908,18 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   background: color-mix(in srgb, var(--color-ticket-cream) 7%, transparent);
   font-size: 11px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-progress-mark {
   width: 19px;
   height: 19px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-notification-group {
   margin-top: auto;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-ticket-info {
   display: flex;
@@ -1929,7 +1929,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   padding: clamp(18px, 4vw, 30px);
   background: var(--customer-card-surface, var(--color-ticket-cream));
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-order-number {
   display: flex;
@@ -1938,31 +1938,31 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   gap: 10px;
   font-size: 16px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-order-number > strong {
   font-size: clamp(28px, 5vw, 40px);
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-store-logo {
   flex: 0 0 auto;
   min-height: 72px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-store-logo img {
   width: auto;
   max-width: min(40vw, 180px);
   max-height: 90px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .ticket-info-rule {
   width: min(100%, 280px);
   height: 1px;
 }
-:is(body.customer-page.customer-card-layout-editorial, .theme-preview-customer-live.customer-card-layout-editorial)
+body.customer-page.customer-card-layout-editorial
   .customer-card--09:not(.customer-ticket--template)
   .customer-item-copy {
   text-align: center;

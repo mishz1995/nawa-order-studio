@@ -681,77 +681,6 @@ for (const [ar, en] of Object.entries({
   "شكراً لزيارتك": "Thank you for visiting",
 }))
   reverseTranslations[en] = ar;
-Object.assign(translations, {
-  "عناصر بطاقة العميل": "Customer card elements",
-  "أظهر أو أخفِ أي عنصر، وانقله بين قسم الحالة وقسم التفاصيل، ثم اختر ترتيبه.":
-    "Show or hide elements, move them between the status and details areas, and set their order.",
-  "تصدير البطاقة يحفظ مواضع العناصر فقط. أزرار JSON أعلى المحرر تحفظ الثيم الكامل بألوانه وخطوطه.":
-    "Card export saves element visibility and placement only. The JSON buttons above export the full theme, including colors and fonts.",
-  "إظهار العنصر": "Show element",
-  "الموضع داخل البطاقة": "Card area",
-  "ترتيب العنصر": "Element order",
-  "اسم المتجر وشريط اللغة": "Store name and language bar",
-  "حالة الطلب الحالية": "Current order status",
-  "مراحل الطلب": "Order progress",
-  "زر إشعارات الجاهزية": "Ready notifications",
-  "زر صوت الجاهزية": "Ready sound",
-  "رسالة الشكر والتقييم": "Thank-you and review message",
-  "رقم الطلب": "Order number",
-  "اسم العميل": "Customer name",
-  "شعار المتجر": "Store logo",
-  الفاصل: "Divider",
-  "تفاصيل الأصناف": "Order items",
-  "مدة التحضير": "Preparation time",
-  "قسم الحالة": "Status area",
-  "قسم التفاصيل": "Details area",
-  "الموضع 1": "Position 1",
-  "الموضع 2": "Position 2",
-  "الموضع 3": "Position 3",
-  "الموضع 4": "Position 4",
-  "الموضع 5": "Position 5",
-  "الموضع 6": "Position 6",
-  "الموضع 7": "Position 7",
-  "الموضع 8": "Position 8",
-  "الموضع 9": "Position 9",
-  "تقويس بطاقة العميل": "Customer card corner radius",
-  "الحشو الداخلي للبطاقة": "Customer card padding",
-});
-for (const [ar, en] of Object.entries({
-  "عناصر بطاقة العميل": "Customer card elements",
-  "أظهر أو أخفِ أي عنصر، وانقله بين قسم الحالة وقسم التفاصيل، ثم اختر ترتيبه.":
-    "Show or hide elements, move them between the status and details areas, and set their order.",
-  "تصدير البطاقة يحفظ مواضع العناصر فقط. أزرار JSON أعلى المحرر تحفظ الثيم الكامل بألوانه وخطوطه.":
-    "Card export saves element visibility and placement only. The JSON buttons above export the full theme, including colors and fonts.",
-  "إظهار العنصر": "Show element",
-  "الموضع داخل البطاقة": "Card area",
-  "ترتيب العنصر": "Element order",
-  "اسم المتجر وشريط اللغة": "Store name and language bar",
-  "حالة الطلب الحالية": "Current order status",
-  "مراحل الطلب": "Order progress",
-  "زر إشعارات الجاهزية": "Ready notifications",
-  "زر صوت الجاهزية": "Ready sound",
-  "رسالة الشكر والتقييم": "Thank-you and review message",
-  "رقم الطلب": "Order number",
-  "اسم العميل": "Customer name",
-  "شعار المتجر": "Store logo",
-  الفاصل: "Divider",
-  "تفاصيل الأصناف": "Order items",
-  "مدة التحضير": "Preparation time",
-  "قسم الحالة": "Status area",
-  "قسم التفاصيل": "Details area",
-  "الموضع 1": "Position 1",
-  "الموضع 2": "Position 2",
-  "الموضع 3": "Position 3",
-  "الموضع 4": "Position 4",
-  "الموضع 5": "Position 5",
-  "الموضع 6": "Position 6",
-  "الموضع 7": "Position 7",
-  "الموضع 8": "Position 8",
-  "الموضع 9": "Position 9",
-  "تقويس بطاقة العميل": "Customer card corner radius",
-  "الحشو الداخلي للبطاقة": "Customer card padding",
-}))
-  reverseTranslations[en] = ar;
 function uiLocale() {
   return getLanguagePreference() === "en" ? "en-US" : "ar-SA";
 }
@@ -1183,7 +1112,13 @@ function sectionHead(title, sub, action = "") {
 // -----------------------------------------------------------------------------
 async function adminSettingsView(user) {
   const { settings } = await api("/api/admin/settings");
-  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة مخصصة للمنصة (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة Stap"><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
+  const adminThemeChoices = (window.themeCatalog || [])
+    .map(
+      (theme) =>
+        `<label class="fixed-theme-choice ${theme.id === settings.adminTheme ? "selected" : ""}"><input type="radio" name="adminTheme" value="${esc(theme.id)}" ${theme.id === settings.adminTheme ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
+    )
+    .join("");
+  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="adminThemeForm" class="panel card form-stack"><h2 class="section-title">ثيم لوحة الأدمن</h2><p class="section-sub">اختر نموذجًا ثابتًا لتلوين لوحة الأدمن. اختيارك لا يغيّر ثيمات المتاجر.</p><fieldset class="field fixed-theme-field"><legend>النماذج المتاحة</legend><div class="fixed-theme-choices">${adminThemeChoices}</div></fieldset><button class="button primary" type="submit">حفظ ثيم لوحة الأدمن</button></form><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة مخصصة للمنصة (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة Stap"><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
     Object.entries(settings.textOverrides || {})
       .map(
         ([source, replacement], index) =>
@@ -1194,6 +1129,35 @@ async function adminSettingsView(user) {
   shell(user, "settings", body);
   document.getElementById("pageTitle").textContent = "إعدادات النظام";
   applyAdminTheme();
+  const adminThemeForm = document.getElementById("adminThemeForm");
+  adminThemeForm.addEventListener("change", (event) => {
+    if (event.target.name !== "adminTheme") return;
+    adminThemeForm.querySelectorAll(".fixed-theme-choice").forEach((choice) =>
+      choice.classList.toggle(
+        "selected",
+        choice.querySelector('input[name="adminTheme"]')?.checked || false,
+      ),
+    );
+  });
+  adminThemeForm.onsubmit = async (event) => {
+    event.preventDefault();
+    const adminTheme = adminThemeForm.elements.namedItem("adminTheme").value;
+    try {
+      const result = await api("/api/admin/settings", {
+        method: "PATCH",
+        body: json({ adminTheme }),
+      });
+      window.adminThemeId = result.settings.adminTheme;
+      window.platformTheme =
+        window.ThemeSystem.FIXED_THEMES.find(
+          (theme) => theme.id === window.adminThemeId,
+        )?.config || window.ThemeSystem.DEFAULT_THEME;
+      applyAdminTheme();
+      toast("تم تطبيق ثيم لوحة الأدمن");
+    } catch (error) {
+      toast(error.message);
+    }
+  };
   document.getElementById("platformIdentityForm").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -1332,15 +1296,31 @@ async function adminView(
 ) {
   window.currentUser = user;
   if (!window.adminThemeLoaded) {
-    const catalog = await api("/api/admin/store-themes").catch(() => ({
-      themes: window.ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
-        id,
-        name,
-        previewColors: [config.modes.light.colors.background, config.modes.light.colors.accent, config.modes.light.colors.panel, config.modes.light.colors.text],
+    const [catalog, adminSettings] = await Promise.all([
+      api("/api/admin/store-themes").catch(() => ({
+        themes: window.ThemeSystem.FIXED_THEMES.map(
+          ({ id, name, config }) => ({
+            id,
+            name,
+            previewColors: [
+              config.modes.light.colors.background,
+              config.modes.light.colors.accent,
+              config.modes.light.colors.panel,
+              config.modes.light.colors.text,
+            ],
+          }),
+        ),
       })),
-    }));
+      api("/api/admin/settings").catch(() => ({
+        settings: { adminTheme: "stap-default" },
+      })),
+    ]);
     setThemeCatalog(catalog.themes);
-    window.platformTheme = window.ThemeSystem.DEFAULT_THEME;
+    window.adminThemeId = adminSettings.settings.adminTheme;
+    window.platformTheme =
+      window.ThemeSystem.FIXED_THEMES.find(
+        (theme) => theme.id === window.adminThemeId,
+      )?.config || window.ThemeSystem.DEFAULT_THEME;
     window.adminThemeLoaded = true;
   }
   applyAdminTheme();
