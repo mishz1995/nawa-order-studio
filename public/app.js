@@ -1,10 +1,10 @@
 /**
  * واجهة STEP في المتصفح.
  * تدير التنقل بين لوحة الأدمن والمتجر والعميل، وتطلب البيانات من واجهات API.
- * محرر الثيمات منفصل في theme-builder.js ويستخدم الخدمات المشتركة المعرّفة هنا.
+ * الثيمات ثابتة ومحدودة بأربعة نماذج يختار الأدمن منها لكل متجر.
  */
 const app = document.getElementById("app");
-const names = { "stap-default": "stap Default Theme" };
+const names = {};
 const labels = {
   queued: "استلمنا طلبك",
   preparing: "جاري التحضير",
@@ -128,22 +128,23 @@ window.api = api;
 const json = (body) => JSON.stringify(body);
 const themeClass = () => "theme-stap-default";
 function setThemeCatalog(catalog = [], fonts = []) {
+  const fixedIds = new Set(
+    (window.ThemeSystem?.FIXED_THEMES || []).map((theme) => theme.id),
+  );
   window.themeCatalog = Array.isArray(catalog)
-    ? catalog.filter((theme) => /^theme-[a-f0-9]{12}$/.test(theme?.id || ""))
+    ? catalog.filter((theme) => fixedIds.has(theme?.id))
     : [];
-  window.fontCatalog = Array.isArray(fonts)
-    ? fonts.filter((font) => /^font-[a-f0-9]{12}$/.test(font?.id || ""))
-    : [];
+  window.fontCatalog = [];
 }
 function themeLabel(id) {
-  return id === "stap-default"
-    ? "stap Default Theme"
-    : window.themeCatalog?.find((theme) => theme.id === id)?.name ||
-        "stap Default Theme";
+  return (
+    window.themeCatalog?.find((theme) => theme.id === id)?.name ||
+    window.ThemeSystem?.FIXED_THEMES?.find((theme) => theme.id === id)?.name ||
+    "ستيب كلاسيك · Stap Classic"
+  );
 }
 function isKnownTheme(id) {
   return (
-    id === "stap-default" ||
     window.themeCatalog?.some((theme) => theme.id === id) ||
     false
   );
@@ -1050,7 +1051,6 @@ function shell(user, active = "home", body = "") {
   const nav = admin
     ? [
         ["home", "store", "المتاجر"],
-        ["themes", "palette", "محرر الثيمات"],
         ["settings", "settings", "إعدادات النظام"],
       ]
     : storeNav.filter(([id]) =>
@@ -1183,7 +1183,7 @@ function sectionHead(title, sub, action = "") {
 // -----------------------------------------------------------------------------
 async function adminSettingsView(user) {
   const { settings } = await api("/api/admin/settings");
-  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة مخصصة للمنصة (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة Stap"><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">الثيمات والخطوط</h2><p class="section-sub">الثيم الافتراضي وهوية المنصة وثيم كل متجر تُدار من محرر الثيمات. التعديلات تحفظ كمسودات قبل النشر.</p><button class="button soft" id="openThemeEditor">فتح محرر الثيمات</button></section><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
+  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة مخصصة للمنصة (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة Stap"><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
     Object.entries(settings.textOverrides || {})
       .map(
         ([source, replacement], index) =>
@@ -1194,8 +1194,6 @@ async function adminSettingsView(user) {
   shell(user, "settings", body);
   document.getElementById("pageTitle").textContent = "إعدادات النظام";
   applyAdminTheme();
-  document.getElementById("openThemeEditor").onclick = () =>
-    adminView("themes", user);
   document.getElementById("platformIdentityForm").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -1334,23 +1332,18 @@ async function adminView(
 ) {
   window.currentUser = user;
   if (!window.adminThemeLoaded) {
-    const [settings, platform] = await Promise.all([
-      api("/api/admin/settings").catch(() => ({
-        settings: { customFonts: [] },
+    const catalog = await api("/api/admin/store-themes").catch(() => ({
+      themes: window.ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
+        id,
+        name,
+        previewColors: [config.modes.light.colors.background, config.modes.light.colors.accent, config.modes.light.colors.panel, config.modes.light.colors.text],
       })),
-      api("/api/admin/theme-builder?target=platform").catch(() => null),
-    ]);
-    setThemeCatalog([], settings.settings.customFonts);
-    window.platformTheme =
-      platform?.published || window.ThemeSystem.DEFAULT_THEME;
+    }));
+    setThemeCatalog(catalog.themes);
+    window.platformTheme = window.ThemeSystem.DEFAULT_THEME;
     window.adminThemeLoaded = true;
   }
   applyAdminTheme();
-  if (page === "themes") {
-    shell(user, "themes", "");
-    document.getElementById("pageTitle").textContent = "محرر الثيمات";
-    return window.openThemeBuilder(user);
-  }
   if (page === "settings") return adminSettingsView(user);
   if (page === "orders") return adminShopOrdersView(window.adminShop, user);
   const all = (await api("/api/admin/shops")).shops,
@@ -1364,7 +1357,7 @@ async function adminView(
     ["متاجر نشطة", active, "تعمل الآن"],
     ["متاجر متوقفة", all.length - active, "يمكن تفعيلها"],
     ["أضيفت اليوم", today, "هذا اليوم"],
-  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">${window.StepIcons.svg("plus",18)} إضافة متجر</button>`)}<div class="panel table-wrap shop-admin-table-wrap"><table class="table shop-admin-table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : `<span class="shop-avatar">${window.StepIcons.svg("store",20)}</span>`}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ${window.StepIcons.svg("arrow-up-right",14)}</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-card-target="${esc(s.id)}">بطاقة العميل</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
+  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">${window.StepIcons.svg("plus",18)} إضافة متجر</button>`)}<div class="panel table-wrap shop-admin-table-wrap"><table class="table shop-admin-table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : `<span class="shop-avatar">${window.StepIcons.svg("store",20)}</span>`}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ${window.StepIcons.svg("arrow-up-right",14)}</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
   shell(user, "home", body);
   document.getElementById("pageTitle").textContent = "المتاجر";
   document.getElementById("addShopBtn").onclick = () => shopModal();
@@ -1380,20 +1373,6 @@ async function adminView(
       (b.onclick = () => {
         const shop = all.find((s) => s.id === b.dataset.chat);
         if (shop) openDirectChat(shop.id, shop.name, true);
-      }),
-  );
-  app.querySelectorAll("[data-card-target]").forEach(
-    (button) =>
-      (button.onclick = () => {
-        const shop = all.find((item) => item.id === button.dataset.cardTarget);
-        if (!shop) return;
-        shell(user, "themes", "");
-        document.getElementById("pageTitle").textContent = "محرر الثيمات";
-        window.openThemeBuilder(user, {
-          target: "shop",
-          shopId: shop.id,
-          surface: "customerCard",
-        });
       }),
   );
   app
@@ -1518,6 +1497,10 @@ async function compressShopImage(file, maxSide) {
 function shopModal(shop = null) {
   const editing = !!shop,
     orderMode = shop?.orderMode || "catalog",
+    selectedThemeId = isKnownTheme(shop?.theme) ? shop.theme : "stap-default",
+    themeChoices = (window.themeCatalog || []).map((theme) =>
+      `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
+    ).join(""),
     sections = shop?.visibleSections || ["home", "menu", "design"],
     defaultExpiry = new Date(Date.now() + 30 * 86400000)
       .toISOString()
@@ -1537,8 +1520,18 @@ function shopModal(shop = null) {
     )
     .join(
       "",
-    )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><div class="shop-theme-panel" id="shopThemePanel" aria-live="polite"><strong>ثيم المتجر</strong><p>اختَر ثيمًا محفوظًا لهذا المتجر فقط، ثم خصص ألوان نسخته دون تعديل الأصل.</p><div class="shop-theme-picker subtle">${editing ? "جارٍ تحميل الثيمات المحفوظة…" : "احفظ المتجر أولًا، ثم افتح إعداداته لاختيار ثيم."}</div></div><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
+    )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>يختار الأدمن واحدًا من أربعة تصاميم ثابتة. الثيم نفسه ينسّق لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
+  host.querySelectorAll('input[name="theme"]').forEach((input) => {
+    input.addEventListener("change", () => {
+      host.querySelectorAll('input[name="theme"]').forEach((other) => {
+        other.closest(".fixed-theme-choice")?.classList.toggle(
+          "selected",
+          other.checked,
+        );
+      });
+    });
+  });
   const sectionField = host
       .querySelector('[name="visibleSections"]')
       .closest(".field"),
@@ -1551,7 +1544,6 @@ function shopModal(shop = null) {
   designField.innerHTML = shopDesignFields(shop || {});
   sectionField.before(designField);
   bindShopDesignFields(host, shop);
-  if (editing) bindShopThemePanel(host, shop, window.currentUser);
   host.querySelectorAll("[data-order-mode]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -1625,6 +1617,7 @@ function shopModal(shop = null) {
           ...form.querySelectorAll('[name="visibleSections"]:checked'),
         ].map((x) => x.value),
         customerCardStyle: field("customerCardStyle").value,
+        theme: field("theme").value,
       };
       if (field("password").value) body.password = field("password").value;
       for (const [fileName, key, clearName, side] of [
@@ -1662,103 +1655,6 @@ function shopModal(shop = null) {
   form.addEventListener("submit", saveShopForm);
   submitButton.addEventListener("click", saveShopForm);
 }
-async function bindShopThemePanel(host, shop, user = window.currentUser) {
-  const panel = host.querySelector("#shopThemePanel"),
-    picker = panel?.querySelector(".shop-theme-picker");
-  if (!panel || !picker || !shop?.id) return;
-  let catalog;
-  try {
-    const data = await api(
-      `/api/admin/theme-builder?target=shop&shopId=${encodeURIComponent(shop.id)}`,
-    );
-    catalog = data.themes || [];
-  } catch (error) {
-    picker.textContent = error.message || "تعذر تحميل الثيمات.";
-    return;
-  }
-  if (!catalog.length) {
-    picker.textContent = "لا توجد ثيمات محفوظة للاختيار.";
-    return;
-  }
-  let selectedId = catalog.some((theme) => theme.id === shop.theme)
-    ? shop.theme
-    : catalog[0].id;
-  const renderOptions = () => {
-    picker.innerHTML = `<div class="shop-theme-options">${catalog
-      .map(
-        (theme) =>
-          `<button type="button" class="shop-theme-option ${theme.id === selectedId ? "selected" : ""}" data-shop-theme="${esc(theme.id)}" aria-pressed="${theme.id === selectedId}"><span class="shop-theme-swatches">${(theme.previewColors || [])
-            .map(
-              (color) =>
-                `<i aria-hidden="true" style="--theme-swatch:${esc(color)}"></i>`,
-            )
-            .join("")}</span><span><strong>${esc(theme.name)}</strong><small>${theme.id === shop.theme ? "الثيم المستخدم حاليًا" : theme.isDefault ? "الثيم الافتراضي" : "ثيم محفوظ"}</small></span>${theme.id === selectedId ? '<b aria-hidden="true">✓</b>' : ""}</button>`,
-      )
-      .join("")}</div><div class="shop-theme-actions"><button type="button" class="button primary" id="applyShopTheme">تطبيق على هذا المتجر</button><button type="button" class="button soft" id="customizeShopTheme">تخصيص ألوان المتجر</button></div><small class="shop-theme-note">التطبيق يخص «${esc(shop.name)}» فقط. تخصيص الألوان يُحفظ لهذا المتجر ولا يغيّر الثيم الأصلي.</small>`;
-    picker.querySelectorAll("[data-shop-theme]").forEach((button) => {
-      button.onclick = () => {
-        selectedId = button.dataset.shopTheme;
-        renderOptions();
-      };
-    });
-    picker.querySelector("#applyShopTheme").onclick = async () => {
-      if (
-        !confirm(
-          `تطبيق «${catalog.find((theme) => theme.id === selectedId)?.name || "الثيم"}» على متجر «${shop.name}»؟ سيستبدل ذلك تخصيص الثيم الحالي لهذا المتجر فقط.`,
-        )
-      )
-        return;
-      try {
-        await api("/api/admin/theme-builder/assign", {
-          method: "POST",
-          body: json({ target: "shop", shopId: shop.id, themeId: selectedId }),
-        });
-        await api("/api/admin/theme-builder/publish", {
-          method: "POST",
-          body: json({ target: "shop", shopId: shop.id }),
-        });
-        host.remove();
-        toast(`طُبق الثيم على متجر ${shop.name} فقط`);
-        adminView("home", user);
-      } catch (error) {
-        toast(error.message || "تعذر تطبيق الثيم.");
-      }
-    };
-    picker.querySelector("#customizeShopTheme").onclick = async () => {
-      try {
-        if (selectedId !== shop.theme) {
-          const selectedTheme = catalog.find((theme) => theme.id === selectedId);
-          if (
-            !confirm(
-              `سيتم استخدام «${selectedTheme?.name || "الثيم المختار"}» كأساس لنسخة ألوان خاصة بمتجر «${shop.name}». هل تريد المتابعة؟`,
-            )
-          )
-            return;
-          await api("/api/admin/theme-builder/assign", {
-            method: "POST",
-            body: json({ target: "shop", shopId: shop.id, themeId: selectedId }),
-          });
-          await api("/api/admin/theme-builder/publish", {
-            method: "POST",
-            body: json({ target: "shop", shopId: shop.id }),
-          });
-        }
-        host.remove();
-        shell(user, "themes", "");
-        document.getElementById("pageTitle").textContent = `تخصيص ثيم ${shop.name}`;
-        window.openThemeBuilder(user, {
-          target: "shop",
-          shopId: shop.id,
-          surface: "all",
-        });
-      } catch (error) {
-        toast(error.message || "تعذر فتح تخصيص الثيم.");
-      }
-    };
-  };
-  renderOptions();
-}
-
 function shopDesignFields(shop = {}) {
   const cardStyle = shop.customerCardStyle || "split";
   return `<div class="field"><strong>هوية المتجر وبطاقة العميل</strong><small>ارفع نسخة للشعار على الخلفية الفاتحة وأخرى للداكنة، واختر تخطيط البطاقة أو أضف صورة خلفية خاصة.</small></div><div class="form-grid"><div class="field"><label>شعار الوضع النهاري</label><input class="input" type="file" name="logoLightFile" accept="image/png,image/jpeg,image/webp"><img class="shop-image-preview" data-preview="logoLight" src="${esc(shop.logoLight || "")}" alt="شعار الوضع النهاري" ${shop.logoLight ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearLogoLight"> إزالة شعار النهار</label></div><div class="field"><label>شعار الوضع الليلي</label><input class="input" type="file" name="logoDarkFile" accept="image/png,image/jpeg,image/webp"><img class="shop-image-preview dark-logo-preview" data-preview="logoDark" src="${esc(shop.logoDark || "")}" alt="شعار الوضع الليلي" ${shop.logoDark ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearLogoDark"> إزالة شعار الليل</label></div></div><div class="field"><label>شكل بطاقة العميل</label><select class="input" name="customerCardStyle"><option value="split" ${cardStyle === "split" ? "selected" : ""}>نموذج 09 — مقسمة جانبيًا (الافتراضي)</option><option value="editorial" ${cardStyle === "editorial" ? "selected" : ""}>نموذج 11 — الحالة بالأعلى والتفاصيل بالأسفل</option><option value="vertical" ${cardStyle === "vertical" ? "selected" : ""}>عمودية</option><option value="compact" ${cardStyle === "compact" ? "selected" : ""}>مضغوطة</option></select><div class="card-layout-preview" id="cardStylePreview" data-style="${esc(cardStyle)}" role="img" aria-label="معاينة شكل بطاقة العميل"><div class="card-layout-preview-status"><strong>STEP</strong><b>جاري التحضير</b><ol><li>تم استلام الطلب</li><li>جاري التحضير</li><li>جاهز للاستلام</li></ol><span>تفعيل تنبيه الجاهزية</span></div><div class="card-layout-preview-details"><b>طلب #128</b><span>لاتيه بارد</span><span>زر التقييم يظهر عند التسليم</span></div></div><small>المعاينة تتغير عند اختيار النموذج. الأزرار في بطاقة العميل الفعلية تبقى تفاعلية.</small></div><div class="field"><label>صورة أو تصميم خلفية البطاقة</label><input class="input" type="file" name="cardBackgroundFile" accept="image/png,image/jpeg,image/webp"><small>تظهر كخلفية هادئة مع طبقة تحافظ على وضوح حالة الطلب ومعلوماته.</small><img class="shop-image-preview" data-preview="cardBackground" src="${esc(shop.cardBackgroundImage || "")}" alt="معاينة خلفية البطاقة" ${shop.cardBackgroundImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearCardBackground"> إزالة خلفية البطاقة</label></div>`;

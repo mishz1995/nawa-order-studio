@@ -1436,6 +1436,63 @@ body.customer-page .ticket-store-logo img {
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 8px;
 }
+.fixed-theme-field {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.fixed-theme-field > legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.fixed-theme-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fixed-theme-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 5px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 11px;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.fixed-theme-choice.selected {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+.fixed-theme-choice input {
+  grid-row: span 2;
+  accent-color: var(--color-accent);
+}
+.fixed-theme-choice strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.fixed-theme-swatches {
+  display: flex;
+  direction: ltr;
+  gap: 4px;
+}
+.fixed-theme-swatches i {
+  width: 15px;
+  height: 15px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 24%, transparent);
+  border-radius: 50%;
+  background: var(--theme-swatch);
+}
 .shop-theme-option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

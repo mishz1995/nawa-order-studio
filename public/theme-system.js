@@ -234,6 +234,77 @@
     palette.components.table.rowHeight = 52;
     palette.components.sidebar.itemHeight = 44;
   }
+  // يصنع لوحة ثابتة لكل نموذج؛ جميع الواجهات تستهلك هذه القيم نفسها.
+  const presetConfig = (name, lightColors, darkColors) => {
+    const config = JSON.parse(JSON.stringify(base));
+    config.name = name;
+    config.modes.light.colors = lightColors;
+    config.modes.dark.colors = darkColors;
+    for (const appearance of Object.values(config.modes)) {
+      appearance.components.button.height = 46;
+      appearance.components.button.radius = 12;
+      appearance.components.card.radius = 16;
+      appearance.components.card.borderWidth = 1;
+      appearance.components.card.shadow = "soft";
+      appearance.components.input.height = 46;
+      appearance.components.input.radius = 10;
+      appearance.components.input.borderWidth = 1.5;
+      appearance.components.table.rowHeight = 52;
+      appearance.components.sidebar.itemHeight = 44;
+    }
+    return config;
+  };
+  const navyTheme = presetConfig(
+    "أزرق ليلي · Midnight Blue",
+    {
+      background: "#F3F5FA", backgroundSubtle: "#E5EAF3", text: "#182238",
+      textSecondary: "#263653", muted: "#62708A", accent: "#213B68",
+      accentText: "#F4F6FB", card: "#FFFFFF", panel: "#DFE8F5",
+      panelText: "#182238", sidebar: "#182238", sidebarText: "#F4F6FB",
+      sidebarActive: "#315990", sidebarActiveText: "#FFFFFF", border: "#AFBDD2",
+      success: "#246B4D", warning: "#315990", error: "#8C3040", info: "#213B68",
+    },
+    {
+      background: "#111927", backgroundSubtle: "#182238", text: "#F4F6FB",
+      textSecondary: "#D5E1F5", muted: "#AFBDD2", accent: "#8EC5FF",
+      accentText: "#111927", card: "#182238", panel: "#213B68",
+      panelText: "#F4F6FB", sidebar: "#111927", sidebarText: "#F4F6FB",
+      sidebarActive: "#213B68", sidebarActiveText: "#8EC5FF", border: "#62708A",
+      success: "#8FFFA2", warning: "#8EC5FF", error: "#F4F6FB", info: "#8EC5FF",
+    },
+  );
+  const sageTheme = presetConfig(
+    "أخضر هادئ · Sage Green",
+    {
+      background: "#F3F6F0", backgroundSubtle: "#E6EDE3", text: "#1C2B20",
+      textSecondary: "#304534", muted: "#66756A", accent: "#315B3A",
+      accentText: "#F5F7F2", card: "#FFFFFF", panel: "#DFE9DD",
+      panelText: "#1C2B20", sidebar: "#1C2B20", sidebarText: "#F5F7F2",
+      sidebarActive: "#315B3A", sidebarActiveText: "#FFFFFF", border: "#A6B3A2",
+      success: "#2F6B49", warning: "#8EC5FF", error: "#8A3840", info: "#315B3A",
+    },
+    {
+      background: "#101812", backgroundSubtle: "#1C2B20", text: "#F1F5EE",
+      textSecondary: "#D7E2D4", muted: "#B7C6B5", accent: "#9BC59D",
+      accentText: "#142019", card: "#1C2B20", panel: "#29402E",
+      panelText: "#F1F5EE", sidebar: "#101812", sidebarText: "#F1F5EE",
+      sidebarActive: "#29402E", sidebarActiveText: "#B7D9BB", border: "#667A68",
+      success: "#8FFFA2", warning: "#8EC5FF", error: "#F1F5EE", info: "#9BC59D",
+    },
+  );
+  const deepFreeze = (value) => {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      Object.values(value).forEach(deepFreeze);
+      Object.freeze(value);
+    }
+    return value;
+  };
+  const FIXED_THEMES = deepFreeze([
+    { id: "stap-default", name: "ستيب كلاسيك · Stap Classic", config: base },
+    { id: "step-cream-wine", name: creamWineTheme.name, config: creamWineTheme },
+    { id: "step-midnight-blue", name: navyTheme.name, config: navyTheme },
+    { id: "step-sage-green", name: sageTheme.name, config: sageTheme },
+  ]);
   const SURFACES = [
     ["dashboard", "لوحة المتجر"],
     ["orders", "إدارة الطلبات"],
@@ -890,6 +961,7 @@
   return {
     DEFAULT_THEME: clone(base),
     CREAM_WINE_THEME: clone(creamWineTheme),
+    FIXED_THEMES,
     DEFAULT_MODE: clone(base.modes.light),
     SURFACES,
     COMPONENTS,

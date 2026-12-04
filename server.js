@@ -493,21 +493,8 @@ function normalizeAndSeedDb() {
       ...ThemeSystem.clone(ThemeSystem.DEFAULT_THEME),
       name: "Stap Platform Theme",
     };
-    const savedThemes = Array.isArray(system.themes) ? system.themes : [];
-    if (!savedThemes.some((theme) => theme?.id === "step-cream-wine")) {
-      savedThemes.push({
-        id: "step-cream-wine",
-        name: ThemeSystem.CREAM_WINE_THEME.name,
-        config: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
-        draft: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
-        createdAt: 0,
-        updatedAt: 0,
-        versions: [],
-      });
-      changed = true;
-    }
-    const themes = savedThemes
-      .slice(0, 41)
+    const themes = (Array.isArray(system.themes) ? system.themes : [])
+      .slice(0, 40)
       .map((theme) => ({
         id:
           validThemeId(theme?.id) && theme.id !== "stap-default"
@@ -594,8 +581,13 @@ function normalizeAndSeedDb() {
       changed = true;
     }
     const oldTheme = shop.theme;
-    const migratedThemeId =
-      validThemeId(oldTheme) && themeById(oldTheme) ? oldTheme : "stap-default";
+    const migratedThemeId = fixedThemeById(oldTheme)
+      ? oldTheme
+      : "stap-default";
+    if (shop.theme !== migratedThemeId) {
+      shop.theme = migratedThemeId;
+      changed = true;
+    }
     const normalizedThemeState = sanitizeShopThemeState(
       shop.themeSystem,
       migratedThemeId,
@@ -606,10 +598,6 @@ function normalizeAndSeedDb() {
     )
       changed = true;
     shop.themeSystem = normalizedThemeState;
-    if (shop.theme !== normalizedThemeState.published.themeId) {
-      shop.theme = normalizedThemeState.published.themeId;
-      changed = true;
-    }
     if (typeof shop.bannerImage !== "string") {
       shop.bannerImage = "";
       changed = true;
@@ -886,7 +874,7 @@ const safeShop = (shop) => {
     subscriptionDaysRemaining: remaining,
     subscriptionExpired: expired,
     reviewUrl: shop.reviewUrl,
-    theme: shop.theme,
+    theme: resolveFixedThemeId(shop.theme),
     orderMode: shop.orderMode || "catalog",
     bannerText: shop.bannerText,
     bannerImage: safeImage(shop.bannerImage),
@@ -905,7 +893,7 @@ const safeShop = (shop) => {
 const publicScreenShop = (shop) => ({
   slug: shop.slug,
   name: shop.name,
-  theme: shop.theme,
+  theme: resolveFixedThemeId(shop.theme),
   themeData: resolveThemeData(shop, "signage"),
   bannerText: shop.bannerText,
   bannerImage: safeImage(shop.bannerImage),
@@ -1096,66 +1084,31 @@ const makeThemeSystem = (themes = []) => ({
     ...ThemeSystem.clone(ThemeSystem.DEFAULT_THEME),
     name: "Stap Platform Theme",
   }),
-  themes: [
-    {
-      id: "step-cream-wine",
-      name: ThemeSystem.CREAM_WINE_THEME.name,
-      config: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
-      draft: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
-      createdAt: 0,
-      updatedAt: 0,
-      versions: [],
-    },
-    ...themes,
-  ],
+  themes,
 });
 const validThemeId = (id) =>
   id === "stap-default" ||
   id === "step-cream-wine" ||
+  id === "step-midnight-blue" ||
+  id === "step-sage-green" ||
   /^custom-[a-f0-9]{12}$/.test(String(id || "")) ||
   /^theme-[a-f0-9]{12}$/.test(String(id || ""));
-const themeById = (id) =>
-  id === "stap-default"
-    ? {
-        id,
-        name: "stap Default Theme",
-        config:
-          db.settings?.themeSystem?.storeDefault?.published ||
-          ThemeSystem.DEFAULT_THEME,
-      }
-    : db.settings?.themeSystem?.themes?.find((theme) => theme.id === id) ||
-      null;
-const publicThemeCatalog = () => [
-  {
-    id: "stap-default",
-    name: "الثيم الأساسي (يتبع الافتراضي المختار)",
+const fixedThemeById = (id) =>
+  ThemeSystem.FIXED_THEMES.find((theme) => theme.id === id) || null;
+const resolveFixedThemeId = (id) =>
+  fixedThemeById(id) ? id : "stap-default";
+const themeById = (id) => fixedThemeById(id);
+const publicThemeCatalog = () =>
+  ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
+    id,
+    name,
     protected: true,
-    isDefault: db.settings?.themeSystem?.defaultThemeId === "stap-default",
-    previewColors: themePreviewColors(
-      db.settings?.themeSystem?.storeDefault?.published || ThemeSystem.DEFAULT_THEME,
-    ),
+    isDefault: id === "stap-default",
+    previewColors: themePreviewColors(config),
     assignedShops: db.shops.filter(
-      (shop) =>
-        shop.themeSystem?.published?.themeId === "stap-default" ||
-        shop.themeSystem?.draft?.themeId === "stap-default",
+      (shop) => resolveFixedThemeId(shop.theme) === id,
     ).length,
-  },
-  ...(db.settings?.themeSystem?.themes || []).map(
-    ({ id, name, updatedAt, config }) => ({
-      id,
-      name,
-      updatedAt,
-      protected: id === "step-cream-wine",
-      previewColors: themePreviewColors(config),
-      isDefault: db.settings?.themeSystem?.defaultThemeId === id,
-      assignedShops: db.shops.filter(
-        (shop) =>
-          shop.themeSystem?.published?.themeId === id ||
-          shop.themeSystem?.draft?.themeId === id,
-      ).length,
-    }),
-  ),
-];
+  }));
 function themePreviewColors(config) {
   const colors = config?.modes?.light?.colors || {};
   return [colors.background, colors.accent, colors.panel, colors.text]
@@ -1214,19 +1167,12 @@ function sanitizeShopThemeState(raw, previousTheme = "stap-default") {
   return { published, draft, versions };
 }
 function resolveThemeData(shop, target = "store") {
-  const themeState =
-    shop?.themeSystem || sanitizeShopThemeState(null, shop?.theme);
-  const revision = themeState.published || {
-    themeId: "stap-default",
-    overrides: {},
-  };
+  const theme = fixedThemeById(resolveFixedThemeId(shop?.theme));
   return {
-    defaultTheme: db.settings.themeSystem.storeDefault.published,
-    assignedTheme:
-      themeById(revision.themeId)?.config ||
-      db.settings.themeSystem.storeDefault.published,
-    overrides: revision.overrides || {},
-    fonts: publicFontCatalog(),
+    defaultTheme: ThemeSystem.DEFAULT_THEME,
+    assignedTheme: theme.config,
+    overrides: {},
+    fonts: [],
     target,
   };
 }
@@ -1286,7 +1232,7 @@ function adminThemeTarget(target, shopId) {
 // -----------------------------------------------------------------------------
 // المصادقة العامة ونقاط فحص صحة الخدمة
 // -----------------------------------------------------------------------------
-const isKnownTheme = (id) => validThemeId(id) && Boolean(themeById(id));
+const isKnownTheme = (id) => Boolean(fixedThemeById(id));
 const statuses = ["queued", "preparing", "ready", "completed"];
 const statusLabels = {
   queued: "استلمنا طلبك",
@@ -1490,6 +1436,19 @@ app.get("/api/public/manifest.webmanifest", (req, res) => {
 // -----------------------------------------------------------------------------
 app.get("/api/admin/shops", requireLogin, requireAdmin, (req, res) =>
   res.json({ shops: db.shops.map(safeShop) }),
+);
+app.get("/api/admin/store-themes", requireLogin, requireAdmin, (req, res) =>
+  res.json({ themes: publicThemeCatalog() }),
+);
+// الثيمات الأربعة ثابتة؛ واجهات المحرر القديم لم تعد تسمح بإنشاء أو تعديل نسخ.
+app.use("/api/admin/theme-builder", requireLogin, requireAdmin, (req, res) =>
+  res.status(410).json({ error: "محرر الثيمات أُزيل. اختر أحد الثيمات الأربعة للمتجر." }),
+);
+app.use("/api/admin/themes", requireLogin, requireAdmin, (req, res) =>
+  res.status(410).json({ error: "الثيمات ثابتة؛ يعيّن الأدمن واحدًا منها لكل متجر." }),
+);
+app.use("/api/admin/fonts", requireLogin, requireAdmin, (req, res) =>
+  res.status(410).json({ error: "إضافة الخطوط المخصصة غير متاحة مع الثيمات الثابتة." }),
 );
 app.get("/api/admin/theme-builder", requireLogin, requireAdmin, (req, res) => {
   const target = String(req.query.target || "default");
@@ -1784,7 +1743,7 @@ app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
       adminDisplayName: db.settings.adminDisplayName || "",
       adminTheme: "stap-default",
       customThemes: [],
-      customFonts: publicFontCatalog(),
+      customFonts: [],
       branding: publicBranding(),
       textOverrides: db.settings.textOverrides || {},
       stylePresets: [],
@@ -1986,13 +1945,8 @@ app.patch(
   requireLogin,
   requireAdmin,
   async (req, res) => {
-    if (
-      req.body?.adminTheme !== undefined &&
-      !isKnownTheme(req.body.adminTheme)
-    )
-      return res
-        .status(400)
-        .json({ error: "الثيم المحدد غير موجود في المكتبة" });
+    if (req.body?.adminTheme !== undefined)
+      return res.status(403).json({ error: "ثيم المنصة ثابت؛ الأدمن يعيّن الثيم لكل متجر." });
     const appName =
       req.body?.appName === undefined
         ? db.settings.appName
@@ -2004,8 +1958,6 @@ app.patch(
     db.settings.appName = appName;
     if (req.body?.adminDisplayName !== undefined)
       db.settings.adminDisplayName = cleanText(req.body.adminDisplayName, 60);
-    if (req.body?.adminTheme !== undefined)
-      db.settings.adminTheme = req.body.adminTheme;
     if (req.body?.textOverrides !== undefined) {
       const overrides = req.body.textOverrides;
       if (
@@ -2080,7 +2032,7 @@ app.patch(
         adminDisplayName: db.settings.adminDisplayName || "",
         adminTheme: "stap-default",
         customThemes: [],
-        customFonts: publicFontCatalog(),
+        customFonts: [],
         branding: publicBranding(),
         textOverrides: db.settings.textOverrides || {},
         stylePresets: [],
@@ -2451,10 +2403,10 @@ app.get("/api/shop/config", requireLogin, requireShop, (req, res) =>
     shop: {
       slug: req.shop.slug,
       name: req.shop.name,
-      theme: req.shop.theme,
+      theme: resolveFixedThemeId(req.shop.theme),
       themeData: resolveThemeData(req.shop),
       customThemes: publicThemeCatalog(),
-      customFonts: publicFontCatalog(),
+      customFonts: [],
       orderMode: req.shop.orderMode || "catalog",
       bannerText: req.shop.bannerText,
       iconImage: safeImage(req.shop.iconImage),
@@ -2703,13 +2655,8 @@ app.delete("/api/shop/items/:itemId", requireLogin, requireShop, (req, res) =>
   manageShopItems(req.shop, req, res),
 );
 app.patch("/api/shop/settings", requireLogin, requireShop, async (req, res) => {
-  if (req.body?.theme !== undefined) {
-    if (!isKnownTheme(req.body.theme))
-      return res
-        .status(400)
-        .json({ error: "الثيم المحدد غير موجود في المكتبة" });
-    req.shop.theme = req.body.theme;
-  }
+  if (req.body?.theme !== undefined)
+    return res.status(403).json({ error: "تغيير ثيم المتجر من صلاحية الأدمن فقط" });
   if (req.body?.bannerText !== undefined)
     req.shop.bannerText = cleanText(req.body.bannerText, 90);
   for (const key of ["logoLight", "logoDark", "cardBackgroundImage"])
@@ -2768,7 +2715,7 @@ app.get("/api/public/orders/:id", async (req, res) => {
     name: shop?.name || "",
     bannerText: shop?.bannerText || "",
     reviewUrl: order.status === "completed" ? shop?.reviewUrl || "" : "",
-    theme: shop?.theme || "stap-default",
+    theme: resolveFixedThemeId(shop?.theme),
     themeData: shop ? resolveThemeData(shop, "customerCard") : null,
   };
   if (req.query.design === "1")

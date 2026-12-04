@@ -29,9 +29,7 @@
 - أصناف وطلبات متجر: المسارات تحت `/api/admin/shops/:id/items` و`/orders`.
 - المحادثة: `GET /api/admin/chat/inbox` و`/api/admin/shops/:id/chat`.
 - الإعدادات: `GET|PATCH /api/admin/settings`.
-- الثيم: `GET /api/admin/theme-builder`، `PATCH .../draft`، `POST .../publish|themes|assign|restore`، `DELETE .../themes/:id`.
-- مكتبة الثيم: `POST /api/admin/themes`, `PATCH|DELETE /api/admin/themes/:id`.
-- الخطوط: `POST /api/admin/fonts`, `DELETE /api/admin/fonts/:id`.
+- الثيمات الثابتة: `GET /api/admin/store-themes` يعرض النماذج الأربعة لاختيارها عند إنشاء متجر أو تعديله. مسارات المحرر القديم وإنشاء الثيمات والخطوط المخصصة تعيد `410`.
 - كلمة المرور و2FA: `POST /api/admin/password`, `/api/admin/2fa/setup`, `/enable`, `/disable`.
 
 ## المتجر (تتطلب جلسة متجر نشطة)
