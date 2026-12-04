@@ -176,6 +176,64 @@
     surfaces: {},
     components: {},
   };
+  // ثيم جاهز بألوان الكريمي والنبيذي، مع تباين أعلى للحقول والأزرار والبطاقات.
+  const creamWineTheme = JSON.parse(JSON.stringify(base));
+  creamWineTheme.name = "كريمي ونبيذي · Cream & Wine";
+  creamWineTheme.modes.light.colors = {
+    background: "#F2E8DA",
+    backgroundSubtle: "#F2E8DA",
+    text: "#191416",
+    textSecondary: "#191416",
+    muted: "#656064",
+    accent: "#321D20",
+    accentText: "#8EC5FF",
+    card: "#F2E8DA",
+    panel: "#42252B",
+    panelText: "#F5F2E9",
+    sidebar: "#321D20",
+    sidebarText: "#F5F2E9",
+    sidebarActive: "#42252B",
+    sidebarActiveText: "#8EC5FF",
+    border: "#656064",
+    success: "#8FFFA2",
+    warning: "#8EC5FF",
+    error: "#42252B",
+    info: "#191416",
+  };
+  creamWineTheme.modes.dark.colors = {
+    background: "#191416",
+    backgroundSubtle: "#321D20",
+    text: "#F2E8DA",
+    textSecondary: "#F2E8DA",
+    muted: "#E0D2AF",
+    accent: "#8EC5FF",
+    accentText: "#191416",
+    card: "#321D20",
+    panel: "#42252B",
+    panelText: "#F2E8DA",
+    sidebar: "#191416",
+    sidebarText: "#F2E8DA",
+    sidebarActive: "#42252B",
+    sidebarActiveText: "#8EC5FF",
+    border: "#656064",
+    success: "#8FFFA2",
+    warning: "#8EC5FF",
+    error: "#F2E8DA",
+    info: "#8EC5FF",
+  };
+  for (const palette of Object.values(creamWineTheme.modes)) {
+    palette.components.button.height = 46;
+    palette.components.button.radius = 12;
+    palette.components.button.fontSize = 14;
+    palette.components.card.radius = 16;
+    palette.components.card.borderWidth = 1;
+    palette.components.card.shadow = "soft";
+    palette.components.input.height = 46;
+    palette.components.input.radius = 10;
+    palette.components.input.borderWidth = 1.5;
+    palette.components.table.rowHeight = 52;
+    palette.components.sidebar.itemHeight = 44;
+  }
   const SURFACES = [
     ["dashboard", "لوحة المتجر"],
     ["orders", "إدارة الطلبات"],
@@ -831,6 +889,7 @@
 
   return {
     DEFAULT_THEME: clone(base),
+    CREAM_WINE_THEME: clone(creamWineTheme),
     DEFAULT_MODE: clone(base.modes.light),
     SURFACES,
     COMPONENTS,

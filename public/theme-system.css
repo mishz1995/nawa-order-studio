@@ -200,6 +200,20 @@ h3,
     var(--color-text, #252821)
   );
 }
+.soft {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+}
+.mini-button {
+  color: var(--color-ink-2);
+  border-color: var(--color-rule);
+  background: color-mix(in srgb, var(--color-paper-3) 88%, var(--color-accent));
+}
+.mini-button:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
 .input,
 select.input,
 textarea.input {
@@ -207,6 +221,13 @@ textarea.input {
   border-radius: var(--component-input-radius, 9px);
   border-width: var(--component-input-border, 1px);
   font-size: var(--component-input-font-size, 14px);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  border-color: var(--color-rule);
+}
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.9;
 }
 .rail {
   width: var(--layout-sidebar-width, 250px);

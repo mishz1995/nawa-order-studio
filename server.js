@@ -493,8 +493,21 @@ function normalizeAndSeedDb() {
       ...ThemeSystem.clone(ThemeSystem.DEFAULT_THEME),
       name: "Stap Platform Theme",
     };
-    const themes = (Array.isArray(system.themes) ? system.themes : [])
-      .slice(0, 40)
+    const savedThemes = Array.isArray(system.themes) ? system.themes : [];
+    if (!savedThemes.some((theme) => theme?.id === "step-cream-wine")) {
+      savedThemes.push({
+        id: "step-cream-wine",
+        name: ThemeSystem.CREAM_WINE_THEME.name,
+        config: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
+        draft: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
+        createdAt: 0,
+        updatedAt: 0,
+        versions: [],
+      });
+      changed = true;
+    }
+    const themes = savedThemes
+      .slice(0, 41)
       .map((theme) => ({
         id:
           validThemeId(theme?.id) && theme.id !== "stap-default"
@@ -1083,10 +1096,22 @@ const makeThemeSystem = (themes = []) => ({
     ...ThemeSystem.clone(ThemeSystem.DEFAULT_THEME),
     name: "Stap Platform Theme",
   }),
-  themes,
+  themes: [
+    {
+      id: "step-cream-wine",
+      name: ThemeSystem.CREAM_WINE_THEME.name,
+      config: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
+      draft: ThemeSystem.clone(ThemeSystem.CREAM_WINE_THEME),
+      createdAt: 0,
+      updatedAt: 0,
+      versions: [],
+    },
+    ...themes,
+  ],
 });
 const validThemeId = (id) =>
   id === "stap-default" ||
+  id === "step-cream-wine" ||
   /^custom-[a-f0-9]{12}$/.test(String(id || "")) ||
   /^theme-[a-f0-9]{12}$/.test(String(id || ""));
 const themeById = (id) =>
@@ -1120,6 +1145,7 @@ const publicThemeCatalog = () => [
       id,
       name,
       updatedAt,
+      protected: id === "step-cream-wine",
       previewColors: themePreviewColors(config),
       isDefault: db.settings?.themeSystem?.defaultThemeId === id,
       assignedShops: db.shops.filter(
