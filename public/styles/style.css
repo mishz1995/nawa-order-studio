@@ -951,20 +951,26 @@ a {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--color-ref-1719148c);
+  background: color-mix(in srgb, var(--color-sidebar, #191416) var(--component-modal-backdrop-opacity, 68%), transparent);
+  -webkit-backdrop-filter: blur(var(--component-modal-backdrop-blur, 14px));
+  backdrop-filter: blur(var(--component-modal-backdrop-blur, 14px));
   display: grid;
   place-items: center;
   padding: 18px;
   z-index: 10;
 }
 .modal {
-  background: var(--color-ref-fff);
+  background: var(--color-paper-3, #f5f2e9);
+  background: color-mix(in srgb, var(--color-paper-3, #f5f2e9) var(--component-modal-opacity, 88%), transparent);
+  border: 1px solid color-mix(in srgb, var(--color-sidebar-text, #f5f2e9) 20%, transparent);
+  -webkit-backdrop-filter: blur(var(--component-modal-blur, 18px));
+  backdrop-filter: blur(var(--component-modal-blur, 18px));
   width: min(100%, 520px);
   max-height: 90vh;
   overflow: auto;
   border-radius: 23px;
   padding: var(--space-lg);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), inset 0 1px 0 color-mix(in srgb, var(--color-sidebar-text, #f5f2e9) 10%, transparent);
 }
 .modal-head {
   display: flex;

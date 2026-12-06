@@ -3,7 +3,6 @@
  * يهيّئ Express والتخزين المشفّر والجلسات والصلاحيات، ثم يعرّف واجهات API
  * للأدمن والمتاجر والعملاء. تُحمّل واجهة المتصفح من public.
  */
-require("dotenv").config(); // يحمّل إعدادات .env للتشغيل المحلي فقط.
 const express = require("express"); // خادم HTTP وتعريف مسارات API.
 const session = require("express-session"); // جلسات المستخدمين بعد تسجيل الدخول.
 const QRCode = require("qrcode"); // تحويل رابط الطلب إلى QR لشاشة المتجر.
@@ -11,54 +10,29 @@ const webPush = require("web-push"); // إرسال إشعار جاهزية ال�
 const crypto = require("node:crypto"); // التشفير، التجزئة، ومعرّفات عشوائية آمنة.
 const fs = require("node:fs"); // قراءة وكتابة قاعدة البيانات والجلسات محليًا.
 const path = require("node:path"); // بناء مسارات الملفات دون افتراض نظام تشغيل.
-const ThemeSystem = require("./public/theme-system.js"); // التحقق من إعدادات الثيم وتطبيقها.
+const config = require("./config/runtime.js"); // إعدادات البيئة والتحقق منها مركزيًا.
+const ThemeSystem = require("./public/scripts/theme-system.js"); // التحقق من إعدادات الثيم وتطبيقها.
 
 const app = express();
-const dataDir = path.resolve(
-  process.env.DATA_DIR || path.join(__dirname, "data"),
-);
+let httpServer;
+const dataDir = config.dataDir;
 // اسم الملف ومفتاح التشفير الداخليان يظلان ثابتين لحماية بيانات النسخة المنشورة.
 const dbFile = path.join(dataDir, "nawa.enc");
 fs.mkdirSync(dataDir, { recursive: true });
-if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)
-  throw new Error("Set SESSION_SECRET to at least 32 random characters.");
-if (
-  !process.env.BOOTSTRAP_ADMIN_USERNAME ||
-  !process.env.BOOTSTRAP_ADMIN_PASSWORD ||
-  process.env.BOOTSTRAP_ADMIN_PASSWORD.length < 8 ||
-  process.env.BOOTSTRAP_ADMIN_PASSWORD.length > 128
-)
-  throw new Error(
-    "Set BOOTSTRAP_ADMIN_USERNAME and an 8–128 character BOOTSTRAP_ADMIN_PASSWORD.",
-  );
 
 // مفتاح AES-256-GCM مشتق من سر الجلسة؛ بقاؤه ثابتًا يحافظ على إمكانية فك البيانات الحالية.
 const deriveKey = () =>
-  Buffer.from(
-    crypto.hkdfSync(
-      "sha256",
-      process.env.SESSION_SECRET,
-      "",
-      "nawa-store-v1",
-      32,
-    ),
-  );
+  Buffer.from(crypto.hkdfSync("sha256", config.sessionSecret, "", "nawa-store-v1", 32));
 /** يفك ملف قاعدة البيانات ويتحقق من سلامة تشفير AES-GCM قبل تحليل JSON. */
 function decodeDb(encoded) {
   const [version, ivHex, tagHex, body] = encoded.split(":");
-  if (version !== "nawa1" || !body)
-    throw new Error("The local database has an unknown format.");
-  const decipher = crypto.createDecipheriv(
-    "aes-256-gcm",
-    deriveKey(),
-    Buffer.from(ivHex, "hex"),
-  );
+  if (version !== "nawa1" || !body) throw new Error("The local database has an unknown format.");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", deriveKey(), Buffer.from(ivHex, "hex"));
   decipher.setAuthTag(Buffer.from(tagHex, "hex"));
   return JSON.parse(
-    Buffer.concat([
-      decipher.update(Buffer.from(body, "base64")),
-      decipher.final(),
-    ]).toString("utf8"),
+    Buffer.concat([decipher.update(Buffer.from(body, "base64")), decipher.final()]).toString(
+      "utf8",
+    ),
   );
 }
 /** يقرأ قاعدة البيانات المشفرة من مسار التخزين الحالي. */
@@ -67,30 +41,17 @@ function readDb() {
   return { users: [], shops: [], orders: [] };
 }
 let db = readDb();
-const redisUrl = (process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, "");
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || "";
+const redisUrl = config.redisUrl;
+const redisToken = config.redisToken;
 if (Boolean(redisUrl) !== Boolean(redisToken))
   throw new Error("Set both Upstash REST URL and token, or leave both unset.");
-if (process.env.NODE_ENV === "production" && !redisUrl)
-  throw new Error(
-    "Production requires persistent encrypted storage. Configure Upstash REST credentials.",
-  );
 if (redisUrl && new URL(redisUrl).protocol !== "https:")
   throw new Error("Upstash REST storage must use HTTPS.");
-if (
-  process.env.NODE_ENV === "production" &&
-  process.env.BASE_URL &&
-  new URL(process.env.BASE_URL).protocol !== "https:"
-)
-  throw new Error("BASE_URL must use HTTPS in production.");
 let persistQueue = Promise.resolve();
 function encryptDb() {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", deriveKey(), iv);
-  const payload = Buffer.concat([
-    cipher.update(JSON.stringify(db), "utf8"),
-    cipher.final(),
-  ]);
+  const payload = Buffer.concat([cipher.update(JSON.stringify(db), "utf8"), cipher.final()]);
   return [
     "nawa1",
     iv.toString("hex"),
@@ -135,40 +96,24 @@ async function saveDb() {
   return persist;
 }
 const sessionKey = Buffer.from(
-  crypto.hkdfSync(
-    "sha256",
-    process.env.SESSION_SECRET,
-    "",
-    "nawa-session-v1",
-    32,
-  ),
+  crypto.hkdfSync("sha256", config.sessionSecret, "", "nawa-session-v1", 32),
 );
 function encryptSession(sessionData) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", sessionKey, iv);
-  const body = Buffer.concat([
-    cipher.update(JSON.stringify(sessionData), "utf8"),
-    cipher.final(),
-  ]);
-  return [
-    iv.toString("hex"),
-    cipher.getAuthTag().toString("hex"),
-    body.toString("base64"),
-  ].join(":");
+  const body = Buffer.concat([cipher.update(JSON.stringify(sessionData), "utf8"), cipher.final()]);
+  return [iv.toString("hex"), cipher.getAuthTag().toString("hex"), body.toString("base64")].join(
+    ":",
+  );
 }
 function decryptSession(encoded) {
   const [ivHex, tagHex, body] = encoded.split(":");
-  const decipher = crypto.createDecipheriv(
-    "aes-256-gcm",
-    sessionKey,
-    Buffer.from(ivHex, "hex"),
-  );
+  const decipher = crypto.createDecipheriv("aes-256-gcm", sessionKey, Buffer.from(ivHex, "hex"));
   decipher.setAuthTag(Buffer.from(tagHex, "hex"));
   return JSON.parse(
-    Buffer.concat([
-      decipher.update(Buffer.from(body, "base64")),
-      decipher.final(),
-    ]).toString("utf8"),
+    Buffer.concat([decipher.update(Buffer.from(body, "base64")), decipher.final()]).toString(
+      "utf8",
+    ),
   );
 }
 // مخزن جلسات Express المشفّر؛ أسماء مفاتيحه القديمة باقية لتوافق المستخدمين.
@@ -195,8 +140,7 @@ class EncryptedUpstashSessionStore extends session.Store {
     })
       .then(async (response) => {
         const result = await response.json().catch(() => ({}));
-        if (!response.ok || result.error)
-          throw new Error("Session storage write failed");
+        if (!response.ok || result.error) throw new Error("Session storage write failed");
         callback(null);
       })
       .catch(callback);
@@ -230,13 +174,8 @@ class EncryptedFileSessionStore extends session.Store {
       if (error) return callback(error);
       try {
         const value = decryptSession(encoded);
-        if (
-          value.cookie?.expires &&
-          new Date(value.cookie.expires).getTime() <= Date.now()
-        )
-          return this.destroy(sid, (destroyError) =>
-            callback(destroyError, null),
-          );
+        if (value.cookie?.expires && new Date(value.cookie.expires).getTime() <= Date.now())
+          return this.destroy(sid, (destroyError) => callback(destroyError, null));
         callback(null, value);
       } catch (decodeError) {
         callback(decodeError);
@@ -258,25 +197,17 @@ class EncryptedFileSessionStore extends session.Store {
               { encoding: "utf8", mode: 0o600 },
               (error) => {
                 if (error) return reject(error);
-                const cleanup = (failure) =>
-                  fs.rm(temp, { force: true }, () => reject(failure));
+                const cleanup = (failure) => fs.rm(temp, { force: true }, () => reject(failure));
                 const rename = (attempt = 0) =>
                   fs.rename(temp, file, (renameError) => {
                     if (!renameError) return resolve();
                     if (
-                      (renameError.code === "EPERM" ||
-                        renameError.code === "EEXIST") &&
+                      (renameError.code === "EPERM" || renameError.code === "EEXIST") &&
                       attempt < 3
                     ) {
-                      return setTimeout(
-                        () => rename(attempt + 1),
-                        20 * (attempt + 1),
-                      );
+                      return setTimeout(() => rename(attempt + 1), 20 * (attempt + 1));
                     }
-                    if (
-                      renameError.code === "EPERM" ||
-                      renameError.code === "EEXIST"
-                    ) {
+                    if (renameError.code === "EPERM" || renameError.code === "EEXIST") {
                       return fs.rm(file, { force: true }, (removeError) => {
                         if (removeError) return cleanup(renameError);
                         fs.rename(temp, file, (retryError) =>
@@ -313,9 +244,7 @@ const hashPassword = (password) => {
   return `scrypt$${salt.toString("hex")}$${crypto.scryptSync(password, salt, 64).toString("hex")}`;
 };
 const validPassword = (password) =>
-  typeof password === "string" &&
-  password.length >= 8 &&
-  password.length <= 128;
+  typeof password === "string" && password.length >= 8 && password.length <= 128;
 const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 function base32Encode(input) {
   let bits = 0,
@@ -354,18 +283,10 @@ function verifyTotp(secret, code) {
   for (let drift = -1; drift <= 1; drift++) {
     const counter = Buffer.alloc(8);
     counter.writeBigUInt64BE(BigInt(now + drift));
-    const digest = crypto
-      .createHmac("sha1", base32Decode(secret))
-      .update(counter)
-      .digest();
+    const digest = crypto.createHmac("sha1", base32Decode(secret)).update(counter).digest();
     const offset = digest[digest.length - 1] & 0x0f;
     const value = (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
-    if (
-      crypto.timingSafeEqual(
-        Buffer.from(String(value).padStart(6, "0")),
-        Buffer.from(code),
-      )
-    )
+    if (crypto.timingSafeEqual(Buffer.from(String(value).padStart(6, "0")), Buffer.from(code)))
       return true;
   }
   return false;
@@ -375,10 +296,7 @@ const verifyPassword = (password, stored) => {
   const [, saltHex, expectedHex] = stored.split("$");
   const expected = Buffer.from(expectedHex, "hex");
   const actual = crypto.scryptSync(password, Buffer.from(saltHex, "hex"), 64);
-  return (
-    actual.length === expected.length &&
-    crypto.timingSafeEqual(actual, expected)
-  );
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 };
 // يستبدل اسم الهوية السابق داخل النصوص مع إبقاء القيم غير النصية كما هي.
 const renameLegacyBrand = (value) =>
@@ -410,7 +328,7 @@ function normalizeAndSeedDb() {
     changed = true;
   }
   for (const [key, value] of Object.entries(db.settings.branding)) {
-    if (key === "appIcon" || key === "bannerImage") continue;
+    if (["appIcon", "appLogoLight", "appLogoDark", "bannerImage"].includes(key)) continue;
     const renamedValue = renameLegacyBrand(value);
     if (renamedValue !== value) {
       db.settings.branding[key] = renamedValue;
@@ -425,28 +343,17 @@ function normalizeAndSeedDb() {
     db.settings.stylePresets = [];
     changed = true;
   }
-  if (
-    db.settings.textOverrides &&
-    typeof db.settings.textOverrides === "object"
-  ) {
+  if (db.settings.textOverrides && typeof db.settings.textOverrides === "object") {
     const renamedOverrides = {};
-    for (const [source, replacement] of Object.entries(
-      db.settings.textOverrides,
-    )) {
-      renamedOverrides[renameLegacyBrand(source)] =
-        renameLegacyBrand(replacement);
+    for (const [source, replacement] of Object.entries(db.settings.textOverrides)) {
+      renamedOverrides[renameLegacyBrand(source)] = renameLegacyBrand(replacement);
     }
-    if (
-      JSON.stringify(renamedOverrides) !==
-      JSON.stringify(db.settings.textOverrides)
-    ) {
+    if (JSON.stringify(renamedOverrides) !== JSON.stringify(db.settings.textOverrides)) {
       db.settings.textOverrides = renamedOverrides;
       changed = true;
     }
   }
-  const rawFonts = Array.isArray(db.settings.customFonts)
-    ? db.settings.customFonts
-    : [];
+  const rawFonts = Array.isArray(db.settings.customFonts) ? db.settings.customFonts : [];
   const normalizedFonts = rawFonts
     .map((font) => safeCustomFont(font))
     .filter(Boolean)
@@ -458,9 +365,7 @@ function normalizeAndSeedDb() {
     db.settings.customFonts = normalizedFonts;
     changed = true;
   }
-  const rawCustomThemes = Array.isArray(db.settings.customThemes)
-    ? db.settings.customThemes
-    : [];
+  const rawCustomThemes = Array.isArray(db.settings.customThemes) ? db.settings.customThemes : [];
   if (rawCustomThemes.length || !Array.isArray(db.settings.customThemes)) {
     db.settings.customThemes = [];
     changed = true;
@@ -474,10 +379,8 @@ function normalizeAndSeedDb() {
   } else {
     const system = db.settings.themeSystem;
     const sanitizeRecord = (record, fallback) => {
-      const published =
-        safeThemeConfig(record?.published) || ThemeSystem.clone(fallback);
-      const draft =
-        safeThemeConfig(record?.draft) || ThemeSystem.clone(published);
+      const published = safeThemeConfig(record?.published) || ThemeSystem.clone(fallback);
+      const draft = safeThemeConfig(record?.draft) || ThemeSystem.clone(published);
       const versions = Array.isArray(record?.versions)
         ? record.versions
             .slice(-20)
@@ -524,10 +427,7 @@ function normalizeAndSeedDb() {
           themes.some((theme) => theme.id === system.defaultThemeId))
           ? system.defaultThemeId
           : "stap-default",
-      storeDefault: sanitizeRecord(
-        system.storeDefault,
-        ThemeSystem.DEFAULT_THEME,
-      ),
+      storeDefault: sanitizeRecord(system.storeDefault, ThemeSystem.DEFAULT_THEME),
       platform: sanitizeRecord(system.platform, fallbackPlatform),
       themes,
     };
@@ -540,8 +440,7 @@ function normalizeAndSeedDb() {
       db.settings.activeStyleId = "";
       changed = true;
     }
-    if (JSON.stringify(db.settings.themeSystem) !== JSON.stringify(system))
-      changed = true;
+    if (JSON.stringify(db.settings.themeSystem) !== JSON.stringify(system)) changed = true;
   }
   if (typeof db.settings.activeStyleId !== "string") {
     db.settings.activeStyleId = "";
@@ -553,6 +452,11 @@ function normalizeAndSeedDb() {
   }
   if (!fixedThemeById(db.settings.adminTheme)) {
     db.settings.adminTheme = "stap-default";
+    changed = true;
+  }
+  const adminThemeOverrides = sanitizeThemeOverride(db.settings.adminThemeOverrides || {});
+  if (!adminThemeOverrides || JSON.stringify(adminThemeOverrides) !== JSON.stringify(db.settings.adminThemeOverrides || {})) {
+    db.settings.adminThemeOverrides = adminThemeOverrides || {};
     changed = true;
   }
   if (
@@ -581,21 +485,13 @@ function normalizeAndSeedDb() {
       changed = true;
     }
     const oldTheme = shop.theme;
-    const migratedThemeId = fixedThemeById(oldTheme)
-      ? oldTheme
-      : "stap-default";
+    const migratedThemeId = fixedThemeById(oldTheme) ? oldTheme : "stap-default";
     if (shop.theme !== migratedThemeId) {
       shop.theme = migratedThemeId;
       changed = true;
     }
-    const normalizedThemeState = sanitizeShopThemeState(
-      shop.themeSystem,
-      migratedThemeId,
-    );
-    if (
-      JSON.stringify(normalizedThemeState) !==
-      JSON.stringify(shop.themeSystem || null)
-    )
+    const normalizedThemeState = sanitizeShopThemeState(shop.themeSystem, migratedThemeId);
+    if (JSON.stringify(normalizedThemeState) !== JSON.stringify(shop.themeSystem || null))
       changed = true;
     shop.themeSystem = normalizedThemeState;
     if (typeof shop.bannerImage !== "string") {
@@ -682,8 +578,8 @@ function normalizeAndSeedDb() {
   if (!db.users.some((user) => user.role === "admin")) {
     db.users.push({
       id: crypto.randomUUID(),
-      username: process.env.BOOTSTRAP_ADMIN_USERNAME,
-      passwordHash: hashPassword(process.env.BOOTSTRAP_ADMIN_PASSWORD),
+      username: config.bootstrapAdminUsername,
+      passwordHash: hashPassword(config.bootstrapAdminPassword),
       role: "admin",
     });
     changed = true;
@@ -694,43 +590,29 @@ function normalizeAndSeedDb() {
 // -----------------------------------------------------------------------------
 // إعداد Express والجلسات ورؤوس الحماية وتحديد معدل الطلبات
 // -----------------------------------------------------------------------------
-const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || "";
-const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || "";
-const vapidSubject = process.env.VAPID_SUBJECT || "";
+const vapidPublicKey = config.vapidPublicKey;
+const vapidPrivateKey = config.vapidPrivateKey;
+const vapidSubject = config.vapidSubject;
 const pushReady = Boolean(
-  vapidPublicKey &&
-  vapidPrivateKey &&
-  /^(mailto:|https:\/\/)/.test(vapidSubject),
+  vapidPublicKey && vapidPrivateKey && /^(mailto:|https:\/\/)/.test(vapidSubject),
 );
-if (pushReady)
-  webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
-const appBaseUrl = () =>
-  (
-    process.env.BASE_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    `http://localhost:${process.env.PORT || 3000}`
-  ).replace(/\/$/, "");
+if (pushReady) webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+const appBaseUrl = () => (config.baseUrl || `http://localhost:${config.port}`).replace(/\/$/, "");
 
 app.disable("x-powered-by");
-app.set("trust proxy", process.env.NODE_ENV === "production" ? 1 : false);
+app.set("trust proxy", config.isProduction ? 1 : false);
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=()",
-  );
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   res.setHeader(
     "Content-Security-Policy",
     "default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
   );
-  if (process.env.NODE_ENV === "production") {
+  if (config.isProduction) {
     if (req.secure || req.get("x-forwarded-proto") === "https")
-      res.setHeader(
-        "Strict-Transport-Security",
-        "max-age=63072000; includeSubDomains",
-      );
+      res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains");
   }
   if (["POST", "PATCH", "DELETE"].includes(req.method)) {
     const origin = req.get("origin");
@@ -743,26 +625,24 @@ app.use(express.json({ limit: "5mb" }));
 const sessionOptions = {
   // اسم ملف تعريف الجلسة داخلي وموروث؛ إبقاؤه يمنع تسجيل خروج جميع المستخدمين.
   name: "nawa.sid",
-  secret: process.env.SESSION_SECRET,
+  secret: config.sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: config.isProduction,
     maxAge: 8 * 60 * 60 * 1000,
   },
 };
 if (redisUrl) sessionOptions.store = new EncryptedUpstashSessionStore();
-else if (process.env.NODE_ENV !== "production")
-  sessionOptions.store = new EncryptedFileSessionStore();
+else if (!config.isProduction) sessionOptions.store = new EncryptedFileSessionStore();
 app.use(session(sessionOptions));
 app.use(
   express.static(path.join(__dirname, "public"), {
     extensions: ["html"],
     setHeaders(res, filePath) {
-      if (/\.(?:html|js|css)$/i.test(filePath))
-        res.setHeader("Cache-Control", "no-store");
+      if (/\.(?:html|js|css)$/i.test(filePath)) res.setHeader("Cache-Control", "no-store");
     },
   }),
 );
@@ -770,8 +650,7 @@ app.use(
 const attempts = new Map();
 const pruneAttempts = setInterval(() => {
   const now = Date.now();
-  for (const [key, bucket] of attempts)
-    if (bucket.until < now) attempts.delete(key);
+  for (const [key, bucket] of attempts) if (bucket.until < now) attempts.delete(key);
 }, 60_000);
 pruneAttempts.unref();
 app.use("/api", async (req, res, next) => {
@@ -784,21 +663,13 @@ app.use("/api", async (req, res, next) => {
   const key = `step:rate:${req.ip}:${routeGroup}`;
   const now = Date.now();
   const windowMs =
-    req.path === "/auth/login" || req.path === "/auth/verify-2fa"
-      ? 15 * 60_000
-      : 60_000;
-  const limit =
-    req.path === "/auth/login" || req.path === "/auth/verify-2fa" ? 10 : 180;
+    req.path === "/auth/login" || req.path === "/auth/verify-2fa" ? 15 * 60_000 : 60_000;
+  const limit = req.path === "/auth/login" || req.path === "/auth/verify-2fa" ? 10 : 180;
   if (redisUrl) {
     try {
       const count = Number(await upstashCommand("INCR", [key]));
-      if (count === 1)
-        await upstashCommand("EXPIRE", [
-          key,
-          String(Math.ceil(windowMs / 1000)),
-        ]);
-      if (count > limit)
-        return res.status(429).json({ error: "محاولات كثيرة، حاول لاحقاً" });
+      if (count === 1) await upstashCommand("EXPIRE", [key, String(Math.ceil(windowMs / 1000))]);
+      if (count > limit) return res.status(429).json({ error: "محاولات كثيرة، حاول لاحقاً" });
       return next();
     } catch {
       console.error("Rate limiter storage unavailable");
@@ -814,8 +685,7 @@ app.use("/api", async (req, res, next) => {
       return res.status(429).json({ error: "خدمة الحماية مشغولة، حاول لاحقاً" });
     bucket = { count: 0, until: now + windowMs };
   }
-  if (++bucket.count > limit)
-    return res.status(429).json({ error: "محاولات كثيرة، حاول لاحقاً" });
+  if (++bucket.count > limit) return res.status(429).json({ error: "محاولات كثيرة، حاول لاحقاً" });
   attempts.set(key, bucket);
   next();
 });
@@ -831,19 +701,14 @@ const safeImage = (value) =>
     : "";
 const shopSections = (shop) =>
   Array.isArray(shop.visibleSections)
-    ? shop.visibleSections.filter((section) =>
-        allShopSections.includes(section),
-      )
+    ? shop.visibleSections.filter((section) => allShopSections.includes(section))
     : [...allShopSections];
 const validSubscriptionDate = (value) => {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
-    return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 };
 const subscriptionExpiresAt = (value) => {
@@ -853,12 +718,9 @@ const subscriptionExpiresAt = (value) => {
 };
 const subscriptionDaysRemaining = (shop, now = Date.now()) => {
   const expiresAt = subscriptionExpiresAt(shop.subscriptionEndDate);
-  return expiresAt === null
-    ? null
-    : Math.max(0, Math.ceil((expiresAt - now) / 86_400_000));
+  return expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 86_400_000));
 };
-const subscriptionExpired = (shop, now = Date.now()) =>
-  subscriptionDaysRemaining(shop, now) === 0;
+const subscriptionExpired = (shop, now = Date.now()) => subscriptionDaysRemaining(shop, now) === 0;
 const safeShop = (shop) => {
   const remaining = subscriptionDaysRemaining(shop);
   const expired = remaining === 0;
@@ -875,6 +737,7 @@ const safeShop = (shop) => {
     subscriptionExpired: expired,
     reviewUrl: shop.reviewUrl,
     theme: resolveFixedThemeId(shop.theme),
+    themeOverrides: sanitizeThemeOverride(shop.themeOverrides || {}) || {},
     orderMode: shop.orderMode || "catalog",
     bannerText: shop.bannerText,
     bannerImage: safeImage(shop.bannerImage),
@@ -906,9 +769,7 @@ const sanitizeItem = (item) => ({
   name: item.name,
   category: item.category,
   prepMinutes: item.prepMinutes,
-  image: catalogImages.includes(item.image)
-    ? item.image
-    : productImage(item.name, item.category),
+  image: catalogImages.includes(item.image) ? item.image : productImage(item.name, item.category),
   active: item.active !== false,
 });
 const safeOrder = (order) => {
@@ -923,15 +784,8 @@ async function manageShopItems(shop, req, res) {
     const name = cleanText(req.body?.name, 70);
     const category = cleanText(req.body?.category, 35) || "أخرى";
     const prepMinutes = Number(req.body?.prepMinutes);
-    if (
-      name.length < 2 ||
-      !Number.isInteger(prepMinutes) ||
-      prepMinutes < 1 ||
-      prepMinutes > 180
-    )
-      return res
-        .status(400)
-        .json({ error: "أدخل اسم الصنف ومدة تحضير من 1 إلى 180 دقيقة" });
+    if (name.length < 2 || !Number.isInteger(prepMinutes) || prepMinutes < 1 || prepMinutes > 180)
+      return res.status(400).json({ error: "أدخل اسم الصنف ومدة تحضير من 1 إلى 180 دقيقة" });
     const image = catalogImages.includes(req.body?.image)
       ? req.body.image
       : productImage(name, category);
@@ -952,8 +806,7 @@ async function manageShopItems(shop, req, res) {
   if (req.method === "PATCH") {
     if (req.body?.name !== undefined) {
       const name = cleanText(req.body.name, 70);
-      if (name.length < 2)
-        return res.status(400).json({ error: "اسم الصنف قصير" });
+      if (name.length < 2) return res.status(400).json({ error: "اسم الصنف قصير" });
       item.name = name;
     }
     if (req.body?.category !== undefined)
@@ -961,9 +814,7 @@ async function manageShopItems(shop, req, res) {
     if (req.body?.prepMinutes !== undefined) {
       const time = Number(req.body.prepMinutes);
       if (!Number.isInteger(time) || time < 1 || time > 180)
-        return res
-          .status(400)
-          .json({ error: "مدة التحضير يجب أن تكون من 1 إلى 180 دقيقة" });
+        return res.status(400).json({ error: "مدة التحضير يجب أن تكون من 1 إلى 180 دقيقة" });
       item.prepMinutes = time;
     }
     if (req.body?.image !== undefined) {
@@ -1062,8 +913,7 @@ const safeCustomFont = (raw) => {
     ? { id: raw.id, name, format: "woff2", bytes: bytes.length, data: raw.data }
     : null;
 };
-const customFontById = (id) =>
-  db.settings?.customFonts?.find((font) => font.id === id) || null;
+const customFontById = (id) => db.settings?.customFonts?.find((font) => font.id === id) || null;
 const makeThemeRecord = (config) => ({
   draft: ThemeSystem.clone(config),
   published: ThemeSystem.clone(config),
@@ -1086,10 +936,8 @@ const validThemeId = (id) =>
   id === "step-sage-green" ||
   /^custom-[a-f0-9]{12}$/.test(String(id || "")) ||
   /^theme-[a-f0-9]{12}$/.test(String(id || ""));
-const fixedThemeById = (id) =>
-  ThemeSystem.FIXED_THEMES.find((theme) => theme.id === id) || null;
-const resolveFixedThemeId = (id) =>
-  fixedThemeById(id) ? id : "stap-default";
+const fixedThemeById = (id) => ThemeSystem.FIXED_THEMES.find((theme) => theme.id === id) || null;
+const resolveFixedThemeId = (id) => (fixedThemeById(id) ? id : "stap-default");
 const publicThemeCatalog = () =>
   ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
     id,
@@ -1097,9 +945,7 @@ const publicThemeCatalog = () =>
     protected: true,
     isDefault: id === "stap-default",
     previewColors: themePreviewColors(config),
-    assignedShops: db.shops.filter(
-      (shop) => resolveFixedThemeId(shop.theme) === id,
-    ).length,
+    assignedShops: db.shops.filter((shop) => resolveFixedThemeId(shop.theme) === id).length,
   }));
 function themePreviewColors(config) {
   const colors = config?.modes?.light?.colors || {};
@@ -1128,15 +974,9 @@ function sanitizeThemeOverride(raw) {
   return cleaned;
 }
 function sanitizeShopThemeState(raw, previousTheme = "stap-default") {
-  const value =
-    raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const value = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const cleanRevision = (revision) => {
-    if (
-      !revision ||
-      typeof revision !== "object" ||
-      !validThemeId(revision.themeId)
-    )
-      return null;
+    if (!revision || typeof revision !== "object" || !validThemeId(revision.themeId)) return null;
     const overrides = sanitizeThemeOverride(revision.overrides || {});
     return overrides ? { themeId: revision.themeId, overrides } : null;
   };
@@ -1163,7 +1003,7 @@ function resolveThemeData(shop, target = "store") {
   return {
     defaultTheme: ThemeSystem.DEFAULT_THEME,
     assignedTheme: theme.config,
-    overrides: {},
+    overrides: sanitizeThemeOverride(shop?.themeOverrides || {}) || {},
     fonts: [],
     target,
   };
@@ -1182,29 +1022,16 @@ const statusLabels = {
 // التحقق من كلمة المرور ثم إنشاء جلسة جديدة؛ الأدمن قد يحتاج رمز TOTP إضافيًا.
 app.post("/api/auth/login", (req, res) => {
   const username = cleanText(req.body?.username, 40);
-  const password =
-    typeof req.body?.password === "string"
-      ? req.body.password.slice(0, 128)
-      : "";
-  const admin = db.users.find(
-    (user) => user.role === "admin" && user.username === username,
-  );
+  const password = typeof req.body?.password === "string" ? req.body.password.slice(0, 128) : "";
+  const admin = db.users.find((user) => user.role === "admin" && user.username === username);
   const shop = db.shops.find((item) => item.username === username);
-  if (
-    !admin &&
-    shop &&
-    verifyPassword(password, shop.passwordHash) &&
-    subscriptionExpired(shop)
-  )
+  if (!admin && shop && verifyPassword(password, shop.passwordHash) && subscriptionExpired(shop))
     return res.status(403).json({
       error: "انتهت صلاحية اشتراك المتجر. يرجى التواصل مع الإدارة لتجديده.",
     });
-  const account =
-    admin || (shop?.active ? { ...shop, role: "shop", shopId: shop.id } : null);
+  const account = admin || (shop?.active ? { ...shop, role: "shop", shopId: shop.id } : null);
   if (!account || !verifyPassword(password, account.passwordHash))
-    return res
-      .status(401)
-      .json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة" });
+    return res.status(401).json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة" });
   req.session.regenerate((err) => {
     if (err) return res.status(500).json({ error: "تعذر بدء الجلسة" });
     if (account.role === "admin" && account.totpSecret) {
@@ -1238,10 +1065,7 @@ app.post("/api/auth/login", (req, res) => {
 });
 app.post("/api/auth/verify-2fa", (req, res) => {
   const admin = db.users.find(
-    (user) =>
-      user.id === req.session.pendingAdminId &&
-      user.role === "admin" &&
-      user.totpSecret,
+    (user) => user.id === req.session.pendingAdminId && user.role === "admin" && user.totpSecret,
   );
   if (!admin || !verifyTotp(admin.totpSecret, req.body?.code))
     return res.status(401).json({ error: "رمز التحقق غير صحيح" });
@@ -1298,34 +1122,44 @@ const defaultBranding = {
   screenInstructions: "امسح رمز طلبك لمتابعة حالته",
   brandMark: "S",
   appIcon: "",
+  appLogoLight: "",
+  appLogoDark: "",
   bannerImage: "",
 };
 const publicBranding = () => {
   const branding = { ...defaultBranding, ...(db.settings.branding || {}) };
   branding.bannerImage = safeImage(branding.bannerImage);
   branding.appIcon = safeImage(branding.appIcon);
+  branding.appLogoLight = safeImage(branding.appLogoLight);
+  branding.appLogoDark = safeImage(branding.appLogoDark);
   return branding;
 };
 app.get("/api/public/settings", (req, res) =>
   res.json({
     settings: {
       appName: db.settings.appName || "STEP",
+      adminTheme: resolveFixedThemeId(db.settings.adminTheme),
+      loginThemeOverrides: (() => {
+        const overrides = sanitizeThemeOverride(db.settings.adminThemeOverrides || {}) || {};
+        return {
+          surfaces: { login: overrides.surfaces?.login || {} },
+          components: { login: overrides.components?.login || {} },
+        };
+      })(),
+      modalThemeOverrides: (() => {
+        const overrides = sanitizeThemeOverride(db.settings.adminThemeOverrides || {}) || {};
+        return overrides.components?.dashboard?.modal || {};
+      })(),
       branding: publicBranding(),
       textOverrides: db.settings.textOverrides || {},
     },
   }),
 );
 app.get("/api/public/custom-style.css", (req, res) => {
-  return res
-    .status(410)
-    .type("text/plain")
-    .send("Legacy custom CSS is disabled");
+  return res.status(410).type("text/plain").send("Legacy custom CSS is disabled");
 });
 app.get("/api/public/shop-style.css/:slug/:surface", (req, res) => {
-  return res
-    .status(410)
-    .type("text/plain")
-    .send("Legacy custom CSS is disabled");
+  return res.status(410).type("text/plain").send("Legacy custom CSS is disabled");
 });
 app.get("/api/public/themes.css/:id", (req, res) =>
   res.status(410).type("text/plain").send("Legacy theme CSS is disabled"),
@@ -1389,14 +1223,13 @@ app.use("/api/admin/fonts", requireLogin, requireAdmin, (req, res) =>
   res.status(410).json({ error: "إضافة الخطوط المخصصة غير متاحة مع الثيمات الثابتة." }),
 );
 app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
-  const admin = db.users.find(
-    (user) => user.id === req.session.user.id && user.role === "admin",
-  );
+  const admin = db.users.find((user) => user.id === req.session.user.id && user.role === "admin");
   res.json({
     settings: {
       appName: db.settings.appName || "STEP",
       adminDisplayName: db.settings.adminDisplayName || "",
       adminTheme: resolveFixedThemeId(db.settings.adminTheme),
+      adminThemeOverrides: sanitizeThemeOverride(db.settings.adminThemeOverrides || {}) || {},
       customThemes: [],
       customFonts: [],
       branding: publicBranding(),
@@ -1407,233 +1240,168 @@ app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
     },
   });
 });
-app.post(
-  "/api/admin/password",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const admin = db.users.find(
-      (user) => user.id === req.session.user.id && user.role === "admin",
-    );
-    if (
-      !admin ||
-      !verifyPassword(
-        String(req.body?.currentPassword || "").slice(0, 128),
-        admin.passwordHash,
-      )
-    )
-      return res.status(401).json({ error: "كلمة المرور الحالية غير صحيحة" });
-    if (admin.totpSecret && !verifyTotp(admin.totpSecret, req.body?.code))
-      return res.status(401).json({ error: "أدخل رمز التحقق بخطوتين" });
-    if (!validPassword(req.body?.newPassword))
-      return res
-        .status(400)
-        .json({ error: "كلمة المرور الجديدة يجب أن تكون من 8 إلى 128 خانة" });
-    admin.passwordHash = hashPassword(req.body.newPassword);
-    admin.authVersion = (admin.authVersion || 0) + 1;
-    await saveDb();
-    req.session.regenerate((err) => {
-      if (err)
-        return res
-          .status(500)
-          .json({ error: "تم تغيير كلمة المرور، سجّل الدخول مجددًا" });
-      req.session.authVersion = admin.authVersion;
-      req.session.user = {
-        id: admin.id,
-        username: admin.username,
-        role: "admin",
-      };
-      res.json({ ok: true });
-    });
-  },
-);
-app.post(
-  "/api/admin/2fa/setup",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const admin = db.users.find(
-      (user) => user.id === req.session.user.id && user.role === "admin",
-    );
-    if (
-      !admin ||
-      !verifyPassword(
-        String(req.body?.currentPassword || "").slice(0, 128),
-        admin.passwordHash,
-      )
-    )
-      return res.status(401).json({ error: "كلمة المرور الحالية غير صحيحة" });
-    if (admin.totpSecret)
-      return res.status(409).json({ error: "التحقق بخطوتين مفعّل بالفعل" });
-    const secret = base32Encode(crypto.randomBytes(20));
-    req.session.pendingTotpSecret = secret;
-    const label = encodeURIComponent(
-      `${db.settings.appName || "STEP"}:${admin.username}`,
-    );
-    const issuer = encodeURIComponent(db.settings.appName || "STEP");
-    const uri = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
-    res.json({
-      secret,
-      qr: await QRCode.toDataURL(uri, { width: 220, margin: 1 }),
-    });
-  },
-);
-app.post(
-  "/api/admin/2fa/enable",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const admin = db.users.find(
-      (user) => user.id === req.session.user.id && user.role === "admin",
-    );
-    const secret = req.session.pendingTotpSecret;
-    if (!admin || !secret || !verifyTotp(secret, req.body?.code))
-      return res.status(400).json({ error: "تحقق من الرمز وحاول مجددًا" });
-    admin.totpSecret = secret;
-    admin.authVersion = (admin.authVersion || 0) + 1;
-    delete req.session.pendingTotpSecret;
-    await saveDb();
+app.post("/api/admin/password", requireLogin, requireAdmin, async (req, res) => {
+  const admin = db.users.find((user) => user.id === req.session.user.id && user.role === "admin");
+  if (
+    !admin ||
+    !verifyPassword(String(req.body?.currentPassword || "").slice(0, 128), admin.passwordHash)
+  )
+    return res.status(401).json({ error: "كلمة المرور الحالية غير صحيحة" });
+  if (admin.totpSecret && !verifyTotp(admin.totpSecret, req.body?.code))
+    return res.status(401).json({ error: "أدخل رمز التحقق بخطوتين" });
+  if (!validPassword(req.body?.newPassword))
+    return res.status(400).json({ error: "كلمة المرور الجديدة يجب أن تكون من 8 إلى 128 خانة" });
+  admin.passwordHash = hashPassword(req.body.newPassword);
+  admin.authVersion = (admin.authVersion || 0) + 1;
+  await saveDb();
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).json({ error: "تم تغيير كلمة المرور، سجّل الدخول مجددًا" });
     req.session.authVersion = admin.authVersion;
+    req.session.user = {
+      id: admin.id,
+      username: admin.username,
+      role: "admin",
+    };
     res.json({ ok: true });
-  },
-);
-app.post(
-  "/api/admin/2fa/disable",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const admin = db.users.find(
-      (user) => user.id === req.session.user.id && user.role === "admin",
-    );
+  });
+});
+app.post("/api/admin/2fa/setup", requireLogin, requireAdmin, async (req, res) => {
+  const admin = db.users.find((user) => user.id === req.session.user.id && user.role === "admin");
+  if (
+    !admin ||
+    !verifyPassword(String(req.body?.currentPassword || "").slice(0, 128), admin.passwordHash)
+  )
+    return res.status(401).json({ error: "كلمة المرور الحالية غير صحيحة" });
+  if (admin.totpSecret) return res.status(409).json({ error: "التحقق بخطوتين مفعّل بالفعل" });
+  const secret = base32Encode(crypto.randomBytes(20));
+  req.session.pendingTotpSecret = secret;
+  const label = encodeURIComponent(`${db.settings.appName || "STEP"}:${admin.username}`);
+  const issuer = encodeURIComponent(db.settings.appName || "STEP");
+  const uri = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
+  res.json({
+    secret,
+    qr: await QRCode.toDataURL(uri, { width: 220, margin: 1 }),
+  });
+});
+app.post("/api/admin/2fa/enable", requireLogin, requireAdmin, async (req, res) => {
+  const admin = db.users.find((user) => user.id === req.session.user.id && user.role === "admin");
+  const secret = req.session.pendingTotpSecret;
+  if (!admin || !secret || !verifyTotp(secret, req.body?.code))
+    return res.status(400).json({ error: "تحقق من الرمز وحاول مجددًا" });
+  admin.totpSecret = secret;
+  admin.authVersion = (admin.authVersion || 0) + 1;
+  delete req.session.pendingTotpSecret;
+  await saveDb();
+  req.session.authVersion = admin.authVersion;
+  res.json({ ok: true });
+});
+app.post("/api/admin/2fa/disable", requireLogin, requireAdmin, async (req, res) => {
+  const admin = db.users.find((user) => user.id === req.session.user.id && user.role === "admin");
+  if (
+    !admin?.totpSecret ||
+    !verifyPassword(String(req.body?.currentPassword || "").slice(0, 128), admin.passwordHash) ||
+    !verifyTotp(admin.totpSecret, req.body?.code)
+  )
+    return res.status(401).json({ error: "تحقق من كلمة المرور ورمز المصادقة" });
+  delete admin.totpSecret;
+  admin.authVersion = (admin.authVersion || 0) + 1;
+  await saveDb();
+  req.session.authVersion = admin.authVersion;
+  res.json({ ok: true });
+});
+app.patch("/api/admin/settings", requireLogin, requireAdmin, async (req, res) => {
+  if (req.body?.adminTheme !== undefined && !isKnownTheme(req.body.adminTheme))
+    return res.status(400).json({ error: "اختر أحد الثيمات الأربعة المتاحة." });
+  const adminThemeOverrides = req.body?.adminThemeOverrides === undefined
+    ? undefined
+    : sanitizeThemeOverride(req.body.adminThemeOverrides);
+  if (req.body?.adminThemeOverrides !== undefined && !adminThemeOverrides)
+    return res.status(400).json({ error: "إعدادات تخصيص لوحة الأدمن غير صالحة" });
+  const appName =
+    req.body?.appName === undefined ? db.settings.appName : cleanText(req.body.appName, 40);
+  if (typeof appName !== "string" || appName.length < 2)
+    return res.status(400).json({ error: "اسم الموقع يجب أن يكون حرفين على الأقل" });
+  db.settings.appName = appName;
+  if (req.body?.adminTheme !== undefined) db.settings.adminTheme = req.body.adminTheme;
+  if (adminThemeOverrides !== undefined) db.settings.adminThemeOverrides = adminThemeOverrides;
+  if (req.body?.adminDisplayName !== undefined)
+    db.settings.adminDisplayName = cleanText(req.body.adminDisplayName, 60);
+  if (req.body?.textOverrides !== undefined) {
+    const overrides = req.body.textOverrides;
     if (
-      !admin?.totpSecret ||
-      !verifyPassword(
-        String(req.body?.currentPassword || "").slice(0, 128),
-        admin.passwordHash,
-      ) ||
-      !verifyTotp(admin.totpSecret, req.body?.code)
+      !overrides ||
+      typeof overrides !== "object" ||
+      Array.isArray(overrides) ||
+      Object.keys(overrides).length > 200
     )
-      return res
-        .status(401)
-        .json({ error: "تحقق من كلمة المرور ورمز المصادقة" });
-    delete admin.totpSecret;
-    admin.authVersion = (admin.authVersion || 0) + 1;
-    await saveDb();
-    req.session.authVersion = admin.authVersion;
-    res.json({ ok: true });
-  },
-);
-app.patch(
-  "/api/admin/settings",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    if (
-      req.body?.adminTheme !== undefined &&
-      !isKnownTheme(req.body.adminTheme)
-    )
-      return res.status(400).json({ error: "اختر أحد الثيمات الأربعة المتاحة." });
-    const appName =
-      req.body?.appName === undefined
-        ? db.settings.appName
-        : cleanText(req.body.appName, 40);
-    if (typeof appName !== "string" || appName.length < 2)
-      return res
-        .status(400)
-        .json({ error: "اسم الموقع يجب أن يكون حرفين على الأقل" });
-    db.settings.appName = appName;
-    if (req.body?.adminTheme !== undefined)
-      db.settings.adminTheme = req.body.adminTheme;
-    if (req.body?.adminDisplayName !== undefined)
-      db.settings.adminDisplayName = cleanText(req.body.adminDisplayName, 60);
-    if (req.body?.textOverrides !== undefined) {
-      const overrides = req.body.textOverrides;
-      if (
-        !overrides ||
-        typeof overrides !== "object" ||
-        Array.isArray(overrides) ||
-        Object.keys(overrides).length > 200
-      )
-        return res
-          .status(400)
-          .json({ error: "تحقق من تعديلات النصوص؛ الحد الأقصى 200 عبارة" });
-      const safeOverrides = {};
-      for (const [source, replacement] of Object.entries(overrides)) {
-        const key = cleanText(source, 120),
-          value = cleanText(replacement, 120);
-        if (!key || !value)
-          return res
-            .status(400)
-            .json({ error: "النص الأصلي والبديل مطلوبان وبحد أقصى 120 حرفًا" });
-        safeOverrides[key] = value;
+      return res.status(400).json({ error: "تحقق من تعديلات النصوص؛ الحد الأقصى 200 عبارة" });
+    const safeOverrides = {};
+    for (const [source, replacement] of Object.entries(overrides)) {
+      const key = cleanText(source, 120),
+        value = cleanText(replacement, 120);
+      if (!key || !value)
+        return res.status(400).json({ error: "النص الأصلي والبديل مطلوبان وبحد أقصى 120 حرفًا" });
+      safeOverrides[key] = value;
+    }
+    db.settings.textOverrides = safeOverrides;
+  }
+  if (
+    req.body?.branding &&
+    typeof req.body.branding === "object" &&
+    !Array.isArray(req.body.branding)
+  ) {
+    const next = { ...publicBranding() };
+    for (const key of Object.keys(defaultBranding))
+      if (req.body.branding[key] !== undefined) {
+        if (key === "bannerImage") {
+          const image = req.body.branding[key] === "" ? "" : safeImage(req.body.branding[key]);
+          if (req.body.branding[key] !== "" && !image)
+            return res.status(400).json({ error: "صورة البنر غير صالحة" });
+          next[key] = image;
+        } else if (key === "appIcon") {
+          const icon = req.body.branding[key] === "" ? "" : safeImage(req.body.branding[key]);
+          if (req.body.branding[key] && !icon)
+            return res.status(400).json({
+              error: "أيقونة التطبيق غير صالحة أو تتجاوز الحجم المسموح",
+            });
+          next[key] = icon;
+        } else if (key === "appLogoLight" || key === "appLogoDark") {
+          const logo = req.body.branding[key] === "" ? "" : safeImage(req.body.branding[key]);
+          if (req.body.branding[key] && !logo)
+            return res.status(400).json({ error: "ملف الشعار غير صالح أو يتجاوز الحجم المسموح" });
+          next[key] = logo;
+        } else if (key === "brandMark") {
+          const mark = cleanText(req.body.branding[key], 3);
+          if (!mark) return res.status(400).json({ error: "رمز الشعار لا يمكن أن يكون فارغًا" });
+          next[key] = mark;
+        } else next[key] = cleanText(req.body.branding[key], 60);
       }
-      db.settings.textOverrides = safeOverrides;
-    }
-    if (
-      req.body?.branding &&
-      typeof req.body.branding === "object" &&
-      !Array.isArray(req.body.branding)
-    ) {
-      const next = { ...publicBranding() };
-      for (const key of Object.keys(defaultBranding))
-        if (req.body.branding[key] !== undefined) {
-          if (key === "bannerImage") {
-            const image =
-              req.body.branding[key] === ""
-                ? ""
-                : safeImage(req.body.branding[key]);
-            if (req.body.branding[key] !== "" && !image)
-              return res.status(400).json({ error: "صورة البنر غير صالحة" });
-            next[key] = image;
-          } else if (key === "appIcon") {
-            const icon =
-              req.body.branding[key] === ""
-                ? ""
-                : safeImage(req.body.branding[key]);
-            if (req.body.branding[key] && !icon)
-              return res.status(400).json({
-                error: "أيقونة التطبيق غير صالحة أو تتجاوز الحجم المسموح",
-              });
-            next[key] = icon;
-          } else if (key === "brandMark") {
-            const mark = cleanText(req.body.branding[key], 3);
-            if (!mark)
-              return res
-                .status(400)
-                .json({ error: "رمز الشعار لا يمكن أن يكون فارغًا" });
-            next[key] = mark;
-          } else next[key] = cleanText(req.body.branding[key], 60);
-        }
-      db.settings.branding = next;
-    }
-    if (
-      req.body?.stylePresets !== undefined ||
-      req.body?.activeStyleId !== undefined
-    )
-      return res.status(410).json({
-        error: "تم إيقاف ستايلات CSS القديمة. استخدم محرر الثيمات الآمن.",
-      });
-    await saveDb();
-    res.json({
-      settings: {
-        appName,
-        adminDisplayName: db.settings.adminDisplayName || "",
-        adminTheme: resolveFixedThemeId(db.settings.adminTheme),
-        customThemes: [],
-        customFonts: [],
-        branding: publicBranding(),
-        textOverrides: db.settings.textOverrides || {},
-        stylePresets: [],
-        activeStyleId: "",
-      },
+    db.settings.branding = next;
+  }
+  if (req.body?.stylePresets !== undefined || req.body?.activeStyleId !== undefined)
+    return res.status(410).json({
+      error: "تم إيقاف ستايلات CSS القديمة. استخدم محرر الثيمات الآمن.",
     });
-  },
-);
+  await saveDb();
+  res.json({
+    settings: {
+      appName,
+      adminDisplayName: db.settings.adminDisplayName || "",
+      adminTheme: resolveFixedThemeId(db.settings.adminTheme),
+      adminThemeOverrides: sanitizeThemeOverride(db.settings.adminThemeOverrides || {}) || {},
+      customThemes: [],
+      customFonts: [],
+      branding: publicBranding(),
+      textOverrides: db.settings.textOverrides || {},
+      stylePresets: [],
+      activeStyleId: "",
+    },
+  });
+});
 app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
   const name = cleanText(req.body?.name, 70);
   const username = cleanText(req.body?.username, 40);
-  const password =
-    typeof req.body?.password === "string" ? req.body.password : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
   const reviewUrl = req.body?.reviewUrl ? googleUrl(req.body.reviewUrl) : "";
   const theme =
     req.body?.theme === undefined
@@ -1641,6 +1409,8 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
       : isKnownTheme(req.body.theme)
         ? req.body.theme
         : null;
+  const themeOverrides =
+    req.body?.themeOverrides === undefined ? {} : sanitizeThemeOverride(req.body.themeOverrides);
   const orderMode = ["catalog", "custom"].includes(req.body?.orderMode)
     ? req.body.orderMode
     : "catalog";
@@ -1650,7 +1420,8 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
     !/^[A-Za-z0-9_.-]{3,40}$/.test(username) ||
     !validPassword(password) ||
     !validSubscriptionDate(subscriptionEndDate) ||
-    !theme
+    !theme ||
+    !themeOverrides
   )
     return res.status(400).json({
       error: "تحقق من بيانات المتجر والثيم المحدد وتاريخ انتهاء الاشتراك",
@@ -1661,9 +1432,7 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
   )
     return res.status(409).json({ error: "اسم المستخدم مستخدم من قبل" });
   if (req.body?.reviewUrl && !reviewUrl)
-    return res
-      .status(400)
-      .json({ error: "أدخل رابط Google Maps آمن يبدأ بـ HTTPS" });
+    return res.status(400).json({ error: "أدخل رابط Google Maps آمن يبدأ بـ HTTPS" });
   const slug = `${username.toLowerCase().replace(/[^a-z0-9-]/g, "-")}-${crypto.randomBytes(2).toString("hex")}`;
   const shop = {
     id: crypto.randomUUID(),
@@ -1675,6 +1444,7 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
     subscriptionEndDate,
     reviewUrl,
     theme,
+    themeOverrides,
     themeSystem: sanitizeShopThemeState(null, theme),
     orderMode,
     items: [],
@@ -1688,151 +1458,111 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
       ? req.body.customerCardStyle
       : "split",
     visibleSections: Array.isArray(req.body?.visibleSections)
-      ? req.body.visibleSections.filter((section) =>
-          allShopSections.includes(section),
-        )
+      ? req.body.visibleSections.filter((section) => allShopSections.includes(section))
       : [...allShopSections],
     chatEnabled: req.body?.chatEnabled !== false,
     createdAt: new Date().toISOString(),
   };
   if (
-    [
-      "bannerImage",
-      "iconImage",
-      "logoLight",
-      "logoDark",
-      "cardBackgroundImage",
-    ].some((key) => req.body?.[key] && !shop[key])
+    ["bannerImage", "iconImage", "logoLight", "logoDark", "cardBackgroundImage"].some(
+      (key) => req.body?.[key] && !shop[key],
+    )
   )
-    return res
-      .status(400)
-      .json({ error: "الصورة غير صالحة أو أكبر من الحد المسموح" });
+    return res.status(400).json({ error: "الصورة غير صالحة أو أكبر من الحد المسموح" });
   db.shops.push(shop);
   await saveDb();
   res.status(201).json({ shop: safeShop(shop) });
 });
-app.patch(
-  "/api/admin/shops/:id",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const shop = db.shops.find((s) => s.id === req.params.id);
-    if (!shop) return res.status(404).json({ error: "المتجر غير موجود" });
+app.patch("/api/admin/shops/:id", requireLogin, requireAdmin, async (req, res) => {
+  const shop = db.shops.find((s) => s.id === req.params.id);
+  if (!shop) return res.status(404).json({ error: "المتجر غير موجود" });
+  if (
+    req.body?.subscriptionEndDate !== undefined &&
+    !validSubscriptionDate(req.body.subscriptionEndDate)
+  )
+    return res.status(400).json({ error: "حدد تاريخ انتهاء اشتراك صالحًا" });
+  if (req.body?.username !== undefined) {
+    const username = cleanText(req.body.username, 40);
+    if (!/^[A-Za-z0-9_.-]{3,40}$/.test(username))
+      return res.status(400).json({ error: "اسم مستخدم المتجر غير صالح" });
     if (
-      req.body?.subscriptionEndDate !== undefined &&
-      !validSubscriptionDate(req.body.subscriptionEndDate)
+      db.shops.some((entry) => entry.id !== shop.id && entry.username === username) ||
+      db.users.some((entry) => entry.username === username)
     )
-      return res.status(400).json({ error: "حدد تاريخ انتهاء اشتراك صالحًا" });
-    if (req.body?.username !== undefined) {
-      const username = cleanText(req.body.username, 40);
-      if (!/^[A-Za-z0-9_.-]{3,40}$/.test(username))
-        return res.status(400).json({ error: "اسم مستخدم المتجر غير صالح" });
-      if (
-        db.shops.some(
-          (entry) => entry.id !== shop.id && entry.username === username,
-        ) ||
-        db.users.some((entry) => entry.username === username)
-      )
-        return res.status(409).json({ error: "اسم المستخدم مستخدم من قبل" });
-      shop.username = username;
+      return res.status(409).json({ error: "اسم المستخدم مستخدم من قبل" });
+    shop.username = username;
+  }
+  if (req.body?.password) {
+    if (!validPassword(req.body.password))
+      return res.status(400).json({ error: "كلمة المرور الجديدة يجب أن تكون من 8 إلى 128 خانة" });
+    shop.passwordHash = hashPassword(req.body.password);
+    shop.authVersion = (shop.authVersion || 0) + 1;
+  }
+  if (req.body?.name !== undefined) shop.name = cleanText(req.body.name, 70) || shop.name;
+  if (req.body?.reviewUrl !== undefined) {
+    const url = req.body.reviewUrl === "" ? "" : googleUrl(req.body.reviewUrl);
+    if (req.body.reviewUrl && !url)
+      return res.status(400).json({ error: "أدخل رابط Google Maps آمن يبدأ بـ HTTPS" });
+    shop.reviewUrl = url;
+  }
+  if (req.body?.theme !== undefined) {
+    if (!isKnownTheme(req.body.theme))
+      return res.status(400).json({ error: "الثيم المحدد غير موجود في المكتبة" });
+    shop.theme = req.body.theme;
+  }
+  if (req.body?.themeOverrides !== undefined) {
+    const overrides = sanitizeThemeOverride(req.body.themeOverrides);
+    if (!overrides) return res.status(400).json({ error: "إعدادات التخصيص غير صالحة" });
+    shop.themeOverrides = overrides;
+  }
+  if (req.body?.orderMode !== undefined && ["catalog", "custom"].includes(req.body.orderMode))
+    shop.orderMode = req.body.orderMode;
+  if (req.body?.bannerText !== undefined) shop.bannerText = cleanText(req.body.bannerText, 90);
+  for (const key of ["bannerImage", "iconImage", "logoLight", "logoDark", "cardBackgroundImage"])
+    if (req.body?.[key] !== undefined) {
+      const value = req.body[key] === "" ? "" : safeImage(req.body[key]);
+      if (req.body[key] !== "" && !value)
+        return res.status(400).json({
+          error: "الصورة غير صالحة أو أكبر من الحد المسموح (1.1 ميغابايت)",
+        });
+      shop[key] = value;
     }
-    if (req.body?.password) {
-      if (!validPassword(req.body.password))
-        return res
-          .status(400)
-          .json({ error: "كلمة المرور الجديدة يجب أن تكون من 8 إلى 128 خانة" });
-      shop.passwordHash = hashPassword(req.body.password);
-      shop.authVersion = (shop.authVersion || 0) + 1;
-    }
-    if (req.body?.name !== undefined)
-      shop.name = cleanText(req.body.name, 70) || shop.name;
-    if (req.body?.reviewUrl !== undefined) {
-      const url =
-        req.body.reviewUrl === "" ? "" : googleUrl(req.body.reviewUrl);
-      if (req.body.reviewUrl && !url)
-        return res
-          .status(400)
-          .json({ error: "أدخل رابط Google Maps آمن يبدأ بـ HTTPS" });
-      shop.reviewUrl = url;
-    }
-    if (req.body?.theme !== undefined) {
-      if (!isKnownTheme(req.body.theme))
-        return res
-          .status(400)
-          .json({ error: "الثيم المحدد غير موجود في المكتبة" });
-      shop.theme = req.body.theme;
-    }
+  if (req.body?.customerCardStyle !== undefined) {
+    if (!customerCardStyles.includes(req.body.customerCardStyle))
+      return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
+    shop.customerCardStyle = req.body.customerCardStyle;
+  }
+  if (req.body?.chatEnabled !== undefined) {
+    if (typeof req.body.chatEnabled !== "boolean")
+      return res.status(400).json({ error: "حالة تواصل المتجر غير صالحة" });
+    shop.chatEnabled = req.body.chatEnabled;
+  }
+  if (req.body?.visibleSections !== undefined) {
     if (
-      req.body?.orderMode !== undefined &&
-      ["catalog", "custom"].includes(req.body.orderMode)
+      !Array.isArray(req.body.visibleSections) ||
+      req.body.visibleSections.some((section) => !allShopSections.includes(section))
     )
-      shop.orderMode = req.body.orderMode;
-    if (req.body?.bannerText !== undefined)
-      shop.bannerText = cleanText(req.body.bannerText, 90);
-    for (const key of [
-      "bannerImage",
-      "iconImage",
-      "logoLight",
-      "logoDark",
-      "cardBackgroundImage",
-    ])
-      if (req.body?.[key] !== undefined) {
-        const value = req.body[key] === "" ? "" : safeImage(req.body[key]);
-        if (req.body[key] !== "" && !value)
-          return res.status(400).json({
-            error: "الصورة غير صالحة أو أكبر من الحد المسموح (1.1 ميغابايت)",
-          });
-        shop[key] = value;
-      }
-    if (req.body?.customerCardStyle !== undefined) {
-      if (!customerCardStyles.includes(req.body.customerCardStyle))
-        return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
-      shop.customerCardStyle = req.body.customerCardStyle;
-    }
-    if (req.body?.chatEnabled !== undefined) {
-      if (typeof req.body.chatEnabled !== "boolean")
-        return res.status(400).json({ error: "حالة تواصل المتجر غير صالحة" });
-      shop.chatEnabled = req.body.chatEnabled;
-    }
-    if (req.body?.visibleSections !== undefined) {
-      if (
-        !Array.isArray(req.body.visibleSections) ||
-        req.body.visibleSections.some(
-          (section) => !allShopSections.includes(section),
-        )
-      )
-        return res.status(400).json({ error: "قائمة أقسام المتجر غير صالحة" });
-      shop.visibleSections = [...new Set(req.body.visibleSections)];
-    }
-    if (req.body?.subscriptionEndDate !== undefined)
-      shop.subscriptionEndDate = req.body.subscriptionEndDate;
-    if (req.body?.active !== undefined) shop.active = !!req.body.active;
-    await saveDb();
-    res.json({ shop: safeShop(shop) });
-  },
-);
-app.delete(
-  "/api/admin/shops/:id",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    db.shops = db.shops.filter((s) => s.id !== req.params.id);
-    db.orders = db.orders.filter((o) => o.shopId !== req.params.id);
-    await saveDb();
-    res.json({ ok: true });
-  },
-);
-app.get(
-  "/api/admin/shops/:id/items",
-  requireLogin,
-  requireAdmin,
-  (req, res) => {
-    const shop = db.shops.find((s) => s.id === req.params.id);
-    return shop
-      ? res.json({ items: (shop.items || []).map(sanitizeItem) })
-      : res.status(404).json({ error: "المتجر غير موجود" });
-  },
-);
+      return res.status(400).json({ error: "قائمة أقسام المتجر غير صالحة" });
+    shop.visibleSections = [...new Set(req.body.visibleSections)];
+  }
+  if (req.body?.subscriptionEndDate !== undefined)
+    shop.subscriptionEndDate = req.body.subscriptionEndDate;
+  if (req.body?.active !== undefined) shop.active = !!req.body.active;
+  await saveDb();
+  res.json({ shop: safeShop(shop) });
+});
+app.delete("/api/admin/shops/:id", requireLogin, requireAdmin, async (req, res) => {
+  db.shops = db.shops.filter((s) => s.id !== req.params.id);
+  db.orders = db.orders.filter((o) => o.shopId !== req.params.id);
+  await saveDb();
+  res.json({ ok: true });
+});
+app.get("/api/admin/shops/:id/items", requireLogin, requireAdmin, (req, res) => {
+  const shop = db.shops.find((s) => s.id === req.params.id);
+  return shop
+    ? res.json({ items: (shop.items || []).map(sanitizeItem) })
+    : res.status(404).json({ error: "المتجر غير موجود" });
+});
 /** يقرأ رسائل المتجر أو يضيف رسالة بعد تحديد هوية المرسل من الجلسة نفسها. */
 function chatForShop(shop, req, res) {
   shop.messages ||= [];
@@ -1857,31 +1587,25 @@ function chatForShop(shop, req, res) {
     }
     const before = shop.messages.length;
     shop.messages = shop.messages.filter(
-      (message) =>
-        !message.readAt ||
-        Date.now() - Date.parse(message.readAt) < 10 * 60 * 1000,
+      (message) => !message.readAt || Date.now() - Date.parse(message.readAt) < 10 * 60 * 1000,
     );
     if (shop.messages.length !== before) changed = true;
     if (changed) saveDb().catch(() => {});
     return res.json({ messages: shop.messages.slice(-100) });
   }
   const text = cleanText(req.body?.text, 1000);
-  if (text.length < 1)
-    return res.status(400).json({ error: "اكتب رسالة قبل الإرسال" });
+  if (text.length < 1) return res.status(400).json({ error: "اكتب رسالة قبل الإرسال" });
   const role = req.session.user.role;
   const message = {
     id: crypto.randomUUID(),
     sender: role,
     senderName:
-      role === "admin"
-        ? db.settings.adminDisplayName || req.session.user.username
-        : shop.name,
+      role === "admin" ? db.settings.adminDisplayName || req.session.user.username : shop.name,
     text,
     createdAt: new Date().toISOString(),
   };
   shop.messages.push(message);
-  if (shop.messages.length > 500)
-    shop.messages.splice(0, shop.messages.length - 500);
+  if (shop.messages.length > 500) shop.messages.splice(0, shop.messages.length - 500);
   saveDb()
     .then(() => res.status(201).json({ message }))
     .catch(() => res.status(500).json({ error: "تعذر حفظ الرسالة" }));
@@ -1916,21 +1640,12 @@ app.get("/api/admin/chat/inbox", requireLogin, requireAdmin, (req, res) =>
 );
 app.get("/api/admin/shops/:id/chat", requireLogin, requireAdmin, (req, res) => {
   const shop = db.shops.find((entry) => entry.id === req.params.id);
-  return shop
-    ? chatForShop(shop, req, res)
-    : res.status(404).json({ error: "المتجر غير موجود" });
+  return shop ? chatForShop(shop, req, res) : res.status(404).json({ error: "المتجر غير موجود" });
 });
-app.post(
-  "/api/admin/shops/:id/chat",
-  requireLogin,
-  requireAdmin,
-  (req, res) => {
-    const shop = db.shops.find((entry) => entry.id === req.params.id);
-    return shop
-      ? chatForShop(shop, req, res)
-      : res.status(404).json({ error: "المتجر غير موجود" });
-  },
-);
+app.post("/api/admin/shops/:id/chat", requireLogin, requireAdmin, (req, res) => {
+  const shop = db.shops.find((entry) => entry.id === req.params.id);
+  return shop ? chatForShop(shop, req, res) : res.status(404).json({ error: "المتجر غير موجود" });
+});
 app.get("/api/shop/chat", requireLogin, requireShop, (req, res) =>
   req.shop.chatEnabled === false
     ? res.status(403).json({ error: "التواصل مع الأدمن غير متاح لهذا المتجر" })
@@ -1944,39 +1659,24 @@ app.post("/api/shop/chat", requireLogin, requireShop, (req, res) =>
     ? res.status(403).json({ error: "التواصل مع الأدمن غير متاح لهذا المتجر" })
     : chatForShop(req.shop, req, res),
 );
-app.post(
-  "/api/admin/shops/:id/items",
-  requireLogin,
-  requireAdmin,
-  (req, res) => {
-    const shop = db.shops.find((s) => s.id === req.params.id);
-    return shop
-      ? manageShopItems(shop, req, res)
-      : res.status(404).json({ error: "المتجر غير موجود" });
-  },
-);
-app.patch(
-  "/api/admin/shops/:id/items/:itemId",
-  requireLogin,
-  requireAdmin,
-  (req, res) => {
-    const shop = db.shops.find((s) => s.id === req.params.id);
-    return shop
-      ? manageShopItems(shop, req, res)
-      : res.status(404).json({ error: "المتجر غير موجود" });
-  },
-);
-app.delete(
-  "/api/admin/shops/:id/items/:itemId",
-  requireLogin,
-  requireAdmin,
-  (req, res) => {
-    const shop = db.shops.find((s) => s.id === req.params.id);
-    return shop
-      ? manageShopItems(shop, req, res)
-      : res.status(404).json({ error: "المتجر غير موجود" });
-  },
-);
+app.post("/api/admin/shops/:id/items", requireLogin, requireAdmin, (req, res) => {
+  const shop = db.shops.find((s) => s.id === req.params.id);
+  return shop
+    ? manageShopItems(shop, req, res)
+    : res.status(404).json({ error: "المتجر غير موجود" });
+});
+app.patch("/api/admin/shops/:id/items/:itemId", requireLogin, requireAdmin, (req, res) => {
+  const shop = db.shops.find((s) => s.id === req.params.id);
+  return shop
+    ? manageShopItems(shop, req, res)
+    : res.status(404).json({ error: "المتجر غير موجود" });
+});
+app.delete("/api/admin/shops/:id/items/:itemId", requireLogin, requireAdmin, (req, res) => {
+  const shop = db.shops.find((s) => s.id === req.params.id);
+  return shop
+    ? manageShopItems(shop, req, res)
+    : res.status(404).json({ error: "المتجر غير موجود" });
+});
 
 app.get("/api/shop/orders", requireLogin, requireShop, (req, res) =>
   res.json({
@@ -2023,15 +1723,8 @@ async function createOrderForShop(shop, body, res) {
       return res.status(400).json({ error: "أدخل اسم العميل وتفاصيل الطلب" });
   } else {
     const selections = Array.isArray(body?.items) ? body.items : [];
-    if (
-      !customerName ||
-      customerName.length < 2 ||
-      selections.length < 1 ||
-      selections.length > 20
-    )
-      return res
-        .status(400)
-        .json({ error: "أدخل اسم العميل واختر صنفًا واحدًا على الأقل" });
+    if (!customerName || customerName.length < 2 || selections.length < 1 || selections.length > 20)
+      return res.status(400).json({ error: "أدخل اسم العميل واختر صنفًا واحدًا على الأقل" });
     const quantities = new Map();
     for (const selection of selections) {
       if (
@@ -2095,52 +1788,34 @@ async function createOrderForShop(shop, body, res) {
 app.post("/api/shop/orders", requireLogin, requireShop, async (req, res) =>
   createOrderForShop(req.shop, req.body, res),
 );
-app.post(
-  "/api/admin/shops/:id/orders",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const shop = db.shops.find(
-      (entry) =>
-        entry.id === req.params.id &&
-        entry.active &&
-        !subscriptionExpired(entry),
-    );
-    return shop
-      ? createOrderForShop(shop, req.body, res)
-      : res.status(404).json({ error: "المتجر غير متاح" });
-  },
-);
-app.get(
-  "/api/admin/shops/:id/orders",
-  requireLogin,
-  requireAdmin,
-  (req, res) => {
-    const shop = db.shops.find((entry) => entry.id === req.params.id);
-    return shop
-      ? res.json({
-          orders: db.orders
-            .filter((order) => order.shopId === shop.id)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map(safeOrder),
-        })
-      : res.status(404).json({ error: "المتجر غير موجود" });
-  },
-);
-app.delete(
-  "/api/shop/orders/completed",
-  requireLogin,
-  requireShop,
-  async (req, res) => {
-    const before = db.orders.length;
-    db.orders = db.orders.filter(
-      (order) => order.shopId !== req.shop.id || order.status !== "completed",
-    );
-    const cleared = before - db.orders.length;
-    if (cleared) await saveDb();
-    res.json({ ok: true, cleared });
-  },
-);
+app.post("/api/admin/shops/:id/orders", requireLogin, requireAdmin, async (req, res) => {
+  const shop = db.shops.find(
+    (entry) => entry.id === req.params.id && entry.active && !subscriptionExpired(entry),
+  );
+  return shop
+    ? createOrderForShop(shop, req.body, res)
+    : res.status(404).json({ error: "المتجر غير متاح" });
+});
+app.get("/api/admin/shops/:id/orders", requireLogin, requireAdmin, (req, res) => {
+  const shop = db.shops.find((entry) => entry.id === req.params.id);
+  return shop
+    ? res.json({
+        orders: db.orders
+          .filter((order) => order.shopId === shop.id)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map(safeOrder),
+      })
+    : res.status(404).json({ error: "المتجر غير موجود" });
+});
+app.delete("/api/shop/orders/completed", requireLogin, requireShop, async (req, res) => {
+  const before = db.orders.length;
+  db.orders = db.orders.filter(
+    (order) => order.shopId !== req.shop.id || order.status !== "completed",
+  );
+  const cleared = before - db.orders.length;
+  if (cleared) await saveDb();
+  res.json({ ok: true, cleared });
+});
 /** يحاول إرسال تنبيه الجاهزية للاشتراكات المحفوظة ويحذف الاشتراك المنتهي. */
 async function sendReadyPush(order, shop) {
   if (!pushReady || !order.pushSubscriptions?.length) return;
@@ -2161,16 +1836,13 @@ async function sendReadyPush(order, shop) {
   );
   const expired = new Set(
     results.flatMap((result, i) =>
-      result.status === "rejected" &&
-      [404, 410].includes(result.reason?.statusCode)
+      result.status === "rejected" && [404, 410].includes(result.reason?.statusCode)
         ? [order.pushSubscriptions[i].endpoint]
         : [],
     ),
   );
   if (expired.size) {
-    order.pushSubscriptions = order.pushSubscriptions.filter(
-      (sub) => !expired.has(sub.endpoint),
-    );
+    order.pushSubscriptions = order.pushSubscriptions.filter((sub) => !expired.has(sub.endpoint));
     await saveDb();
   }
 }
@@ -2188,32 +1860,18 @@ async function updateOrderStatus(order, status, shop, res) {
     );
   return res.json({ order: safeOrder(order), pushConfigured: pushReady });
 }
-app.patch(
-  "/api/shop/orders/:id",
-  requireLogin,
-  requireShop,
-  async (req, res) => {
-    const order = db.orders.find(
-      (o) => o.id === req.params.id && o.shopId === req.shop.id,
-    );
-    return updateOrderStatus(order, req.body?.status, req.shop, res);
-  },
-);
-app.patch(
-  "/api/admin/shops/:id/orders/:orderId",
-  requireLogin,
-  requireAdmin,
-  async (req, res) => {
-    const shop = db.shops.find((entry) => entry.id === req.params.id);
-    const order = db.orders.find(
-      (entry) =>
-        entry.id === req.params.orderId && entry.shopId === req.params.id,
-    );
-    if (!shop || !order)
-      return res.status(404).json({ error: "الطلب غير موجود" });
-    return updateOrderStatus(order, req.body?.status, shop, res);
-  },
-);
+app.patch("/api/shop/orders/:id", requireLogin, requireShop, async (req, res) => {
+  const order = db.orders.find((o) => o.id === req.params.id && o.shopId === req.shop.id);
+  return updateOrderStatus(order, req.body?.status, req.shop, res);
+});
+app.patch("/api/admin/shops/:id/orders/:orderId", requireLogin, requireAdmin, async (req, res) => {
+  const shop = db.shops.find((entry) => entry.id === req.params.id);
+  const order = db.orders.find(
+    (entry) => entry.id === req.params.orderId && entry.shopId === req.params.id,
+  );
+  if (!shop || !order) return res.status(404).json({ error: "الطلب غير موجود" });
+  return updateOrderStatus(order, req.body?.status, shop, res);
+});
 app.delete(
   "/api/admin/shops/:id/orders/completed",
   requireLogin,
@@ -2245,15 +1903,12 @@ app.delete("/api/shop/items/:itemId", requireLogin, requireShop, (req, res) =>
 app.patch("/api/shop/settings", requireLogin, requireShop, async (req, res) => {
   if (req.body?.theme !== undefined)
     return res.status(403).json({ error: "تغيير ثيم المتجر من صلاحية الأدمن فقط" });
-  if (req.body?.bannerText !== undefined)
-    req.shop.bannerText = cleanText(req.body.bannerText, 90);
+  if (req.body?.bannerText !== undefined) req.shop.bannerText = cleanText(req.body.bannerText, 90);
   for (const key of ["logoLight", "logoDark", "cardBackgroundImage"])
     if (req.body?.[key] !== undefined) {
       const value = req.body[key] === "" ? "" : safeImage(req.body[key]);
       if (req.body[key] !== "" && !value)
-        return res
-          .status(400)
-          .json({ error: "الصورة غير صالحة أو أكبر من الحد المسموح" });
+        return res.status(400).json({ error: "الصورة غير صالحة أو أكبر من الحد المسموح" });
       req.shop[key] = value;
     }
   if (req.body?.customerCardStyle !== undefined) {
@@ -2268,13 +1923,9 @@ app.patch("/api/shop/settings", requireLogin, requireShop, async (req, res) => {
 // -----------------------------------------------------------------------------
 // تدفق الطلب للعميل: QR، حالة الطلب، إشعارات الجاهزية وشاشة المتجر
 // -----------------------------------------------------------------------------
-app.get("/api/public/push-key", (req, res) =>
-  res.json({ key: pushReady ? vapidPublicKey : "" }),
-);
+app.get("/api/public/push-key", (req, res) => res.json({ key: pushReady ? vapidPublicKey : "" }));
 app.get("/api/public/orders/:id/artwork", (req, res) => {
-  const order = db.orders.find(
-    (item) => item.id === req.params.id && item.scanned,
-  );
+  const order = db.orders.find((item) => item.id === req.params.id && item.scanned);
   if (!order) return res.sendStatus(404);
   const shop = db.shops.find((item) => item.id === order.shopId);
   const mode = req.query.mode === "dark" ? "dark" : "light";
@@ -2282,9 +1933,7 @@ app.get("/api/public/orders/:id/artwork", (req, res) => {
     safeImage(shop?.[mode === "dark" ? "logoDark" : "logoLight"]) ||
     safeImage(shop?.iconImage) ||
     safeImage(shop?.[mode === "dark" ? "logoLight" : "logoDark"]);
-  const match = image.match(
-    /^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/=]+)$/,
-  );
+  const match = image.match(/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
   if (!match) return res.redirect(302, "/assets/stap/app-icon-light.svg");
   res.setHeader("Content-Type", `image/${match[1]}`);
   res.setHeader("Cache-Control", "private, max-age=300");
@@ -2345,13 +1994,9 @@ app.get("/scan/:id", async (req, res) => {
 });
 app.post("/api/public/orders/:id/push", async (req, res) => {
   const order = db.orders.find((o) => o.id === req.params.id);
-  if (!order || !order.scanned)
-    return res.status(403).json({ error: "امسح رمز الطلب أولاً" });
+  if (!order || !order.scanned) return res.status(403).json({ error: "امسح رمز الطلب أولاً" });
   const sub = req.body?.subscription;
-  if (!pushReady)
-    return res
-      .status(503)
-      .json({ error: "إشعارات الويب غير مهيأة على الخادم بعد" });
+  if (!pushReady) return res.status(503).json({ error: "إشعارات الويب غير مهيأة على الخادم بعد" });
   let endpoint;
   try {
     endpoint = new URL(sub?.endpoint);
@@ -2374,9 +2019,7 @@ app.post("/api/public/orders/:id/push", async (req, res) => {
   )
     return res.status(400).json({ error: "بيانات اشتراك الإشعار غير صالحة" });
   order.pushSubscriptions ||= [];
-  if (
-    !order.pushSubscriptions.some((entry) => entry.endpoint === sub.endpoint)
-  ) {
+  if (!order.pushSubscriptions.some((entry) => entry.endpoint === sub.endpoint)) {
     if (order.pushSubscriptions.length >= 5)
       return res.status(400).json({ error: "تم بلوغ حد الأجهزة لهذا الطلب" });
     order.pushSubscriptions.push({
@@ -2395,9 +2038,7 @@ app.get("/api/public/screen/:slug", async (req, res) => {
   const active =
     Date.now() < (shop.screenBannerUntil || 0)
       ? null
-      : db.orders.find(
-          (o) => o.shopId === shop.id && o.status !== "completed" && !o.scanned,
-        );
+      : db.orders.find((o) => o.shopId === shop.id && o.status !== "completed" && !o.scanned);
   const screenShop = publicScreenShop(shop);
   if (req.query.design !== "1") {
     delete screenShop.bannerImage;
@@ -2421,9 +2062,7 @@ app.get("/api/public/screen/:slug", async (req, res) => {
   });
 });
 
-app.get("*all", (req, res) =>
-  res.sendFile(path.join(__dirname, "public", "index.html")),
-);
+app.get("*all", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.use((err, req, res, next) => {
   console.error(err);
   if (!res.headersSent) res.status(500).json({ error: "حدث خطأ غير متوقع" });
@@ -2434,10 +2073,14 @@ async function start() {
   if (remote) db = remote;
   const changed = normalizeAndSeedDb();
   if (changed || (redisUrl && !remote)) await saveDb();
-  const port = Number(process.env.PORT || 3000);
-  app.listen(port, "0.0.0.0", () =>
+  const port = config.port;
+  httpServer = app.listen(port, "0.0.0.0", () =>
     console.log(`STEP جاهز على http://localhost:${port}`),
   );
+  httpServer.on("error", (error) => {
+    console.error(`تعذر تشغيل خادم HTTP على المنفذ ${port}:`, error.message);
+    process.exitCode = 1;
+  });
 }
 start().catch((error) => {
   console.error("Startup failed:", error.message);

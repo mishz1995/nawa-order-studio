@@ -1,0 +1,122 @@
+/*
+ * نقطة مركزية لتخصيص مظهر الواجهة.
+ * القيم تبدأ من الثيم الحالي، ويمكن تغييرها هنا أو حصرها على متجر بعينه أدناه.
+ */
+:root {
+  /* ألوان النظام: تتبع الثيم المختار ما لم تستبدل القيمة يدويًا. */
+  --step-page-bg: var(--color-paper, #f5f2e9);
+  --step-text: var(--color-ink, #321d20);
+  --step-muted: var(--color-muted, #656064);
+  --step-panel-bg: var(--color-paper-3, #f5f2e9);
+  --step-border: var(--color-rule, #e0d2af);
+  --step-accent: var(--color-accent, #63363d);
+  --step-accent-text: var(--color-accent-ink, #f5f2e9);
+  --step-sidebar-bg: var(--color-sidebar, #191416);
+  --step-sidebar-text: var(--color-sidebar-text, #f5f2e9);
+
+  /* المقاسات العامة: تتبع إعداد الثيم الحالي. */
+  --step-sidebar-width: var(--layout-sidebar-width, 250px);
+  --step-content-width: var(--layout-content-width, 1440px);
+  --step-card-radius: var(--component-card-radius, 14px);
+  --step-card-padding: var(--component-card-padding, 18px);
+  --step-button-height: var(--component-button-height, 44px);
+  --step-button-radius: var(--component-button-radius, 10px);
+  --step-button-padding: var(--component-button-padding-x, 16px);
+  --step-button-font-size: var(--component-button-font-size, 14px);
+  --step-input-height: var(--component-input-height, 44px);
+  --step-input-radius: var(--component-input-radius, 9px);
+
+  /* بطاقة العميل وشاشة العرض. */
+  --step-customer-card-bg: var(--customer-card-surface, var(--color-ticket-cream, #f5f2e9));
+  --step-customer-panel-bg: var(--customer-card-panel, var(--color-ticket-wine, #63363d));
+  --step-customer-text: var(--customer-card-text, var(--color-ticket-wine-type, #321d20));
+  --step-customer-border: var(--customer-card-border, var(--color-rule, #e0d2af));
+  --step-customer-accent: var(--customer-card-accent, var(--color-accent, #63363d));
+  --step-customer-padding: var(--customer-card-content-padding, 16px);
+  --step-banner-bg: var(--color-cotton, #f5f2e9);
+  --step-banner-text: var(--color-ink, #321d20);
+
+  /* روابط المتجر السريعة. */
+  --step-quick-links-width: 100%;
+  --step-quick-links-gap: 12px;
+  --step-quick-links-padding: var(--step-card-padding);
+}
+
+/* تطبيق متغيرات التحكم على لوحة الأدمن والمتجر. */
+.shell {
+  background: var(--step-page-bg);
+  color: var(--step-text);
+  --color-paper: var(--step-page-bg);
+  --color-ink: var(--step-text);
+  --color-muted: var(--step-muted);
+  --color-paper-3: var(--step-panel-bg);
+  --color-rule: var(--step-border);
+  --color-accent: var(--step-accent);
+  --color-accent-ink: var(--step-accent-text);
+  --color-sidebar: var(--step-sidebar-bg);
+  --color-sidebar-text: var(--step-sidebar-text);
+  --layout-sidebar-width: var(--step-sidebar-width);
+  --layout-content-width: var(--step-content-width);
+  --component-card-radius: var(--step-card-radius);
+  --component-card-padding: var(--step-card-padding);
+  --component-button-height: var(--step-button-height);
+  --component-button-radius: var(--step-button-radius);
+  --component-button-padding-x: var(--step-button-padding);
+  --component-button-font-size: var(--step-button-font-size);
+  --component-input-height: var(--step-input-height);
+  --component-input-radius: var(--step-input-radius);
+}
+
+/* يمرّر متغيرات التحكم إلى بطاقة العميل بدون تغيير شكلها الافتراضي. */
+body.customer-page {
+  --store-bg: var(--step-page-bg);
+  --store-ink: var(--step-text);
+  --customer-card-surface: var(--step-customer-card-bg);
+  --customer-card-panel: var(--step-customer-panel-bg);
+  --customer-card-text: var(--step-customer-text);
+  --customer-card-border: var(--step-customer-border);
+  --customer-card-accent: var(--step-customer-accent);
+  --customer-card-content-padding: var(--step-customer-padding);
+}
+
+/* ألوان شاشة البانر والـ QR. */
+body.screen-page {
+  --store-bg: var(--step-page-bg);
+  --store-ink: var(--step-text);
+  --color-cotton: var(--step-banner-bg);
+  --color-ink: var(--step-banner-text);
+}
+
+/* عناصر الروابط السريعة؛ عدّل القيم المركزية أعلى الملف. */
+.quick-links-panel {
+  width: var(--step-quick-links-width);
+  padding: var(--step-quick-links-padding);
+  border-color: var(--step-border);
+  border-radius: var(--step-card-radius);
+  background: var(--step-panel-bg);
+  color: var(--step-text);
+}
+
+.quick-links-list {
+  gap: var(--step-quick-links-gap);
+}
+
+/*
+ * مثال لمتجر واحد فقط (بدّل cafe-step بالاسم الموجود بعد /screen/ في رابطه):
+ *
+ * .shell[data-shop-slug="cafe-step"] {
+ *   --step-accent: #63363d;
+ *   --step-button-height: 52px;
+ * }
+ *
+ * .shell[data-shop-slug="cafe-step"] .quick-link-design {
+ *   order: 1;
+ *   background: #63363d;
+ *   color: #fff;
+ * }
+ *
+ * body.customer-page[data-shop-slug="cafe-step"] {
+ *   --step-customer-card-bg: #f5f2e9;
+ *   --step-customer-panel-bg: #63363d;
+ * }
+ */

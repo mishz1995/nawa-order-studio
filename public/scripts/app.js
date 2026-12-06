@@ -15,7 +15,6 @@ const orderStates = ["queued", "preparing", "ready", "completed"];
 const catalogPhotos = ["/assets/stap/product-placeholder.svg"];
 let siteName = "STEP";
 let siteIcon = "";
-let customerReadySoundEnabled = false;
 let brandCopy = {
   adminBrandTag: "SUPER ADMIN / FULL ACCESS",
   shopBrandTag: "ORDER CONTROL / STORE",
@@ -33,8 +32,15 @@ let brandCopy = {
   screenInstructions: "امسح رمز طلبك لمتابعة حالته",
   brandMark: "S",
   bannerImage: "",
+  appLogoLight: "",
+  appLogoDark: "",
 };
 const defaultBrandCopy = { ...brandCopy };
+const THMANYAH_FONTS = [
+  ["thmanyah-sans", "ثمانية Sans"],
+  ["thmanyah-serif-display", "ثمانية Serif Display"],
+  ["thmanyah-serif-text", "ثمانية Serif Text"],
+];
 // ينقل تفضيل اللغة المحفوظ قديمًا إلى المفتاح الجديد دون تغييره للمستخدم.
 const LANGUAGE_STORAGE_KEY = "step-language";
 const LEGACY_LANGUAGE_STORAGE_KEY = "nawa-language";
@@ -52,10 +58,11 @@ function setLanguagePreference(language) {
   localStorage.removeItem(LEGACY_LANGUAGE_STORAGE_KEY);
 }
 function platformLogoFor(mode, assets = {}) {
-  const key = mode === "dark" ? "logoDark" : "logoLight",
-    fallback = `/assets/stap/logo-${mode === "dark" ? "dark" : "light"}.svg`,
-    configured = assets?.[key] || fallback;
-  return siteIcon && configured === fallback ? siteIcon : configured;
+  const isDark = mode === "dark";
+  const selected = isDark ? brandCopy.appLogoDark : brandCopy.appLogoLight;
+  const alternate = isDark ? brandCopy.appLogoLight : brandCopy.appLogoDark;
+  const key = isDark ? "logoDark" : "logoLight";
+  return selected || alternate || assets?.[key] || `/assets/stap/logo-${isDark ? "dark" : "light"}.svg`;
 }
 // -----------------------------------------------------------------------------
 // الهوية والثيم: تحويل إعدادات الخادم إلى أسماء CSS وربط كل متجر بثيمه
@@ -82,23 +89,18 @@ function applyTextOverrides(root = document.body) {
     const next = rewriteValue(node.nodeValue);
     if (next !== node.nodeValue) node.nodeValue = next;
   }
-  root
-    .querySelectorAll?.("[aria-label],[title],[placeholder],[alt]")
-    .forEach((el) => {
-      for (const attr of ["aria-label", "title", "placeholder", "alt"])
-        if (el.hasAttribute(attr)) {
-          const next = rewriteValue(el.getAttribute(attr));
-          if (next !== el.getAttribute(attr)) el.setAttribute(attr, next);
-        }
-    });
+  root.querySelectorAll?.("[aria-label],[title],[placeholder],[alt]").forEach((el) => {
+    for (const attr of ["aria-label", "title", "placeholder", "alt"])
+      if (el.hasAttribute(attr)) {
+        const next = rewriteValue(el.getAttribute(attr));
+        if (next !== el.getAttribute(attr)) el.setAttribute(attr, next);
+      }
+  });
 }
 const esc = (v) =>
   String(v ?? "").replace(
     /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 /** عميل API موحد: يرسل الجلسة، يقرأ JSON، ويحوّل رد الخطأ إلى رسالة مفهومة. */
 const api = async (url, options = {}) => {
@@ -115,10 +117,7 @@ const api = async (url, options = {}) => {
   }));
   if (!response.ok) {
     const error = new Error(data.error || "تعذر تنفيذ الطلب");
-    if (
-      url !== "/api/auth/login" &&
-      error.message.includes("انتهت صلاحية اشتراك")
-    )
+    if (url !== "/api/auth/login" && error.message.includes("انتهت صلاحية اشتراك"))
       login(error.message);
     throw error;
   }
@@ -128,9 +127,7 @@ window.api = api;
 const json = (body) => JSON.stringify(body);
 const themeClass = () => "theme-stap-default";
 function setThemeCatalog(catalog = [], fonts = []) {
-  const fixedIds = new Set(
-    (window.ThemeSystem?.FIXED_THEMES || []).map((theme) => theme.id),
-  );
+  const fixedIds = new Set((window.ThemeSystem?.FIXED_THEMES || []).map((theme) => theme.id));
   window.themeCatalog = Array.isArray(catalog)
     ? catalog.filter((theme) => fixedIds.has(theme?.id))
     : [];
@@ -144,10 +141,7 @@ function themeLabel(id) {
   );
 }
 function isKnownTheme(id) {
-  return (
-    window.themeCatalog?.some((theme) => theme.id === id) ||
-    false
-  );
+  return window.themeCatalog?.some((theme) => theme.id === id) || false;
 }
 function applyCentralTheme(data, surface = "dashboard") {
   if (!data || !window.ThemeSystem) return;
@@ -163,31 +157,38 @@ function applyCentralTheme(data, surface = "dashboard") {
     );
   }
   const assigned = data.assignedTheme || data;
+  const overrides = JSON.parse(JSON.stringify(data.overrides || {}));
+  const sharedModal = window.globalModalOverrides || {};
+  if (Object.keys(sharedModal).length) {
+    overrides.components ||= {};
+    for (const [surfaceId] of window.ThemeSystem.SURFACES) {
+      const current = overrides.components[surfaceId]?.modal || {};
+      const mergedModal = {};
+      for (const modeName of ["light", "dark"])
+        mergedModal[modeName] = {
+          ...(sharedModal[modeName] || {}),
+          ...(current[modeName] || {}),
+        };
+      overrides.components[surfaceId] = {
+        ...(overrides.components[surfaceId] || {}),
+        modal: mergedModal,
+      };
+    }
+  }
   const appearance =
-    data.overrides?.appearance ||
-    assigned.appearance ||
-    data.defaultTheme?.appearance ||
-    "system";
+    overrides.appearance || assigned.appearance || data.defaultTheme?.appearance || "system";
   const dark =
     appearance === "dark" ||
-    (appearance === "system" &&
-      matchMedia("(prefers-color-scheme: dark)").matches);
+    (appearance === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   const mode = dark ? "dark" : "light";
   const baseTheme = data.defaultTheme || window.ThemeSystem.DEFAULT_THEME,
-    overrides = data.overrides || {};
-  const resolved = window.ThemeSystem.resolve(
-    baseTheme,
-    assigned,
-    overrides,
-    surface,
-    "",
-    mode,
-  );
+    resolvedOverrides = overrides;
+  const resolved = window.ThemeSystem.resolve(baseTheme, assigned, resolvedOverrides, surface, "", mode);
   for (const [component] of window.ThemeSystem.COMPONENTS) {
     const layer = window.ThemeSystem.resolve(
       baseTheme,
       assigned,
-      overrides,
+      resolvedOverrides,
       surface,
       component,
       mode,
@@ -216,9 +217,10 @@ function applyCentralTheme(data, surface = "dashboard") {
     document.body.dataset.showLogo = String(resolved.layout.showLogo);
     document.body.dataset.showStoreName = String(resolved.layout.showStoreName);
     document.body.dataset.showPoweredBy = String(resolved.layout.showPoweredBy);
-    document.body.dataset.themeMotion = String(
-      Boolean(resolved.motion.enabled),
-    );
+    document.body.dataset.showSidebar = String(resolved.layout.showSidebar !== false);
+    for (const [key, value] of Object.entries(resolved.visibility || {}))
+      document.body.dataset[`show${key[0].toUpperCase()}${key.slice(1)}`] = String(value !== false);
+    document.body.dataset.themeMotion = String(Boolean(resolved.motion.enabled));
   }
   const assets = resolved.assets || {};
   document.querySelectorAll(".stap-platform-logo").forEach((img) => {
@@ -227,8 +229,7 @@ function applyCentralTheme(data, surface = "dashboard") {
   const modeIcon = `/assets/stap/app-icon-${mode}.svg`,
     configuredIcon = assets.favicon;
   const themeIcon =
-    !configuredIcon ||
-    (mode === "dark" && configuredIcon === "/assets/stap/app-icon-light.svg")
+    !configuredIcon || (mode === "dark" && configuredIcon === "/assets/stap/app-icon-light.svg")
       ? modeIcon
       : configuredIcon;
   const iconHref =
@@ -248,18 +249,17 @@ function applyCentralTheme(data, surface = "dashboard") {
 }
 function applyStoreTheme(theme, definition, surface = "dashboard") {
   if (window.themeData) applyCentralTheme(window.themeData, surface);
-  else if (definition?.themeData)
-    applyCentralTheme(definition.themeData, surface);
+  else if (definition?.themeData) applyCentralTheme(definition.themeData, surface);
 }
-function applyAdminTheme() {
+function applyAdminTheme(surface = "dashboard") {
   if (window.platformTheme)
     applyCentralTheme(
       {
         defaultTheme: window.ThemeSystem.DEFAULT_THEME,
         assignedTheme: window.platformTheme,
-        overrides: {},
+        overrides: window.adminThemeOverrides || {},
       },
-      "dashboard",
+      surface,
     );
 }
 function toast(message) {
@@ -278,11 +278,8 @@ function swapStatusText(element, next) {
   clearTimeout(element.__stepTextTimer);
   element.classList.add("t-text-swap", "is-exit");
   const duration =
-    parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(
-        "--text-swap-dur",
-      ),
-    ) || 200;
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-swap-dur")) ||
+    200;
   element.__stepTextTimer = setTimeout(() => {
     element.textContent = next;
     element.classList.remove("is-exit");
@@ -355,8 +352,7 @@ const translations = {
   "جاهز للاستلام": "Ready for pickup",
   "تأكيد التسليم": "Confirm pickup",
   "تم تحديث حالة الطلب": "Order status updated",
-  "تم إشعار العميل أن طلبه جاهز":
-    "The customer was notified that the order is ready",
+  "تم إشعار العميل أن طلبه جاهز": "The customer was notified that the order is ready",
   "إدارة الطلبات اليومية": "Daily order management",
   "روابط سريعة": "Quick links",
   "تخصيص الهوية": "Customize design",
@@ -395,8 +391,7 @@ const translations = {
   "اكتب رسالتك…": "Write a message…",
   إرسال: "Send",
   "جاري تحميل المحادثة…": "Loading conversation…",
-  "لا توجد رسائل. ابدأ المحادثة هنا.":
-    "No messages yet. Start the conversation here.",
+  "لا توجد رسائل. ابدأ المحادثة هنا.": "No messages yet. Start the conversation here.",
   "امسح رمز طلبك لمتابعة حالته": "Scan your order QR code to follow its status",
   "طلب يدوي": "Manual order",
   "قائمة أصناف": "Menu ordering",
@@ -416,10 +411,8 @@ const translations = {
 };
 Object.assign(translations, {
   "إنشاء طلب جديد": "Create a new order",
-  "كل طلب واضح. كل خطوة في وقتها.":
-    "Every order is clear. Every step, on time.",
-  "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.":
-    "Add your products and set preparation times.",
+  "كل طلب واضح. كل خطوة في وقتها.": "Every order is clear. Every step, on time.",
+  "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.": "Add your products and set preparation times.",
   "أصناف متجرك": "Your menu items",
   "تظهر الأصناف المتاحة للعميل مع البحث والتصنيف والمدة التقديرية.":
     "Available items appear with search, categories, and prep times.",
@@ -441,12 +434,9 @@ Object.assign(translations, {
   دقائق: "minutes",
   "سيصلك إشعار عندما يغيّر المتجر حالة الطلب إلى جاهز.":
     "You’ll be notified when the store marks your order ready.",
-  "تعذر تفعيل الإشعار على هذا الجهاز.":
-    "Could not enable notifications on this device.",
-  "هذا القسم غير متاح لهذا المتجر":
-    "This section is unavailable for this store",
-  "الأقسام غير متاحة لهذا المتجر. تواصل مع الأدمن.":
-    "Sections are unavailable. Contact the admin.",
+  "تعذر تفعيل الإشعار على هذا الجهاز.": "Could not enable notifications on this device.",
+  "هذا القسم غير متاح لهذا المتجر": "This section is unavailable for this store",
+  "الأقسام غير متاحة لهذا المتجر. تواصل مع الأدمن.": "Sections are unavailable. Contact the admin.",
   "لا توجد طلبات قيد التنفيذ": "No active orders",
   "طلب جديد": "New order",
   "إنشاء طلب جديد": "Create order",
@@ -487,8 +477,7 @@ Object.assign(translations, {
   مغلق: "Closed",
 });
 Object.assign(translations, {
-  "أضف المنتجات وحدد مدة تحضير كل صنف.":
-    "Add products and set the preparation time for each item.",
+  "أضف المنتجات وحدد مدة تحضير كل صنف.": "Add products and set the preparation time for each item.",
   "الأصناف المتاحة": "Available items",
   "جاري تحميل القائمة…": "Loading the menu…",
   "صورة الصنف": "Item image",
@@ -506,8 +495,7 @@ Object.assign(translations, {
   "إنشاء الطلب": "Create order",
   "ابحث عن الأصناف وحدد الكمية قبل إرسال الطلب.":
     "Search the menu and select quantities before submitting.",
-  "أدخل اسم العميل وتفاصيل الطلب.":
-    "Enter the customer name and order details.",
+  "أدخل اسم العميل وتفاصيل الطلب.": "Enter the customer name and order details.",
   إلغاء: "Cancel",
   إغلاق: "Close",
   "أصناف مختارة": "Selected items",
@@ -529,8 +517,7 @@ Object.assign(translations, {
   "شكل البطاقة وحجمها": "Card shape and size",
   "معاينة بطاقة الطلب": "Order card preview",
   "طلبك يظهر بهذا الشكل للعميل.": "This is how customers will see the card.",
-  "هوية واضحة وتجربة سلسة لكل عميل.":
-    "A clear identity and a smooth customer experience.",
+  "هوية واضحة وتجربة سلسة لكل عميل.": "A clear identity and a smooth customer experience.",
   "اختر المظهر": "Choose a theme",
   "الثيم ينعكس على شاشة المتجر وبطاقة حالة الطلب بعد المسح.":
     "The theme appears on the store screen and the scanned order card.",
@@ -554,8 +541,7 @@ Object.assign(translations, {
   "يظهر للعميل بعد تسليم الطلب.": "Shown to the customer after pickup.",
   "اختر صورتك؛ سيتم ضغطها تلقائيًا لتناسب الجوال والشاشة.":
     "Choose an image. It will be compressed for phones and screens.",
-  "تظهر في بطاقة المتجر وشاشة الطلب.":
-    "Shown on the store card and order screen.",
+  "تظهر في بطاقة المتجر وشاشة الطلب.": "Shown on the store card and order screen.",
   "الأدمن فقط": "Admin only",
   "حفظ التعديلات": "Save changes",
   "إنشاء المتجر": "Create store",
@@ -591,8 +577,7 @@ Object.assign(translations, {
   "شعار المتجر": "Store logo",
   "لون القسم الداكن": "Dark panel color",
   "شكراً لزيارتك": "Thank you for visiting",
-  "يرجى تقييم تجربتك على Google Maps":
-    "Please rate your experience on Google Maps",
+  "يرجى تقييم تجربتك على Google Maps": "Please rate your experience on Google Maps",
   "قيّم تجربتك على Google Maps ↗": "Rate your experience on Google Maps ↗",
 });
 Object.assign(translations, {
@@ -603,8 +588,7 @@ Object.assign(translations, {
   "اشتراك المتجر": "Store subscription",
   "الاشتراك قريب الانتهاء": "Subscription ending soon",
   "تنبيه: الاشتراك قريب الانتهاء": "Subscription ending soon",
-  "لم يحدد الأدمن تاريخ انتهاء الاشتراك بعد.":
-    "The admin has not set an expiry date yet.",
+  "لم يحدد الأدمن تاريخ انتهاء الاشتراك بعد.": "The admin has not set an expiry date yet.",
   "باقي يوم واحد": "1 day left",
   باقي: "left",
   أيام: "days",
@@ -658,25 +642,20 @@ Object.assign(translations, {
   "تم حذف الثيم": "Theme deleted",
   "تم تطبيق الثيم على لوحة الأدمن": "Theme applied to the admin dashboard",
 });
-for (const [ar, en] of Object.entries(translations))
-  reverseTranslations[en] = ar;
+for (const [ar, en] of Object.entries(translations)) reverseTranslations[en] = ar;
 Object.assign(translations, {
   "فعّل صوت الجاهزية": "Enable ready sound",
   "صوت الجاهزية مفعّل": "Ready sound enabled",
-  "نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.":
-    "A short chime while the order card stays open.",
-  "تعذر تشغيل الصوت في هذا المتصفح.":
-    "Sound could not be enabled in this browser.",
+  "نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.": "A short chime while the order card stays open.",
+  "تعذر تشغيل الصوت في هذا المتصفح.": "Sound could not be enabled in this browser.",
   "تم استلام الطلب": "Order received",
   "شكراً لزيارتك": "Thank you for visiting",
 });
 for (const [ar, en] of Object.entries({
   "فعّل صوت الجاهزية": "Enable ready sound",
   "صوت الجاهزية مفعّل": "Ready sound enabled",
-  "نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.":
-    "A short chime while the order card stays open.",
-  "تعذر تشغيل الصوت في هذا المتصفح.":
-    "Sound could not be enabled in this browser.",
+  "نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.": "A short chime while the order card stays open.",
+  "تعذر تشغيل الصوت في هذا المتصفح.": "Sound could not be enabled in this browser.",
   "تم استلام الطلب": "Order received",
   "شكراً لزيارتك": "Thank you for visiting",
 }))
@@ -698,22 +677,16 @@ function applyLanguage(root = document) {
     const original = node.nodeValue,
       trimmed = original.trim();
     if (!trimmed) continue;
-    const translated =
-      language === "en" ? translations[trimmed] : reverseTranslations[trimmed];
+    const translated = language === "en" ? translations[trimmed] : reverseTranslations[trimmed];
     if (translated) node.nodeValue = original.replace(trimmed, translated);
   }
   root
-    .querySelectorAll?.(
-      "input[placeholder],textarea[placeholder],button[aria-label]",
-    )
+    .querySelectorAll?.("input[placeholder],textarea[placeholder],button[aria-label]")
     .forEach((el) => {
       for (const attr of ["placeholder", "aria-label"]) {
         const value = el.getAttribute(attr);
         if (value) {
-          const translated =
-            language === "en"
-              ? translations[value]
-              : reverseTranslations[value];
+          const translated = language === "en" ? translations[value] : reverseTranslations[value];
           if (translated) el.setAttribute(attr, translated);
         }
       }
@@ -740,8 +713,7 @@ function languageToggle() {
   button.type = "button";
   button.className = "button soft language-toggle";
   const update = () => {
-    button.textContent =
-      getLanguagePreference() === "ar" ? "English" : "العربية";
+    button.textContent = getLanguagePreference() === "ar" ? "English" : "العربية";
   };
   update();
   button.onclick = () => {
@@ -769,11 +741,8 @@ function openDirectChat(shopId, shopName, isAdmin = false) {
   box.dataset.open = "false";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  box.setAttribute(
-    "aria-label",
-    isAdmin ? `محادثة ${shopName}` : "التواصل مع الأدمن",
-  );
-  box.innerHTML = `<header><div><strong>${isAdmin ? `محادثة ${esc(shopName)}` : "تواصل مع الأدمن"}</strong><small>${isAdmin ? "رسائل هذا المتجر" : "نحن هنا لمساعدتك"}</small></div><button type="button" class="close" aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></header><div class="direct-chat-messages" aria-live="polite"><div class="loading-row">جاري تحميل المحادثة…</div></div><form class="direct-chat-compose"><textarea class="input" name="text" rows="2" maxlength="1000" placeholder="اكتب رسالتك…" required></textarea><button class="button primary" type="submit">إرسال</button></form>`;
+  box.setAttribute("aria-label", isAdmin ? `محادثة ${shopName}` : "التواصل مع الأدمن");
+  box.innerHTML = `<header><div><strong>${isAdmin ? `محادثة ${esc(shopName)}` : "تواصل مع الأدمن"}</strong><small>${isAdmin ? "رسائل هذا المتجر" : "نحن هنا لمساعدتك"}</small></div><button type="button" class="close" aria-label="إغلاق">${window.StepIcons.svg("close", 18)}</button></header><div class="direct-chat-messages" aria-live="polite"><div class="loading-row">جاري تحميل المحادثة…</div></div><form class="direct-chat-compose"><textarea class="input" name="text" rows="2" maxlength="1000" placeholder="اكتب رسالتك…" required></textarea><button class="button primary" type="submit">إرسال</button></form>`;
   document.body.append(box);
   requestAnimationFrame(() => {
     if (box.isConnected) box.dataset.open = "true";
@@ -787,9 +756,7 @@ function openDirectChat(shopId, shopName, isAdmin = false) {
         clearInterval(chatPollTimer);
       },
       parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--panel-close-dur",
-        ),
+        getComputedStyle(document.documentElement).getPropertyValue("--panel-close-dur"),
       ) || 350,
     );
   };
@@ -860,13 +827,9 @@ function setupAdminChatAlerts() {
             });
         }
         if (latest) chatLastSeen[chat.id] = latest.createdAt;
-        document
-          .querySelectorAll(`[data-chat="${CSS.escape(chat.id)}"]`)
-          .forEach((button) => {
-            button.textContent = chat.unread
-              ? `المحادثة · ${chat.unread}`
-              : "المحادثة";
-          });
+        document.querySelectorAll(`[data-chat="${CSS.escape(chat.id)}"]`).forEach((button) => {
+          button.textContent = chat.unread ? `المحادثة · ${chat.unread}` : "المحادثة";
+        });
       }
     } catch {}
   };
@@ -880,9 +843,7 @@ function setupShopChatAlerts() {
       const { messages = [] } = await api("/api/shop/chat"),
         latest = messages.at(-1);
       const isNew =
-        latest?.sender === "admin" &&
-        chatLastSeen.__shop &&
-        latest.createdAt > chatLastSeen.__shop;
+        latest?.sender === "admin" && chatLastSeen.__shop && latest.createdAt > chatLastSeen.__shop;
       if (isNew) {
         toast("رسالة جديدة من الأدمن");
         if ("Notification" in window && Notification.permission === "granted")
@@ -893,9 +854,7 @@ function setupShopChatAlerts() {
       }
       if (latest) chatLastSeen.__shop = latest.createdAt;
       const button = document.getElementById("shopChatLaunch"),
-        hasNew =
-          latest?.sender === "admin" &&
-          latest.createdAt > (window.shopChatLastOpened || "");
+        hasNew = latest?.sender === "admin" && latest.createdAt > (window.shopChatLastOpened || "");
       if (button) {
         button.classList.toggle("has-new-message", hasNew);
         const badge = button.querySelector(".t-badge");
@@ -910,8 +869,7 @@ function setupShopChatAlerts() {
 // بناء الهوية المشتركة، القائمة، وشاشة تسجيل الدخول
 // -----------------------------------------------------------------------------
 function brandLogo() {
-  const mode =
-      document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
+  const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
     assets =
       (window.currentUser?.role === "admin"
         ? window.platformTheme
@@ -922,8 +880,7 @@ function brandLogo() {
 function syncSiteIdentity() {
   document.title = `${siteName} | إدارة الطلبات`;
   const description = document.querySelector('meta[name="description"]');
-  if (description)
-    description.content = `${siteName} لإدارة الطلبات ومتابعتها.`;
+  if (description) description.content = `${siteName} لإدارة الطلبات ومتابعتها.`;
   const iconHref = siteIcon || "/assets/stap/app-icon-light.svg";
   for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
     let link = document.querySelector(selector);
@@ -941,20 +898,15 @@ function syncSiteIdentity() {
 }
 function syncPlatformIcon() {
   syncSiteIdentity();
-  const mode =
-      document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
+  const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
     assets = window.platformTheme?.modes?.[mode]?.assets || {};
   document.querySelectorAll(".brand").forEach((container) => {
     const logo = container.querySelector(".stap-platform-logo");
     if (logo) logo.src = platformLogoFor(mode, assets);
     if (container.querySelector(".brand-shop-icon")) return;
     const title = container.querySelector(":scope > span:not(.brand-mark)");
-    if (title?.firstChild?.nodeType === Node.TEXT_NODE)
-      title.firstChild.textContent = siteName;
+    if (title?.firstChild?.nodeType === Node.TEXT_NODE) title.firstChild.textContent = siteName;
   });
-  const avatar = document.querySelector(".avatar");
-  if (avatar)
-    avatar.innerHTML = `<img class="app-avatar-image" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="Stap">`;
 }
 function platformBrand(tag = brandCopy.adminBrandTag) {
   return `<div class="brand">${brandLogo()}<span>${esc(siteName)}${tag ? `<small>${esc(tag)}</small>` : ""}</span></div>`;
@@ -983,9 +935,7 @@ function shell(user, active = "home", body = "") {
         ["settings", "settings", "إعدادات النظام"],
       ]
     : storeNav.filter(([id]) =>
-        (
-          window.storeInfo?.visibleSections || ["home", "menu", "design"]
-        ).includes(id),
+        (window.storeInfo?.visibleSections || ["home", "menu", "design"]).includes(id),
       );
   const extraTranslations = {
     "التواصل مع الأدمن": "Contact admin",
@@ -1013,8 +963,7 @@ function shell(user, active = "home", body = "") {
     "شاشة البانر وQR": "Banner and QR screen",
     "نحن هنا لمساعدتك": "We’re here to help",
     "جاري تحميل المحادثة…": "Loading conversation…",
-    "لا توجد رسائل. ابدأ المحادثة هنا.":
-      "No messages yet. Start the conversation here.",
+    "لا توجد رسائل. ابدأ المحادثة هنا.": "No messages yet. Start the conversation here.",
     "اكتب رسالة…": "Write a message…",
     إرسال: "Send",
   };
@@ -1026,7 +975,9 @@ function shell(user, active = "home", body = "") {
   const displayName = admin
     ? user.displayName || user.name || user.username
     : user.name || user.username;
-  app.innerHTML = `<div class="shell"><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${window.StepIcons.svg(ico, 20)}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions"><button class="icon-button" id="refreshBtn" aria-label="تحديث">${window.StepIcons.svg("refresh", 20)}</button>${admin ? `<div class="profile"><div class="avatar">${siteIcon ? `<img class="app-avatar-image" src="${esc(siteIcon)}" alt="">` : esc(brandCopy.brandMark)}</div><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn"><span>${window.StepIcons.svg("logout", 16)}</span> خروج</button></div></header><section id="view">${body}</section></main></div>`;
+  const shopScope =
+    !admin && window.storeInfo?.slug ? ` data-shop-slug="${esc(window.storeInfo.slug)}"` : "";
+  app.innerHTML = `<div class="shell"${shopScope}><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${window.StepIcons.svg(ico, 20)}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions"><button class="icon-button" id="refreshBtn" aria-label="تحديث">${window.StepIcons.svg("refresh", 20)}</button>${admin ? `<div class="profile"><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn"><span>${window.StepIcons.svg("logout", 16)}</span> خروج</button></div></header><section id="view">${body}</section></main></div>`;
   document.getElementById("logoutBtn").onclick = async () => {
     await api("/api/auth/logout", { method: "POST" });
     location.href = "/";
@@ -1037,9 +988,7 @@ function shell(user, active = "home", body = "") {
     .forEach(
       (btn) =>
         (btn.onclick = () =>
-          admin
-            ? adminView(btn.dataset.page, user)
-            : storeView(btn.dataset.page, user)),
+          admin ? adminView(btn.dataset.page, user) : storeView(btn.dataset.page, user)),
     );
   if (!admin && window.storeInfo?.chatEnabled !== false) {
     document.getElementById("shopChatLaunch").onclick = () =>
@@ -1052,15 +1001,13 @@ function shell(user, active = "home", body = "") {
 function login(initialMessage = "") {
   window.currentUser = null;
   delete document.documentElement.dataset.adminTheme;
-  app.innerHTML = `<main class="login-wrap"><section class="login-art">${platformBrand(brandCopy.loginBrandTag)}<h2 id="loginHeadline"></h2><p id="loginIntro"></p><div class="art-mark" aria-hidden="true"><i></i><i></i><i></i></div><div class="art-foot" id="loginBrandTag"></div></section><section class="login-side"><div class="login-box">${platformBrand("")}<h1>مرحبًا بك</h1><p class="login-intro">سجّل الدخول إلى مساحة إدارة الطلبات</p><form id="loginForm" class="form-stack"><div class="field"><label for="username">اسم المستخدم</label><input class="input" id="username" name="username" autocomplete="username" placeholder="مثال: admin" required></div><div class="field"><label for="password">كلمة المرور</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><div class="error" id="loginError"></div><button class="button primary" type="submit">دخول إلى لوحة العمل ${window.StepIcons.svg("arrow-left",18)}</button></form><div class="secure-note">${window.StepIcons.svg("shield",18)}<span>اتصال خاص وجلسة آمنة. أنشئ حسابات المتاجر من لوحة الأدمن.</span></div></div></section></main>`;
-  document.getElementById("loginHeadline").textContent =
-    brandCopy.loginHeadline;
+  applyAdminTheme("login");
+  app.innerHTML = `<main class="login-wrap"><section class="login-art">${platformBrand(brandCopy.loginBrandTag)}<h2 id="loginHeadline"></h2><p id="loginIntro"></p><div class="art-mark" aria-hidden="true"><i></i><i></i><i></i></div><div class="art-foot" id="loginBrandTag"></div></section><section class="login-side"><div class="login-box">${platformBrand("")}<h1>مرحبًا بك</h1><p class="login-intro">سجّل الدخول إلى مساحة إدارة الطلبات</p><form id="loginForm" class="form-stack"><div class="field"><label for="username">اسم المستخدم</label><input class="input" id="username" name="username" autocomplete="username" placeholder="مثال: admin" required></div><div class="field"><label for="password">كلمة المرور</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><div class="error" id="loginError"></div><button class="button primary" type="submit">دخول إلى لوحة العمل ${window.StepIcons.svg("arrow-left", 18)}</button></form><div class="secure-note">${window.StepIcons.svg("shield", 18)}<span>اتصال خاص وجلسة آمنة. أنشئ حسابات المتاجر من لوحة الأدمن.</span></div></div></section></main>`;
+  document.getElementById("loginHeadline").textContent = brandCopy.loginHeadline;
   document.getElementById("loginIntro").textContent = brandCopy.loginIntro;
-  document.getElementById("loginBrandTag").textContent =
-    brandCopy.loginBrandTag;
+  document.getElementById("loginBrandTag").textContent = brandCopy.loginBrandTag;
   const form = document.getElementById("loginForm");
-  if (initialMessage)
-    document.getElementById("loginError").textContent = initialMessage;
+  if (initialMessage) document.getElementById("loginError").textContent = initialMessage;
   applyLanguage(document.body);
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -1093,9 +1040,7 @@ function login(initialMessage = "") {
         };
         return;
       }
-      data.user.role === "admin"
-        ? adminView("home", data.user)
-        : storeView("home", data.user);
+      data.user.role === "admin" ? adminView("home", data.user) : storeView("home", data.user);
     } catch (err) {
       error.textContent = err.message;
     }
@@ -1118,7 +1063,7 @@ async function adminSettingsView(user) {
         `<label class="fixed-theme-choice ${theme.id === settings.adminTheme ? "selected" : ""}"><input type="radio" name="adminTheme" value="${esc(theme.id)}" ${theme.id === settings.adminTheme ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
     )
     .join("");
-  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="adminThemeForm" class="panel card form-stack"><h2 class="section-title">ثيم لوحة الأدمن</h2><p class="section-sub">اختر نموذجًا ثابتًا لتلوين لوحة الأدمن. اختيارك لا يغيّر ثيمات المتاجر.</p><fieldset class="field fixed-theme-field"><legend>النماذج المتاحة</legend><div class="fixed-theme-choices">${adminThemeChoices}</div></fieldset><button class="button primary" type="submit">حفظ ثيم لوحة الأدمن</button></form><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة مخصصة للمنصة (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة Stap"><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
+  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="adminThemeForm" class="panel card form-stack"><h2 class="section-title">ثيم لوحة الأدمن</h2><p class="section-sub">اختر نموذجًا ثابتًا لتلوين لوحة الأدمن. اختيارك لا يغيّر ثيمات المتاجر.</p><fieldset class="field fixed-theme-field"><legend>النماذج المتاحة</legend><div class="fixed-theme-choices">${adminThemeChoices}</div></fieldset><button class="button primary" type="submit">حفظ ثيم لوحة الأدمن</button></form><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة التطبيق (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة التطبيق"><div class="form-grid"><div class="field"><label>شعار الوضع النهاري</label><input class="input" name="logoLight" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="light" src="${esc(brandCopy.appLogoLight || "/assets/stap/logo-light.svg")}" alt="شعار الوضع النهاري"></div><div class="field"><label>شعار الوضع الليلي</label><input class="input" name="logoDark" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="dark" src="${esc(brandCopy.appLogoDark || "/assets/stap/logo-dark.svg")}" alt="شعار الوضع الليلي"></div></div><small>يبدّل الموقع الشعار تلقائيًا حسب الوضع الفاتح أو الداكن.</small><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
     Object.entries(settings.textOverrides || {})
       .map(
         ([source, replacement], index) =>
@@ -1127,17 +1072,60 @@ async function adminSettingsView(user) {
       .join("") || '<p class="completed-empty">لا توجد تعديلات نصية.</p>'
   }</div></section><form id="adminPasswordForm" class="panel card form-stack"><h2 class="section-title">تغيير كلمة مرور السوبر أدمن</h2><label class="field"><span>كلمة المرور الحالية</span><input class="input" name="currentPassword" type="password" autocomplete="current-password" required></label><label class="field"><span>كلمة المرور الجديدة</span><input class="input" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>${settings.twoFactorEnabled ? '<label class="field"><span>رمز المصادقة</span><input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>' : ""}<button class="button primary">تحديث كلمة المرور</button></form><section class="panel card form-stack"><h2 class="section-title">التحقق بخطوتين</h2><p class="section-sub">طبقة حماية إضافية لحساب السوبر أدمن.</p>${settings.twoFactorEnabled ? '<p class="inline-alert">التحقق بخطوتين مفعّل.</p><button class="button soft" id="disableAdmin2fa" type="button">إيقاف التحقق بخطوتين</button>' : '<button class="button soft" id="enableAdmin2fa" type="button">إعداد التحقق بخطوتين</button>'}<div id="twoFactorSetup" class="form-stack"></div></section></div>`;
   shell(user, "settings", body);
+  document.getElementById("adminThemeForm")?.insertAdjacentHTML("afterend", adminCustomizationFields(settings));
+  document.querySelectorAll('.theme-customizer input[type="range"]').forEach((input) => {
+    input.addEventListener("input", () => {
+      const output = input.closest(".theme-custom-control")?.querySelector("output");
+      if (output) output.textContent = `${input.value}${input.dataset.themePath.endsWith("Blur") ? "px" : "%"}`;
+    });
+  });
   document.getElementById("pageTitle").textContent = "إعدادات النظام";
   applyAdminTheme();
+  document.getElementById("saveAdminCustomization").onclick = async () => {
+    const overrides = collectShopThemeOverrides(
+      document.querySelector(".theme-customizer"),
+      settings.adminThemeOverrides || {},
+      false,
+    );
+    try {
+      const result = await api("/api/admin/settings", {
+        method: "PATCH",
+        body: json({ adminThemeOverrides: overrides }),
+      });
+      window.adminThemeOverrides = result.settings.adminThemeOverrides || {};
+      window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
+      applyAdminTheme();
+      toast("تم حفظ تخصيص لوحة الأدمن");
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+  document.getElementById("resetAdminCustomization").onclick = async () => {
+    if (!confirm("سيتم إرجاع ألوان ومقاسات لوحة الأدمن الافتراضية. هل تريد المتابعة؟")) return;
+    try {
+      const result = await api("/api/admin/settings", {
+        method: "PATCH",
+        body: json({ adminThemeOverrides: {} }),
+      });
+      window.adminThemeOverrides = result.settings.adminThemeOverrides || {};
+      window.globalModalOverrides = {};
+      toast("تم إرجاع تخصيص لوحة الأدمن للافتراضي");
+      adminSettingsView(user);
+    } catch (error) {
+      toast(error.message);
+    }
+  };
   const adminThemeForm = document.getElementById("adminThemeForm");
   adminThemeForm.addEventListener("change", (event) => {
     if (event.target.name !== "adminTheme") return;
-    adminThemeForm.querySelectorAll(".fixed-theme-choice").forEach((choice) =>
-      choice.classList.toggle(
-        "selected",
-        choice.querySelector('input[name="adminTheme"]')?.checked || false,
-      ),
-    );
+    adminThemeForm
+      .querySelectorAll(".fixed-theme-choice")
+      .forEach((choice) =>
+        choice.classList.toggle(
+          "selected",
+          choice.querySelector('input[name="adminTheme"]')?.checked || false,
+        ),
+      );
   });
   adminThemeForm.onsubmit = async (event) => {
     event.preventDefault();
@@ -1149,9 +1137,8 @@ async function adminSettingsView(user) {
       });
       window.adminThemeId = result.settings.adminTheme;
       window.platformTheme =
-        window.ThemeSystem.FIXED_THEMES.find(
-          (theme) => theme.id === window.adminThemeId,
-        )?.config || window.ThemeSystem.DEFAULT_THEME;
+        window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === window.adminThemeId)?.config ||
+        window.ThemeSystem.DEFAULT_THEME;
       applyAdminTheme();
       toast("تم تطبيق ثيم لوحة الأدمن");
     } catch (error) {
@@ -1165,18 +1152,27 @@ async function adminSettingsView(user) {
       const icon = form.elements.icon.files[0]
         ? await compressShopImage(form.elements.icon.files[0], 512)
         : "";
+      const logoLight = form.elements.logoLight.files[0]
+        ? await compressShopImage(form.elements.logoLight.files[0], 1000)
+        : "";
+      const logoDark = form.elements.logoDark.files[0]
+        ? await compressShopImage(form.elements.logoDark.files[0], 1000)
+        : "";
+      const branding = { ...settings.branding };
+      if (icon) branding.appIcon = icon;
+      if (logoLight) branding.appLogoLight = logoLight;
+      if (logoDark) branding.appLogoDark = logoDark;
       const result = await api("/api/admin/settings", {
         method: "PATCH",
         body: json({
           appName: form.elements.appName.value.trim(),
           adminDisplayName: form.elements.adminDisplayName.value.trim(),
-          ...(icon
-            ? { branding: { ...settings.branding, appIcon: icon } }
-            : {}),
+          branding,
         }),
       });
       siteName = result.settings.appName;
       siteIcon = result.settings.branding.appIcon || "";
+      brandCopy = { ...brandCopy, ...result.settings.branding };
       user.displayName = result.settings.adminDisplayName;
       syncPlatformIcon();
       toast("تم حفظ الهوية");
@@ -1185,13 +1181,26 @@ async function adminSettingsView(user) {
       toast(error.message);
     }
   };
+  for (const mode of ["light", "dark"]) {
+    const input = document.querySelector(
+      `#platformIdentityForm [name="logo${mode === "light" ? "Light" : "Dark"}"]`,
+    );
+    input.onchange = async () => {
+      try {
+        const preview = document.querySelector(`[data-logo-preview="${mode}"]`);
+        if (input.files[0]) preview.src = await compressShopImage(input.files[0], 1000);
+      } catch (error) {
+        input.value = "";
+        toast(error.message);
+      }
+    };
+  }
   document.getElementById("textOverrideForm").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget,
       next = {
         ...(settings.textOverrides || {}),
-        [form.elements.source.value.trim()]:
-          form.elements.replacement.value.trim(),
+        [form.elements.source.value.trim()]: form.elements.replacement.value.trim(),
       };
     try {
       await api("/api/admin/settings", {
@@ -1244,72 +1253,64 @@ async function adminSettingsView(user) {
       toast(error.message);
     }
   };
-  document
-    .getElementById("enableAdmin2fa")
-    ?.addEventListener("click", async () => {
-      const currentPassword = prompt("أدخل كلمة المرور الحالية للتأكيد");
-      if (!currentPassword) return;
-      try {
-        const data = await api("/api/admin/2fa/setup", {
-          method: "POST",
-          body: json({ currentPassword }),
-        });
-        const host = document.getElementById("twoFactorSetup");
-        host.innerHTML = `<p>امسح الرمز بتطبيق المصادقة ثم أدخل الرمز الظاهر فيه.</p><img class="totp-qr" src="${data.qr}" alt="رمز إعداد المصادقة"><code class="totp-secret">${esc(data.secret)}</code><form id="enableTotpForm" class="form-stack"><input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button class="button primary">تأكيد التفعيل</button></form>`;
-        document.getElementById("enableTotpForm").onsubmit = async (ev) => {
-          ev.preventDefault();
-          try {
-            await api("/api/admin/2fa/enable", {
-              method: "POST",
-              body: json({ code: ev.currentTarget.elements.code.value }),
-            });
-            adminSettingsView(user);
-          } catch (error) {
-            toast(error.message);
-          }
-        };
-      } catch (error) {
-        toast(error.message);
-      }
-    });
-  document
-    .getElementById("disableAdmin2fa")
-    ?.addEventListener("click", async () => {
-      const currentPassword = prompt("كلمة المرور الحالية"),
-        code = prompt("رمز تطبيق المصادقة");
-      if (!currentPassword || !code) return;
-      try {
-        await api("/api/admin/2fa/disable", {
-          method: "POST",
-          body: json({ currentPassword, code }),
-        });
-        adminSettingsView(user);
-      } catch (error) {
-        toast(error.message);
-      }
-    });
+  document.getElementById("enableAdmin2fa")?.addEventListener("click", async () => {
+    const currentPassword = prompt("أدخل كلمة المرور الحالية للتأكيد");
+    if (!currentPassword) return;
+    try {
+      const data = await api("/api/admin/2fa/setup", {
+        method: "POST",
+        body: json({ currentPassword }),
+      });
+      const host = document.getElementById("twoFactorSetup");
+      host.innerHTML = `<p>امسح الرمز بتطبيق المصادقة ثم أدخل الرمز الظاهر فيه.</p><img class="totp-qr" src="${data.qr}" alt="رمز إعداد المصادقة"><code class="totp-secret">${esc(data.secret)}</code><form id="enableTotpForm" class="form-stack"><input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button class="button primary">تأكيد التفعيل</button></form>`;
+      document.getElementById("enableTotpForm").onsubmit = async (ev) => {
+        ev.preventDefault();
+        try {
+          await api("/api/admin/2fa/enable", {
+            method: "POST",
+            body: json({ code: ev.currentTarget.elements.code.value }),
+          });
+          adminSettingsView(user);
+        } catch (error) {
+          toast(error.message);
+        }
+      };
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  document.getElementById("disableAdmin2fa")?.addEventListener("click", async () => {
+    const currentPassword = prompt("كلمة المرور الحالية"),
+      code = prompt("رمز تطبيق المصادقة");
+    if (!currentPassword || !code) return;
+    try {
+      await api("/api/admin/2fa/disable", {
+        method: "POST",
+        body: json({ currentPassword, code }),
+      });
+      adminSettingsView(user);
+    } catch (error) {
+      toast(error.message);
+    }
+  });
 }
 /** يبني لوحة الأدمن مع أقسام الإدارة في صفحة عمل واحدة. */
-async function adminView(
-  page = "home",
-  user = { username: "admin", role: "admin" },
-) {
+async function adminView(page = "home", user = { username: "admin", role: "admin" }) {
   window.currentUser = user;
+  document.body.dataset.userRole = "admin";
   if (!window.adminThemeLoaded) {
     const [catalog, adminSettings] = await Promise.all([
       api("/api/admin/store-themes").catch(() => ({
-        themes: window.ThemeSystem.FIXED_THEMES.map(
-          ({ id, name, config }) => ({
-            id,
-            name,
-            previewColors: [
-              config.modes.light.colors.background,
-              config.modes.light.colors.accent,
-              config.modes.light.colors.panel,
-              config.modes.light.colors.text,
-            ],
-          }),
-        ),
+        themes: window.ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
+          id,
+          name,
+          previewColors: [
+            config.modes.light.colors.background,
+            config.modes.light.colors.accent,
+            config.modes.light.colors.panel,
+            config.modes.light.colors.text,
+          ],
+        })),
       })),
       api("/api/admin/settings").catch(() => ({
         settings: { adminTheme: "stap-default" },
@@ -1317,10 +1318,11 @@ async function adminView(
     ]);
     setThemeCatalog(catalog.themes);
     window.adminThemeId = adminSettings.settings.adminTheme;
+    window.adminThemeOverrides = adminSettings.settings.adminThemeOverrides || {};
+    window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
     window.platformTheme =
-      window.ThemeSystem.FIXED_THEMES.find(
-        (theme) => theme.id === window.adminThemeId,
-      )?.config || window.ThemeSystem.DEFAULT_THEME;
+      window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === window.adminThemeId)?.config ||
+      window.ThemeSystem.DEFAULT_THEME;
     window.adminThemeLoaded = true;
   }
   applyAdminTheme();
@@ -1337,7 +1339,7 @@ async function adminView(
     ["متاجر نشطة", active, "تعمل الآن"],
     ["متاجر متوقفة", all.length - active, "يمكن تفعيلها"],
     ["أضيفت اليوم", today, "هذا اليوم"],
-  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">${window.StepIcons.svg("plus",18)} إضافة متجر</button>`)}<div class="panel table-wrap shop-admin-table-wrap"><table class="table shop-admin-table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : `<span class="shop-avatar">${window.StepIcons.svg("store",20)}</span>`}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ${window.StepIcons.svg("arrow-up-right",14)}</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
+  ])}${sectionHead("المتاجر", "إدارة المتاجر والحسابات والأصناف والطلبات والتصميم من صفحة واحدة.", `<button class="button primary" id="addShopBtn">${window.StepIcons.svg("plus", 18)} إضافة متجر</button>`)}<div class="panel table-wrap shop-admin-table-wrap"><table class="table shop-admin-table"><thead><tr><th>المتجر</th><th>اسم المستخدم</th><th>شاشة الطلب</th><th>المظهر</th><th>الاشتراك</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>${all.length ? all.map((s) => `<tr><td><div class="shopcell">${s.iconImage ? `<img class="shop-avatar shop-avatar-image" src="${esc(s.iconImage)}" alt="">` : `<span class="shop-avatar">${window.StepIcons.svg("store", 20)}</span>`}<span>${esc(s.name)}<small class="subtle" style="display:block">أُضيف ${new Date(s.createdAt).toLocaleDateString(uiLocale())}</small></span></div></td><td>${esc(s.username)}</td><td><a class="table-link" target="_blank" href="/screen/${encodeURIComponent(s.slug)}">شاشة الطلبات ${window.StepIcons.svg("arrow-up-right", 14)}</a></td><td>${s.orderMode === "custom" ? "طلب يدوي" : "قائمة أصناف"} · ${themeLabel(s.theme)}</td><td>${!s.subscriptionEndDate ? (english ? "Not set" : "غير محدد") : s.subscriptionExpired ? (english ? "Expired" : "منتهي") : english ? `${s.subscriptionDaysRemaining} days left · Until ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}` : `باقي ${s.subscriptionDaysRemaining} يوم · ${new Date(`${s.subscriptionEndDate}T00:00:00`).toLocaleDateString(uiLocale())}`}</td><td><span class="pill ${s.subscriptionExpired || !s.active ? "off" : ""}">${s.subscriptionExpired ? "منتهي" : s.active ? "نشط" : "متوقف"}</span></td><td><div class="row-actions"><button class="mini-button" data-orders="${esc(s.id)}">الطلبات</button><button class="mini-button" data-chat="${esc(s.id)}">المحادثة</button><button class="mini-button" data-edit="${esc(s.id)}">تعديل</button><button class="mini-button" data-menu="${esc(s.id)}">الأصناف</button><button class="mini-button" data-toggle="${esc(s.id)}" data-active="${s.active}" ${s.subscriptionExpired ? 'disabled title="مدد الاشتراك من التعديل أولًا"' : ""}>${s.active ? "إيقاف" : "تفعيل"}</button><button class="mini-button del" data-delete="${esc(s.id)}">حذف</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">لا توجد متاجر بعد. ابدأ بإضافة أول متجر.</td></tr>`}</tbody></table></div><div class="inline-alert" style="margin-top:14px">الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.</div>`;
   shell(user, "home", body);
   document.getElementById("pageTitle").textContent = "المتاجر";
   document.getElementById("addShopBtn").onclick = () => shopModal();
@@ -1357,10 +1359,7 @@ async function adminView(
   );
   app
     .querySelectorAll("[data-edit]")
-    .forEach(
-      (b) =>
-        (b.onclick = () => shopModal(all.find((s) => s.id === b.dataset.edit))),
-    );
+    .forEach((b) => (b.onclick = () => shopModal(all.find((s) => s.id === b.dataset.edit))));
   app.querySelectorAll("[data-menu]").forEach(
     (b) =>
       (b.onclick = () =>
@@ -1402,33 +1401,26 @@ async function adminShopOrdersView(shop, user) {
     toast("اختر متجرًا أولاً");
     return adminView("shops", user);
   }
-  const { orders } = await api(
-    `/api/admin/shops/${encodeURIComponent(shop.id)}/orders`,
-  );
+  const { orders } = await api(`/api/admin/shops/${encodeURIComponent(shop.id)}/orders`);
   const active = orders.filter((order) => order.status !== "completed"),
     completed = orders.filter((order) => order.status === "completed");
   const renderOrder = (o) =>
     `<article class="order-card"><div class="order-no">#${esc(o.number)}</div><div><div class="order-title">${o.customerName ? `<span class="subtle">${esc(o.customerName)} · </span>` : ""}${esc(o.item)}</div><div class="order-meta">${new Date(o.createdAt).toLocaleString(uiLocale())} · ${o.prepMinutes ? `تحضير نحو ${o.prepMinutes} د` : "طلب يدوي"}</div></div><div class="order-status ${o.status === "ready" ? "ready" : o.status === "preparing" ? "preparing" : ""}">${labels[o.status]}</div><div class="status-actions">${o.status === "queued" ? `<button class="button soft admin-order-status" data-id="${esc(o.id)}" data-next="preparing">بدء التحضير</button>` : o.status === "preparing" ? `<button class="button lime admin-order-status" data-id="${esc(o.id)}" data-next="ready">جاهز للاستلام</button>` : o.status === "ready" ? `<button class="button primary admin-order-status" data-id="${esc(o.id)}" data-next="completed">تأكيد التسليم</button>` : ""}</div></article>`;
-  const body = `${sectionHead(`طلبات ${esc(shop.name)}`, "سوبر أدمن: عرض وتحديث كل طلبات المتجر.", `<button class="button soft" id="backToShops">${window.StepIcons.svg("arrow-right",18)} المتاجر</button><button class="button primary" id="adminCreateOrder" ${shop.active ? "" : "disabled"}>${window.StepIcons.svg("plus",18)} طلب جديد</button>`)}<div class="order-list">${active.length ? active.map(renderOrder).join("") : `<div class="panel empty active-empty"><strong>لا توجد طلبات حالية</strong><span>أنشئ طلبًا لهذا المتجر أو راجع المكتمل.</span></div>`}</div><section class="completed-orders"><div class="completed-head"><strong>الطلبات المكتملة <span>${completed.length}</span></strong><button class="mini-button del" id="adminClearCompleted" ${completed.length ? "" : "disabled"}>تصفير المكتمل</button></div>${completed.length ? `<details><summary>عرض الطلبات المكتملة</summary><div class="order-list">${completed.map(renderOrder).join("")}</div></details>` : `<p class="completed-empty">لا توجد طلبات مكتملة حاليًا.</p>`}</section><div class="grid content-grid"><article class="panel card"><div class="eyebrow">إدارة المتجر بالكامل</div><p class="section-sub">تعديل بيانات الحساب ورابط Google Maps والتصميم وطريقة استقبال الطلبات، وإدارة قائمة الأصناف.</p><div class="row-actions"><button class="mini-button" id="adminEditShop">بيانات المتجر</button><button class="mini-button" id="adminEditItems">قائمة الأصناف</button><a class="mini-button" target="_blank" href="/screen/${encodeURIComponent(shop.slug)}">شاشة QR ↗</a></div></article></div>`;
+  const body = `${sectionHead(`طلبات ${esc(shop.name)}`, "سوبر أدمن: عرض وتحديث كل طلبات المتجر.", `<button class="button soft" id="backToShops">${window.StepIcons.svg("arrow-right", 18)} المتاجر</button><button class="button primary" id="adminCreateOrder" ${shop.active ? "" : "disabled"}>${window.StepIcons.svg("plus", 18)} طلب جديد</button>`)}<div class="order-list">${active.length ? active.map(renderOrder).join("") : `<div class="panel empty active-empty"><strong>لا توجد طلبات حالية</strong><span>أنشئ طلبًا لهذا المتجر أو راجع المكتمل.</span></div>`}</div><section class="completed-orders"><div class="completed-head"><strong>الطلبات المكتملة <span>${completed.length}</span></strong><button class="mini-button del" id="adminClearCompleted" ${completed.length ? "" : "disabled"}>تصفير المكتمل</button></div>${completed.length ? `<details><summary>عرض الطلبات المكتملة</summary><div class="order-list">${completed.map(renderOrder).join("")}</div></details>` : `<p class="completed-empty">لا توجد طلبات مكتملة حاليًا.</p>`}</section><div class="grid content-grid"><article class="panel card"><div class="eyebrow">إدارة المتجر بالكامل</div><p class="section-sub">تعديل بيانات الحساب ورابط Google Maps والتصميم وطريقة استقبال الطلبات، وإدارة قائمة الأصناف.</p><div class="row-actions"><button class="mini-button" id="adminEditShop">بيانات المتجر</button><button class="mini-button" id="adminEditItems">قائمة الأصناف</button><a class="mini-button" target="_blank" href="/screen/${encodeURIComponent(shop.slug)}">شاشة QR ↗</a></div></article></div>`;
   shell(user, "shops", body);
   document.getElementById("pageTitle").textContent = `طلبات ${shop.name}`;
-  document.getElementById("backToShops").onclick = () =>
-    adminView("shops", user);
-  document.getElementById("adminCreateOrder").onclick = () =>
-    storeOrderModal(user, shop);
+  document.getElementById("backToShops").onclick = () => adminView("shops", user);
+  document.getElementById("adminCreateOrder").onclick = () => storeOrderModal(user, shop);
   document.getElementById("adminClearCompleted").onclick = async () => {
     if (
       !completed.length ||
-      !confirm(
-        `سيتم حذف ${completed.length} طلبًا مكتملًا من ${shop.name}. هل تريد المتابعة؟`,
-      )
+      !confirm(`سيتم حذف ${completed.length} طلبًا مكتملًا من ${shop.name}. هل تريد المتابعة؟`)
     )
       return;
     try {
-      const result = await api(
-        `/api/admin/shops/${encodeURIComponent(shop.id)}/orders/completed`,
-        { method: "DELETE" },
-      );
+      const result = await api(`/api/admin/shops/${encodeURIComponent(shop.id)}/orders/completed`, {
+        method: "DELETE",
+      });
       toast(`تم تصفير ${result.cleared} طلب مكتمل`);
       adminShopOrdersView(shop, user);
     } catch (e) {
@@ -1436,8 +1428,7 @@ async function adminShopOrdersView(shop, user) {
     }
   };
   document.getElementById("adminEditShop").onclick = () => shopModal(shop);
-  document.getElementById("adminEditItems").onclick = () =>
-    catalogDialog(shop, true);
+  document.getElementById("adminEditItems").onclick = () => catalogDialog(shop, true);
   app.querySelectorAll(".admin-order-status").forEach(
     (button) =>
       (button.onclick = async () => {
@@ -1458,8 +1449,7 @@ async function adminShopOrdersView(shop, user) {
 }
 async function compressShopImage(file, maxSide) {
   if (!file) return "";
-  if (file.size > 15 * 1024 * 1024)
-    throw new Error("اختر صورة حجمها أقل من 15 ميغابايت");
+  if (file.size > 15 * 1024 * 1024) throw new Error("اختر صورة حجمها أقل من 15 ميغابايت");
   if (!file.type.startsWith("image/")) throw new Error("اختر ملف صورة صالحًا");
   const image = await createImageBitmap(file),
     scale = Math.min(1, maxSide / Math.max(image.width, image.height)),
@@ -1469,27 +1459,201 @@ async function compressShopImage(file, maxSide) {
   canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   const data = canvas.toDataURL("image/webp", 0.82);
-  if (data.length > 1_400_000)
-    throw new Error("حجم الصورة بعد الضغط كبير؛ اختر صورة أصغر");
+  if (data.length > 1_400_000) throw new Error("حجم الصورة بعد الضغط كبير؛ اختر صورة أصغر");
   return data;
+}
+/** يبني حقول تخصيص مستقلة لواجهات المتجر وشاشة QR وبطاقة العميل. */
+function shopCustomizationFields(shop = {}) {
+  const config = window.ThemeSystem,
+    theme = config?.FIXED_THEMES.find((item) => item.id === shop.theme)?.config || config?.DEFAULT_THEME,
+    overrides = shop.themeOverrides || {},
+    colors = [
+      ["background", "الخلفية"],
+      ["backgroundSubtle", "الخلفية الثانوية"],
+      ["text", "النص"],
+      ["textSecondary", "النص الثانوي"],
+      ["muted", "النص الخافت"],
+      ["accent", "اللون الأساسي"],
+      ["accentText", "نص اللون الأساسي"],
+      ["card", "البطاقات"],
+      ["panel", "اللوحة الداكنة"],
+      ["panelText", "نص اللوحة"],
+      ["sidebar", "خلفية القائمة"],
+      ["sidebarText", "نص القائمة"],
+      ["sidebarActive", "القسم النشط"],
+      ["sidebarActiveText", "نص القسم النشط"],
+      ["border", "الحدود"],
+      ["success", "النجاح"],
+      ["warning", "التحذير"],
+      ["error", "الخطأ"],
+      ["info", "المعلومات"],
+    ],
+    surfaces = {
+      dashboard: ["dashboard", "orders", "menu", "design", "chats", "settings"],
+      signage: ["signage"],
+      customerCard: ["customerCard"],
+    };
+  const getDefault = (surface, mode, path) => {
+    const [section, key] = path.split(".");
+    return theme?.modes?.[mode]?.[section]?.[key] ?? "";
+  };
+  const valueAt = (surface, mode, path) => {
+    const [section, key] = path.split("."),
+      override = overrides.surfaces?.[surface]?.[mode]?.[section]?.[key];
+    return override ?? getDefault(surface, mode, path);
+  };
+  const colorFields = (surface, mode) =>
+    colors
+      .map(([key, label]) => {
+        const path = `surfaces.${surface}.${mode}.colors.${key}`;
+        const value = valueAt(surface, mode, `colors.${key}`);
+        return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
+      })
+      .join("");
+  const numberField = (path, label, value, min, max) =>
+    `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" min="${min}" max="${max}" step="1"></label>`;
+  const colorField = (path, label, value) =>
+    `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
+  const fontSelect = (field, label) => {
+    const value = overrides.surfaces?.dashboard?.light?.typography?.[field] ?? theme?.modes.light.typography[field];
+    return `<label class="theme-custom-control"><span>${label}</span><select class="input" data-theme-path="surfaces.dashboard.light.typography.${field}" data-theme-initial="${esc(value)}">${THMANYAH_FONTS.map(([id, name]) => `<option value="${id}" ${value === id ? "selected" : ""}>${name}</option>`).join("")}</select></label>`;
+  };
+  const checked = (path, fallback = true) => {
+    const parts = path.split("."), key = parts.pop(), object = parts.reduce((node, part) => node?.[part], overrides);
+    return (object?.[key] ?? fallback) !== false ? "checked" : "";
+  };
+  const toggle = (path, label, fallback = true) =>
+    `<label class="check-option"><input type="checkbox" data-theme-path="${path}" data-theme-initial="${checked(path, fallback) ? "true" : "false"}" ${checked(path, fallback)}> ${label}</label>`;
+  const modeTabs = (surface) =>
+    `<div class="theme-custom-mode"><fieldset><legend>الوضع النهاري</legend><div class="theme-custom-grid">${colorFields(surface, "light")}</div></fieldset><fieldset><legend>الوضع الليلي</legend><div class="theme-custom-grid">${colorFields(surface, "dark")}</div></fieldset></div>`;
+  const storeControls = `
+    <details class="theme-custom-section"><summary>لوحة المتجر — ألوان ومقاسات وعناصر الواجهة</summary>${modeTabs("dashboard")}
+      <div class="theme-custom-grid">${fontSelect("bodyFont", "خط النصوص")}${fontSelect("headingFont", "خط العناوين")}${fontSelect("numberFont", "خط الأرقام")}</div>
+      <div class="theme-custom-grid">${numberField("surfaces.dashboard.light.layout.sidebarWidth", "عرض القائمة الجانبية", overrides.surfaces?.dashboard?.light?.layout?.sidebarWidth ?? theme?.modes.light.layout.sidebarWidth, 180, 360)}${numberField("components.dashboard.card.light.radius", "استدارة البطاقات", overrides.components?.dashboard?.card?.light?.radius ?? theme?.modes.light.components.card.radius, 0, 32)}${numberField("components.dashboard.card.light.padding", "حشو البطاقات", overrides.components?.dashboard?.card?.light?.padding ?? theme?.modes.light.components.card.padding, 0, 56)}${numberField("components.dashboard.button.light.height", "ارتفاع الأزرار", overrides.components?.dashboard?.button?.light?.height ?? theme?.modes.light.components.button.height, 28, 80)}${numberField("components.dashboard.button.light.radius", "استدارة الأزرار", overrides.components?.dashboard?.button?.light?.radius ?? theme?.modes.light.components.button.radius, 0, 32)}${numberField("components.dashboard.button.light.paddingX", "الحشو الأفقي للأزرار", overrides.components?.dashboard?.button?.light?.paddingX ?? theme?.modes.light.components.button.paddingX, 0, 40)}${numberField("components.dashboard.button.light.fontSize", "حجم نص الأزرار", overrides.components?.dashboard?.button?.light?.fontSize ?? theme?.modes.light.components.button.fontSize, 10, 40)}${numberField("components.dashboard.input.light.height", "ارتفاع الحقول", overrides.components?.dashboard?.input?.light?.height ?? theme?.modes.light.components.input.height, 28, 80)}</div>
+      <div class="theme-custom-toggles">${toggle("surfaces.dashboard.light.layout.showSidebar", "إظهار القائمة الجانبية", true)}${toggle("surfaces.dashboard.light.layout.showLogo", "إظهار الشعار", true)}${toggle("surfaces.dashboard.light.layout.showStoreName", "إظهار اسم المتجر", true)}${toggle("surfaces.dashboard.light.visibility.storeCurrentOrders", "إظهار الطلبات الحالية")}${toggle("surfaces.dashboard.light.visibility.storeCompletedOrders", "إظهار الطلبات المكتملة")}${toggle("surfaces.dashboard.light.visibility.storeQuickLinks", "إظهار الروابط السريعة")}${toggle("surfaces.dashboard.light.visibility.storeSubscription", "إظهار تنبيه الاشتراك")}</div>
+      <small>الخط المختار يطبق على صفحات المتجر وشاشة QR وبطاقة العميل، وتبقى ألوان الواجهات قابلة للتخصيص لكل وجهة.</small>
+    </details>`;
+  const signageControls = `
+    <details class="theme-custom-section"><summary>شاشة QR — ألوان وحجم الرمز وعناصر العرض</summary>${modeTabs("signage")}
+      <div class="theme-custom-grid">${numberField("components.signage.banner.light.height", "ارتفاع مساحة البانر", overrides.components?.signage?.banner?.light?.height ?? theme?.modes.light.components.banner.height, 120, 1200)}${numberField("components.signage.banner.light.radius", "استدارة البانر", overrides.components?.signage?.banner?.light?.radius ?? theme?.modes.light.components.banner.radius, 0, 32)}${numberField("components.signage.qr.light.size", "حجم رمز QR", overrides.components?.signage?.qr?.light?.size ?? theme?.modes.light.components.qr.size, 80, 600)}${numberField("components.signage.qr.light.padding", "حشو رمز QR", overrides.components?.signage?.qr?.light?.padding ?? theme?.modes.light.components.qr.padding, 0, 56)}${numberField("components.signage.qr.light.radius", "استدارة الرمز", overrides.components?.signage?.qr?.light?.radius ?? theme?.modes.light.components.qr.radius, 0, 32)}${colorField("components.signage.qr.light.background", "خلفية رمز QR النهاري", overrides.components?.signage?.qr?.light?.background ?? theme?.modes.light.components.qr.background)}${colorField("components.signage.qr.dark.background", "خلفية رمز QR الليلي", overrides.components?.signage?.qr?.dark?.background ?? theme?.modes.dark.components.qr.background)}</div>
+      <div class="theme-custom-toggles">${toggle("surfaces.signage.light.visibility.banner", "إظهار البانر")}${toggle("surfaces.signage.light.visibility.bannerTitle", "إظهار عنوان البانر")}${toggle("surfaces.signage.light.visibility.bannerCopy", "إظهار وصف البانر")}${toggle("surfaces.signage.light.visibility.screenBannerImage", "إظهار صورة البانر")}${toggle("surfaces.signage.light.visibility.screenBrand", "إظهار هوية المتجر")}${toggle("surfaces.signage.light.visibility.screenFooter", "إظهار التذييل")}${toggle("surfaces.signage.light.visibility.screenOrderLabel", "إظهار عنوان الطلب")}${toggle("surfaces.signage.light.visibility.screenOrderNumber", "إظهار رقم الطلب")}${toggle("surfaces.signage.light.visibility.screenOrderCustomer", "إظهار اسم العميل")}${toggle("surfaces.signage.light.visibility.screenOrderStatus", "إظهار حالة الطلب")}${toggle("surfaces.signage.light.visibility.screenQr", "إظهار رمز QR")}</div>
+    </details>`;
+  const cardNames = { brand: "هوية المتجر", orderNumber: "رقم الطلب", customerName: "اسم العميل", logo: "الشعار", divider: "الفاصل", item: "تفاصيل الطلب", prepTime: "مدة التحضير", status: "حالة الطلب", progress: "خطوات الطلب", notifications: "مجموعة الإشعارات", notificationButton: "زر الإشعار", notificationHint: "نص مساعدة الإشعار", sound: "مجموعة الصوت", soundButton: "زر الصوت", soundHint: "نص مساعدة الصوت", completion: "مجموعة الشكر والتقييم", completionMark: "علامة الإكمال", completionTitle: "رسالة الشكر", reviewPrompt: "نص التقييم", reviewButton: "زر تقييم Google" };
+  const elements = Object.entries(cardNames).map(([id, label], index) => {
+    const path = `components.customerCard.card.light.elements.${id}`;
+    const current = overrides.components?.customerCard?.card?.light?.elements?.[id] || theme?.modes.light.components.card.elements[id] || {};
+    return `<details class="theme-custom-element"><summary>${label}</summary>${toggle(`${path}.visible`, `إظهار ${label}`, true)}<div class="theme-custom-grid">${numberField(`${path}.order`, "الترتيب", current.order ?? index + 1, 1, 14)}${numberField(`${path}.fontSize`, "حجم الخط (0 افتراضي)", current.fontSize ?? 0, 0, 48)}${numberField(`${path}.widthPercent`, "العرض (0 افتراضي)", current.widthPercent ?? 0, 0, 100)}${numberField(`${path}.padding`, "الحشو", current.padding ?? 0, 0, 56)}${numberField(`${path}.radius`, "استدارة العنصر", current.radius ?? 0, 0, 32)}${numberField(`${path}.marginTop`, "المسافة من الأعلى", current.marginTop ?? 0, 0, 64)}</div></details>`;
+  }).join("");
+  const cardControls = `
+    <details class="theme-custom-section"><summary>بطاقة العميل — ألوان ومقاسات وإظهار وترتيب العناصر</summary>${modeTabs("customerCard")}
+      <div class="theme-custom-grid">${numberField("components.customerCard.card.light.customerCardRadius", "استدارة البطاقة", overrides.components?.customerCard?.card?.light?.customerCardRadius ?? theme?.modes.light.components.card.customerCardRadius, 0, 48)}${numberField("components.customerCard.card.light.customerCardPadding", "حشو البطاقة", overrides.components?.customerCard?.card?.light?.customerCardPadding ?? theme?.modes.light.components.card.customerCardPadding, 0, 56)}${numberField("components.customerCard.card.light.radius", "استدارة العناصر", overrides.components?.customerCard?.card?.light?.radius ?? theme?.modes.light.components.card.radius, 0, 32)}</div>
+      <div class="theme-custom-elements">${elements}</div><small>حجم العنصر 0 يعني استخدام الحجم الافتراضي. تغييرات الإظهار والترتيب تنعكس على بطاقة العميل الفعلية بعد مسح QR.</small>
+    </details>`;
+  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${storeControls}${signageControls}${cardControls}</section>`;
+}
+/** يقرأ حقول محرر الواجهات ويبني بنية التخصيص التي يتحقق منها الخادم. */
+function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces = true) {
+  const result = JSON.parse(JSON.stringify(previous || {})),
+    storeSurfaces = ["dashboard", "orders", "menu", "design", "chats", "settings"];
+  const assign = (path, value) => {
+    const parts = path.split("."), surfaceIndex = parts.indexOf("dashboard");
+    const isTypography = parts.includes("typography");
+    const destinations =
+      surfaceIndex >= 0 && replicateStoreSurfaces
+        ? isTypography
+          ? [...storeSurfaces, "signage", "customerCard"]
+          : storeSurfaces
+        : surfaceIndex >= 0 && isTypography
+          ? ["dashboard", "login"]
+          : [null];
+    for (const surface of destinations) {
+      const current = [...parts];
+      if (surface) current[surfaceIndex] = surface;
+      const lightIndex = current.indexOf("light"), isColor = current.includes("colors");
+      const write = (targetPath, targetValue) => {
+        let node = result;
+        const keys = targetPath.split(".");
+        for (const key of keys.slice(0, -1)) node = node[key] ||= {};
+        node[keys.at(-1)] = targetValue;
+      };
+      write(current.join("."), value);
+      if (lightIndex >= 0 && !isColor) {
+        const dark = [...current];
+        dark[lightIndex] = "dark";
+        write(dark.join("."), value);
+      }
+    }
+  };
+  form.querySelectorAll("[data-theme-path]").forEach((input) => {
+    const numeric = ["number", "range"].includes(input.type) && !input.dataset.themePath.endsWith(".order");
+    const value = input.type === "checkbox" ? input.checked : numeric ? Number(input.value) : input.value;
+    const initial = input.type === "checkbox" ? input.dataset.themeInitial === "true" : numeric ? Number(input.dataset.themeInitial) : input.dataset.themeInitial;
+    if (value === initial) return;
+    assign(input.dataset.themePath, value);
+  });
+  return result;
+}
+/** محرر ألوان ومقاسات وإظهار أقسام لوحة السوبر أدمن. */
+function adminCustomizationFields(settings = {}) {
+  const theme = window.ThemeSystem.FIXED_THEMES.find((entry) => entry.id === settings.adminTheme)?.config || window.ThemeSystem.DEFAULT_THEME,
+    overrides = settings.adminThemeOverrides || {},
+    palette = [
+      ["background", "خلفية الصفحة"], ["backgroundSubtle", "الخلفية الثانوية"],
+      ["text", "النص"], ["textSecondary", "النص الثانوي"], ["muted", "النص الخافت"],
+      ["accent", "اللون الأساسي"], ["accentText", "نص اللون الأساسي"], ["card", "البطاقات"],
+      ["panel", "اللوحة"], ["panelText", "نص اللوحة"], ["sidebar", "خلفية القائمة"],
+      ["sidebarText", "نص القائمة"], ["sidebarActive", "القسم النشط"],
+      ["sidebarActiveText", "نص القسم النشط"], ["border", "الحدود"],
+      ["success", "النجاح"], ["warning", "التحذير"], ["error", "الخطأ"], ["info", "المعلومات"],
+    ];
+  const paletteFields = (surface, mode) => palette.map(([key, label]) => {
+    const value = overrides.surfaces?.[surface]?.[mode]?.colors?.[key] ?? theme.modes[mode].colors[key];
+    return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="surfaces.${surface}.${mode}.colors.${key}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
+  }).join("");
+  const number = (key, label, min, max, fallback) => {
+    const value = (key === "layout" ? overrides.surfaces?.dashboard?.light?.layout?.[label] : overrides.components?.dashboard?.[key]?.light?.[label]) ?? fallback;
+    const fieldName = key === "layout" ? "عرض القائمة الجانبية" : label === "height" ? "ارتفاع الأزرار" : label === "fontSize" ? "حجم نص الأزرار" : label === "radius" ? (key === "button" ? "استدارة الأزرار" : "استدارة البطاقات") : "حشو البطاقات";
+    return `<label class="theme-custom-control"><span>${fieldName}</span><input class="input" type="number" data-theme-path="${key === "layout" ? `surfaces.dashboard.light.layout.${label}` : `components.dashboard.${key}.light.${label}`}" data-theme-initial="${esc(value)}" value="${esc(value)}" min="${min}" max="${max}" step="1"></label>`;
+  };
+  const toggle = (path, label, defaultValue = true) => {
+    const parts = path.split("."), key = parts.pop(), value = parts.reduce((node, part) => node?.[part], overrides)?.[key] ?? defaultValue;
+    return `<label class="check-option"><input type="checkbox" data-theme-path="${path}" data-theme-initial="${value ? "true" : "false"}" ${value ? "checked" : ""}> ${label}</label>`;
+  };
+  const loginNumber = (component, key, label, min, max, fallback) => {
+    const value = overrides.components?.login?.[component]?.light?.[key] ?? fallback;
+    return `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" data-theme-path="components.login.${component}.light.${key}" data-theme-initial="${esc(value)}" value="${esc(value)}" min="${min}" max="${max}" step="1"></label>`;
+  };
+  const fontSelect = (field, label) => {
+    const value = overrides.surfaces?.dashboard?.light?.typography?.[field] ?? theme.modes.light.typography[field];
+    return `<label class="theme-custom-control"><span>${label}</span><select class="input" data-theme-path="surfaces.dashboard.light.typography.${field}" data-theme-initial="${esc(value)}">${THMANYAH_FONTS.map(([id, name]) => `<option value="${id}" ${value === id ? "selected" : ""}>${name}</option>`).join("")}</select></label>`;
+  };
+  const glassRange = (field, label, min, max) => {
+    const value = overrides.components?.dashboard?.modal?.light?.[field] ?? theme.modes.light.components.modal[field];
+    return `<label class="theme-custom-control"><span>${label} <output>${value}%</output></span><input type="range" min="${min}" max="${max}" value="${value}" data-theme-path="components.dashboard.modal.light.${field}" data-theme-initial="${value}"></label>`;
+  };
+  const blurRange = (field, label) => {
+    const value = overrides.components?.dashboard?.modal?.light?.[field] ?? theme.modes.light.components.modal[field];
+    return `<label class="theme-custom-control"><span>${label} <output>${value}px</output></span><input type="range" min="0" max="36" value="${value}" data-theme-path="components.dashboard.modal.light.${field}" data-theme-initial="${value}"></label>`;
+  };
+  return `<section class="panel card form-stack theme-customizer"><h2 class="section-title">تخصيص لوحة الأدمن وصفحة الدخول</h2><p class="section-sub">كل وجهة لها ألوان مستقلة للوضعين النهاري والليلي. تخصيص الدخول يظهر قبل تسجيل الدخول.</p><details class="theme-custom-section" open><summary>لوحة الأدمن — الألوان</summary><div class="theme-custom-mode"><fieldset><legend>الوضع النهاري</legend><div class="theme-custom-grid">${paletteFields("dashboard", "light")}</div></fieldset><fieldset><legend>الوضع الليلي</legend><div class="theme-custom-grid">${paletteFields("dashboard", "dark")}</div></fieldset></div></details><details class="theme-custom-section" open><summary>لوحة الأدمن — المقاسات والعناصر</summary><div class="theme-custom-grid">${number("layout", "sidebarWidth", 180, 360, theme.modes.light.layout.sidebarWidth)}${number("card", "radius", 0, 32, theme.modes.light.components.card.radius)}${number("card", "padding", 0, 56, theme.modes.light.components.card.padding)}${number("button", "height", 28, 80, theme.modes.light.components.button.height)}${number("button", "radius", 0, 32, theme.modes.light.components.button.radius)}${number("button", "fontSize", 10, 40, theme.modes.light.components.button.fontSize)}</div><div class="theme-custom-grid">${fontSelect("bodyFont", "خط نصوص المنصة")}${fontSelect("headingFont", "خط عناوين المنصة")}${fontSelect("numberFont", "خط أرقام المنصة")}</div><details class="theme-custom-section"><summary>النوافذ الزجاجية — درجة الشفافية والوضوح</summary><div class="theme-custom-grid">${glassRange("surfaceOpacity", "عتامة خلفية النافذة (الأعلى أقل شفافية)", 20, 100)}${glassRange("backdropOpacity", "تعتيم ما خلف النافذة", 0, 95)}${blurRange("surfaceBlur", "تمويه زجاج النافذة")}${blurRange("backdropBlur", "تمويه الخلفية خلف النافذة")}</div><small>تُطبّق إعدادات الزجاج على نوافذ لوحة الأدمن والمتاجر. ارفع عتامة النافذة لزيادة وضوحها، وعدّل عتامة وتمويه الخلفية بشكل مستقل.</small></details><div class="theme-custom-toggles">${toggle("surfaces.dashboard.light.layout.showSidebar", "إظهار القائمة الجانبية")}${toggle("surfaces.dashboard.light.layout.showLogo", "إظهار الشعار")}${toggle("surfaces.dashboard.light.layout.showStoreName", "إظهار اسم المنصة")}${toggle("surfaces.dashboard.light.visibility.adminStats", "إظهار الإحصاءات")}${toggle("surfaces.dashboard.light.visibility.adminStoreList", "إظهار قائمة المتاجر")}${toggle("surfaces.dashboard.light.visibility.adminHeaderDescription", "إظهار وصف الصفحة")}</div></details><details class="theme-custom-section" open><summary>صفحة تسجيل الدخول — الألوان النهارية والليلية</summary><div class="theme-custom-mode"><fieldset><legend>الوضع النهاري</legend><div class="theme-custom-grid">${paletteFields("login", "light")}</div></fieldset><fieldset><legend>الوضع الليلي</legend><div class="theme-custom-grid">${paletteFields("login", "dark")}</div></fieldset></div><div class="theme-custom-grid">${loginNumber("card", "radius", "استدارة بطاقة الدخول", 0, 32, theme.modes.light.components.card.radius)}${loginNumber("card", "padding", "حشو بطاقة الدخول", 0, 56, theme.modes.light.components.card.padding)}${loginNumber("button", "height", "ارتفاع زر الدخول", 28, 80, theme.modes.light.components.button.height)}${loginNumber("button", "radius", "استدارة زر الدخول", 0, 32, theme.modes.light.components.button.radius)}${loginNumber("button", "fontSize", "حجم نص زر الدخول", 10, 40, theme.modes.light.components.button.fontSize)}${loginNumber("input", "height", "ارتفاع حقول الدخول", 28, 80, theme.modes.light.components.input.height)}</div><div class="theme-custom-toggles">${toggle("surfaces.login.light.layout.showLogo", "إظهار شعار صفحة الدخول")}${toggle("surfaces.login.light.layout.showStoreName", "إظهار اسم الموقع في صفحة الدخول")}</div></details><div class="row-actions"><button class="button primary" id="saveAdminCustomization" type="button">حفظ تخصيص الأدمن والدخول</button><button class="button soft" id="resetAdminCustomization" type="button">إرجاع التخصيص للافتراضي</button></div></section>`;
 }
 /** نموذج إنشاء متجر أو تحرير إعداداته عبر واجهات الأدمن المحمية. */
 function shopModal(shop = null) {
   const editing = !!shop,
     orderMode = shop?.orderMode || "catalog",
     selectedThemeId = isKnownTheme(shop?.theme) ? shop.theme : "stap-default",
-    themeChoices = (window.themeCatalog || []).map((theme) =>
-      `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
-    ).join(""),
+    themeChoices = (window.themeCatalog || [])
+      .map(
+        (theme) =>
+          `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
+      )
+      .join(""),
     sections = shop?.visibleSections || ["home", "menu", "design"],
-    defaultExpiry = new Date(Date.now() + 30 * 86400000)
-      .toISOString()
-      .slice(0, 10),
-    subscriptionEndDate =
-      shop?.subscriptionEndDate || (!editing ? defaultExpiry : "");
+    defaultExpiry = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+    subscriptionEndDate = shop?.subscriptionEndDate || (!editing ? defaultExpiry : "");
   const host = document.createElement("div");
   host.className = "modal-backdrop";
-  host.innerHTML = `<form class="modal form-stack shop-admin-modal" id="shopForm" method="post" action="/"><div class="modal-head"><div><h2>${editing ? "إدارة كاملة للمتجر" : "إنشاء مساحة متجر"}</h2><p>${editing ? "إعداد الحساب والمظهر والصلاحيات والصور." : "بيانات الدخول ورابط المتجر تنشأ فور الحفظ."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></div><div class="field"><label>اسم المتجر</label><input class="input" name="name" value="${esc(shop?.name || "")}" placeholder="مثال: مقهى ندى" required minlength="2"></div><div class="form-grid"><div class="field"><label>اسم المستخدم</label><input class="input" name="username" value="${esc(shop?.username || "")}" placeholder="nada.cafe" required pattern="[A-Za-z0-9_.-]{3,40}"></div><div class="field"><label>${editing ? "كلمة مرور جديدة (اتركها فارغة للإبقاء عليها)" : "كلمة المرور"}</label><input class="input" name="password" type="password" minlength="8" maxlength="128" placeholder="8 خانات على الأقل" ${editing ? "" : "required"}></div></div><div class="field"><label for="subscriptionEndDate">انتهاء الاشتراك (بتوقيت الرياض)</label><input class="input" id="subscriptionEndDate" name="subscriptionEndDate" type="date" value="${esc(subscriptionEndDate)}" required><small>يظل المتجر فعالًا حتى نهاية اليوم المحدد. يظهر تنبيه لصاحب المتجر خلال آخر 5 أيام.</small></div><div class="field"><label>طريقة استقبال الطلبات</label><input type="hidden" name="orderMode" value="${orderMode}"><div class="mode-options"><button type="button" class="mode-card ${orderMode === "catalog" ? "selected" : ""}" data-order-mode="catalog"><strong>قائمة أصناف</strong><small>اختيار أصناف قابلة للبحث</small></button><button type="button" class="mode-card ${orderMode === "custom" ? "selected" : ""}" data-order-mode="custom"><strong>طلب يدوي</strong><small>إدخال تفاصيل الطلب كتابةً</small></button></div></div><div class="field"><label>عبارة شاشة البانر</label><input class="input" name="bannerText" maxlength="90" value="${esc(shop?.bannerText || "أهلاً بك — اطلب واستمتع")}"></div><div class="field"><label>صورة بانر المتجر</label><input class="input" type="file" name="bannerFile" accept="image/jpeg,image/png,image/webp"><small>اختر صورتك؛ سيتم ضغطها تلقائيًا لتناسب الجوال والشاشة.</small><img class="shop-image-preview" data-preview="banner" src="${esc(shop?.bannerImage || "")}" alt="معاينة البنر" ${shop?.bannerImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearBanner"> إزالة صورة البنر</label></div><div class="field"><label>أيقونة المتجر</label><input class="input" type="file" name="iconFile" accept="image/jpeg,image/png,image/webp"><small>تظهر في بطاقة المتجر وشاشة الطلب.</small><img class="shop-icon-preview" data-preview="icon" src="${esc(shop?.iconImage || "")}" alt="معاينة الأيقونة" ${shop?.iconImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearIcon"> إزالة الأيقونة</label></div><div class="field"><label>أقسام المتجر الظاهرة لصاحب المتجر</label><div class="section-visibility">${[
+  host.innerHTML = `<form class="modal form-stack shop-admin-modal" id="shopForm" method="post" action="/"><div class="modal-head"><div><h2>${editing ? "إدارة كاملة للمتجر" : "إنشاء مساحة متجر"}</h2><p>${editing ? "إعداد الحساب والمظهر والصلاحيات والصور." : "بيانات الدخول ورابط المتجر تنشأ فور الحفظ."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close", 18)}</button></div><div class="field"><label>اسم المتجر</label><input class="input" name="name" value="${esc(shop?.name || "")}" placeholder="مثال: مقهى ندى" required minlength="2"></div><div class="form-grid"><div class="field"><label>اسم المستخدم</label><input class="input" name="username" value="${esc(shop?.username || "")}" placeholder="nada.cafe" required pattern="[A-Za-z0-9_.-]{3,40}"></div><div class="field"><label>${editing ? "كلمة مرور جديدة (اتركها فارغة للإبقاء عليها)" : "كلمة المرور"}</label><input class="input" name="password" type="password" minlength="8" maxlength="128" placeholder="8 خانات على الأقل" ${editing ? "" : "required"}></div></div><div class="field"><label for="subscriptionEndDate">انتهاء الاشتراك (بتوقيت الرياض)</label><input class="input" id="subscriptionEndDate" name="subscriptionEndDate" type="date" value="${esc(subscriptionEndDate)}" required><small>يظل المتجر فعالًا حتى نهاية اليوم المحدد. يظهر تنبيه لصاحب المتجر خلال آخر 5 أيام.</small></div><div class="field"><label>طريقة استقبال الطلبات</label><input type="hidden" name="orderMode" value="${orderMode}"><div class="mode-options"><button type="button" class="mode-card ${orderMode === "catalog" ? "selected" : ""}" data-order-mode="catalog"><strong>قائمة أصناف</strong><small>اختيار أصناف قابلة للبحث</small></button><button type="button" class="mode-card ${orderMode === "custom" ? "selected" : ""}" data-order-mode="custom"><strong>طلب يدوي</strong><small>إدخال تفاصيل الطلب كتابةً</small></button></div></div><div class="field"><label>عبارة شاشة البانر</label><input class="input" name="bannerText" maxlength="90" value="${esc(shop?.bannerText || "أهلاً بك — اطلب واستمتع")}"></div><div class="field"><label>صورة بانر المتجر</label><input class="input" type="file" name="bannerFile" accept="image/jpeg,image/png,image/webp"><small>اختر صورتك؛ سيتم ضغطها تلقائيًا لتناسب الجوال والشاشة.</small><img class="shop-image-preview" data-preview="banner" src="${esc(shop?.bannerImage || "")}" alt="معاينة البنر" ${shop?.bannerImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearBanner"> إزالة صورة البنر</label></div><div class="field"><label>أيقونة المتجر</label><input class="input" type="file" name="iconFile" accept="image/jpeg,image/png,image/webp"><small>تظهر في بطاقة المتجر وشاشة الطلب.</small><img class="shop-icon-preview" data-preview="icon" src="${esc(shop?.iconImage || "")}" alt="معاينة الأيقونة" ${shop?.iconImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearIcon"> إزالة الأيقونة</label></div><div class="field"><label>أقسام المتجر الظاهرة لصاحب المتجر</label><div class="section-visibility">${[
     ["home", "الطلبات الحالية"],
     ["menu", "قائمة الأصناف"],
     ["design", "تصميم المتجر"],
@@ -1502,19 +1666,15 @@ function shopModal(shop = null) {
       "",
     )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>يختار الأدمن واحدًا من أربعة تصاميم ثابتة. الثيم نفسه ينسّق لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
+  host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
   host.querySelectorAll('input[name="theme"]').forEach((input) => {
     input.addEventListener("change", () => {
       host.querySelectorAll('input[name="theme"]').forEach((other) => {
-        other.closest(".fixed-theme-choice")?.classList.toggle(
-          "selected",
-          other.checked,
-        );
+        other.closest(".fixed-theme-choice")?.classList.toggle("selected", other.checked);
       });
     });
   });
-  const sectionField = host
-      .querySelector('[name="visibleSections"]')
-      .closest(".field"),
+  const sectionField = host.querySelector('[name="visibleSections"]').closest(".field"),
     chatField = document.createElement("div");
   chatField.className = "field";
   chatField.innerHTML = `<label>محادثة الأدمن</label><label class="check-option"><input type="checkbox" name="chatEnabled" ${shop?.chatEnabled === false ? "" : "checked"}> إظهار التواصل لصاحب المتجر</label><small>يمكن تفعيل المحادثة أو إيقافها لهذا المتجر بشكل مستقل.</small>`;
@@ -1527,8 +1687,7 @@ function shopModal(shop = null) {
   host.querySelectorAll("[data-order-mode]").forEach(
     (b) =>
       (b.onclick = () => {
-        host.querySelector('input[name="orderMode"]').value =
-          b.dataset.orderMode;
+        host.querySelector('input[name="orderMode"]').value = b.dataset.orderMode;
         host
           .querySelectorAll("[data-order-mode]")
           .forEach((x) => x.classList.toggle("selected", x === b));
@@ -1539,9 +1698,7 @@ function shopModal(shop = null) {
     ["iconFile", "iconImage", 512],
   ]) {
     const input = host.querySelector(`[name="${field}"]`),
-      preview = host.querySelector(
-        `[data-preview="${key === "bannerImage" ? "banner" : "icon"}"]`,
-      );
+      preview = host.querySelector(`[data-preview="${key === "bannerImage" ? "banner" : "icon"}"]`);
     input.onchange = async () => {
       try {
         const data = await compressShopImage(input.files[0], side);
@@ -1555,9 +1712,7 @@ function shopModal(shop = null) {
       }
     };
   }
-  host
-    .querySelectorAll("[data-close]")
-    .forEach((b) => (b.onclick = () => host.remove()));
+  host.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => host.remove()));
   host.onclick = (e) => {
     if (e.target === host) host.remove();
   };
@@ -1574,10 +1729,7 @@ function shopModal(shop = null) {
     if (saving) return;
     if (!form.reportValidity()) {
       const invalid = form.querySelector(":invalid");
-      toast(
-        invalid?.validationMessage ||
-          "تحقق من الحقول المطلوبة ثم أعد المحاولة.",
-      );
+      toast(invalid?.validationMessage || "تحقق من الحقول المطلوبة ثم أعد المحاولة.");
       invalid?.focus();
       return;
     }
@@ -1593,11 +1745,12 @@ function shopModal(shop = null) {
         orderMode: field("orderMode").value,
         bannerText: field("bannerText").value.trim(),
         chatEnabled: field("chatEnabled").checked,
-        visibleSections: [
-          ...form.querySelectorAll('[name="visibleSections"]:checked'),
-        ].map((x) => x.value),
+        visibleSections: [...form.querySelectorAll('[name="visibleSections"]:checked')].map(
+          (x) => x.value,
+        ),
         customerCardStyle: field("customerCardStyle").value,
         theme: field("theme").value,
+          themeOverrides: collectShopThemeOverrides(form, shop?.themeOverrides || {}),
       };
       if (field("password").value) body.password = field("password").value;
       for (const [fileName, key, clearName, side] of [
@@ -1605,16 +1758,10 @@ function shopModal(shop = null) {
         ["iconFile", "iconImage", "clearIcon", 512],
         ["logoLightFile", "logoLight", "clearLogoLight", 700],
         ["logoDarkFile", "logoDark", "clearLogoDark", 700],
-        [
-          "cardBackgroundFile",
-          "cardBackgroundImage",
-          "clearCardBackground",
-          1440,
-        ],
+        ["cardBackgroundFile", "cardBackgroundImage", "clearCardBackground", 1440],
       ]) {
         const input = field(fileName);
-        if (input?.files[0])
-          body[key] = await compressShopImage(input.files[0], side);
+        if (input?.files[0]) body[key] = await compressShopImage(input.files[0], side);
         else if (field(clearName)?.checked) body[key] = "";
       }
       if (editing)
@@ -1665,12 +1812,10 @@ function bindShopDesignFields(host, shop = {}) {
 /** يتيح تعديل قائمة أصناف المتجر حسب الصلاحيات التي يفرضها الخادم. */
 async function catalogDialog(shop, admin) {
   if (!shop) return;
-  const base = admin
-    ? `/api/admin/shops/${encodeURIComponent(shop.id)}/items`
-    : "/api/shop/items";
+  const base = admin ? `/api/admin/shops/${encodeURIComponent(shop.id)}/items` : "/api/shop/items";
   const host = document.createElement("div");
   host.className = "modal-backdrop";
-  host.innerHTML = `<section class="modal form-stack catalog-modal"><div class="modal-head"><div><h2>أصناف ${esc(shop.name)}</h2><p>أضف المنتجات وحدد مدة تحضير كل صنف.</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></div><form id="itemForm" class="item-form"><input type="hidden" name="id"><div class="form-grid"><div class="field"><label>اسم الصنف</label><input class="input" name="name" placeholder="مثال: لاتيه بارد" required minlength="2"></div><div class="field"><label>التصنيف</label><input class="input" name="category" placeholder="قهوة" maxlength="35"></div></div><div class="form-grid"><div class="field"><label>مدة التحضير (دقائق)</label><input class="input" name="prepMinutes" type="number" min="1" max="180" value="4" required></div><button class="button primary" type="submit" id="itemSave">${window.StepIcons.svg("plus",18)} إضافة الصنف</button></div></form><div class="eyebrow">الأصناف المتاحة</div><div class="catalog-list" id="catalogList"><div class="loading-row">جاري تحميل القائمة…</div></div></section>`;
+  host.innerHTML = `<section class="modal form-stack catalog-modal"><div class="modal-head"><div><h2>أصناف ${esc(shop.name)}</h2><p>أضف المنتجات وحدد مدة تحضير كل صنف.</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close", 18)}</button></div><form id="itemForm" class="item-form"><input type="hidden" name="id"><div class="form-grid"><div class="field"><label>اسم الصنف</label><input class="input" name="name" placeholder="مثال: لاتيه بارد" required minlength="2"></div><div class="field"><label>التصنيف</label><input class="input" name="category" placeholder="قهوة" maxlength="35"></div></div><div class="form-grid"><div class="field"><label>مدة التحضير (دقائق)</label><input class="input" name="prepMinutes" type="number" min="1" max="180" value="4" required></div><button class="button primary" type="submit" id="itemSave">${window.StepIcons.svg("plus", 18)} إضافة الصنف</button></div></form><div class="eyebrow">الأصناف المتاحة</div><div class="catalog-list" id="catalogList"><div class="loading-row">جاري تحميل القائمة…</div></div></section>`;
   document.body.append(host);
   host.querySelector("[data-close]").onclick = () => host.remove();
   host.onclick = (e) => {
@@ -1683,11 +1828,8 @@ async function catalogDialog(shop, admin) {
     imagePicker = document.createElement("div");
   imagePicker.className = "field catalog-image-field";
   imagePicker.innerHTML = `<label for="itemImage">صورة الصنف</label><select class="input" name="image" id="itemImage">${catalogPhotos.map((src, index) => `<option value="${src}">${photoLabels[index]}</option>`).join("")}</select><img class="catalog-image-preview" src="${catalogPhotos[0]}" alt="معاينة صورة الصنف">`;
-  form
-    .querySelector(".form-grid")
-    .insertAdjacentElement("afterend", imagePicker);
-  field("image").onchange = () =>
-    (imagePicker.querySelector("img").src = field("image").value);
+  form.querySelector(".form-grid").insertAdjacentElement("afterend", imagePicker);
+  field("image").onchange = () => (imagePicker.querySelector("img").src = field("image").value);
   const refresh = async () => {
     const { items } = await api(base);
     list.innerHTML = items.length
@@ -1758,7 +1900,7 @@ async function catalogDialog(shop, admin) {
       field("prepMinutes").value = 4;
       field("image").value = catalogPhotos[0];
       imagePicker.querySelector("img").src = field("image").value;
-      host.querySelector("#itemSave").innerHTML = `${window.StepIcons.svg("plus",18)} إضافة الصنف`;
+      host.querySelector("#itemSave").innerHTML = `${window.StepIcons.svg("plus", 18)} إضافة الصنف`;
       refresh();
       toast(id ? "حُفظ الصنف" : "أُضيف الصنف");
     } catch (err) {
@@ -1778,9 +1920,7 @@ async function storeOrderModal(user, adminShop = null) {
   let shop;
   try {
     if (adminShop) {
-      const catalog = await api(
-        `/api/admin/shops/${encodeURIComponent(adminShop.id)}/items`,
-      );
+      const catalog = await api(`/api/admin/shops/${encodeURIComponent(adminShop.id)}/items`);
       shop = {
         ...adminShop,
         items: (catalog.items || []).filter((item) => item.active !== false),
@@ -1802,11 +1942,9 @@ async function storeOrderModal(user, adminShop = null) {
   const host = document.createElement("div");
   host.className = "modal-backdrop";
   const custom = shop.orderMode === "custom";
-  host.innerHTML = `<section class="modal form-stack store-order-modal"><div class="modal-head"><div><h2>إنشاء طلب جديد</h2><p>${custom ? "أدخل اسم العميل وتفاصيل الطلب." : "ابحث عن الأصناف وحدد الكمية قبل إرسال الطلب."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close",18)}</button></div><form id="storeOrderForm" class="form-stack"><div class="field"><label for="storeCustomerName">اسم العميل</label><input class="input" id="storeCustomerName" name="customerName" maxlength="60" placeholder="مثال: أحمد" required minlength="2"></div>${custom ? `<div class="field"><label for="storeCustomItem">تفاصيل الطلب</label><textarea class="input" id="storeCustomItem" name="item" rows="3" maxlength="180" placeholder="اكتب تفاصيل الطلب…" required minlength="2"></textarea></div>` : `<label class="search-box"><span>${window.StepIcons.svg("search",18)}</span><input class="input" id="storeItemSearch" type="search" placeholder="ابحث عن صنف…" autocomplete="off"></label><div class="category-chips" id="storeCategoryChips"></div><div class="store-product-grid" id="storeProductGrid"></div><div class="store-basket" id="storeBasket"><span>لم يتم اختيار أصناف</span></div>`}<div class="modal-actions"><button class="button primary" id="storeSubmit" type="submit" ${custom ? "" : "disabled"}>إنشاء الطلب</button><button class="button soft" type="button" data-close>إلغاء</button></div></form></section>`;
+  host.innerHTML = `<section class="modal form-stack store-order-modal"><div class="modal-head"><div><h2>إنشاء طلب جديد</h2><p>${custom ? "أدخل اسم العميل وتفاصيل الطلب." : "ابحث عن الأصناف وحدد الكمية قبل إرسال الطلب."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close", 18)}</button></div><form id="storeOrderForm" class="form-stack"><div class="field"><label for="storeCustomerName">اسم العميل</label><input class="input" id="storeCustomerName" name="customerName" maxlength="60" placeholder="مثال: أحمد" required minlength="2"></div>${custom ? `<div class="field"><label for="storeCustomItem">تفاصيل الطلب</label><textarea class="input" id="storeCustomItem" name="item" rows="3" maxlength="180" placeholder="اكتب تفاصيل الطلب…" required minlength="2"></textarea></div>` : `<label class="search-box"><span>${window.StepIcons.svg("search", 18)}</span><input class="input" id="storeItemSearch" type="search" placeholder="ابحث عن صنف…" autocomplete="off"></label><div class="category-chips" id="storeCategoryChips"></div><div class="store-product-grid" id="storeProductGrid"></div><div class="store-basket" id="storeBasket"><span>لم يتم اختيار أصناف</span></div>`}<div class="modal-actions"><button class="button primary" id="storeSubmit" type="submit" ${custom ? "" : "disabled"}>إنشاء الطلب</button><button class="button soft" type="button" data-close>إلغاء</button></div></form></section>`;
   document.body.append(host);
-  host
-    .querySelectorAll("[data-close]")
-    .forEach((b) => (b.onclick = () => host.remove()));
+  host.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => host.remove()));
   host.onclick = (e) => {
     if (e.target === host) host.remove();
   };
@@ -1823,10 +1961,7 @@ async function storeOrderModal(user, adminShop = null) {
       )
       .join("");
     const render = () => {
-      const q = host
-        .querySelector("#storeItemSearch")
-        .value.trim()
-        .toLocaleLowerCase("ar");
+      const q = host.querySelector("#storeItemSearch").value.trim().toLocaleLowerCase("ar");
       const matches = items.filter(
         (i) =>
           (category === "الكل" || i.category === category) &&
@@ -1836,7 +1971,7 @@ async function storeOrderModal(user, adminShop = null) {
         ? matches
             .map(
               (i) =>
-                `<article class="store-product"><div><strong>${esc(i.name)}</strong><small>${esc(i.category)} · ${i.prepMinutes} د</small></div><div class="quantity-control"><button type="button" data-minus="${esc(i.id)}" aria-label="تقليل">${window.StepIcons.svg("minus",16)}</button><span>${cart.get(i.id) || 0}</span><button type="button" data-plus="${esc(i.id)}" aria-label="زيادة">${window.StepIcons.svg("plus",16)}</button></div></article>`,
+                `<article class="store-product"><div><strong>${esc(i.name)}</strong><small>${esc(i.category)} · ${i.prepMinutes} د</small></div><div class="quantity-control"><button type="button" data-minus="${esc(i.id)}" aria-label="تقليل">${window.StepIcons.svg("minus", 16)}</button><span>${cart.get(i.id) || 0}</span><button type="button" data-plus="${esc(i.id)}" aria-label="زيادة">${window.StepIcons.svg("plus", 16)}</button></div></article>`,
             )
             .join("")
         : `<div class="empty">لا توجد أصناف مطابقة.</div>`;
@@ -1850,9 +1985,7 @@ async function storeOrderModal(user, adminShop = null) {
       });
       const chosen = [...cart]
         .filter(([, n]) => n > 0)
-        .map(
-          ([id, n]) => `${esc(items.find((i) => i.id === id)?.name)} × ${n}`,
-        );
+        .map(([id, n]) => `${esc(items.find((i) => i.id === id)?.name)} × ${n}`);
       host.querySelector("#storeBasket").innerHTML = chosen.length
         ? `<strong>الأصناف المختارة</strong><span>${chosen.join("، ")}</span>`
         : "<span>لم يتم اختيار أصناف</span>";
@@ -1902,10 +2035,8 @@ async function storeOrderModal(user, adminShop = null) {
         slug,
         customerName: host.querySelector('[name="customerName"]').value.trim(),
       };
-      if (custom)
-        payload.item = host.querySelector('[name="item"]').value.trim();
-      else
-        payload.items = [...cart].map(([id, quantity]) => ({ id, quantity }));
+      if (custom) payload.item = host.querySelector('[name="item"]').value.trim();
+      else payload.items = [...cart].map(([id, quantity]) => ({ id, quantity }));
       const endpoint = adminShop
         ? `/api/admin/shops/${encodeURIComponent(adminShop.id)}/orders`
         : "/api/shop/orders";
@@ -1965,6 +2096,7 @@ function subscriptionNotice(info = {}) {
 /** يعرض لوحة المتجر حسب القسم المسموح ويحدّث الطلبات الحالية دوريًا. */
 async function storeView(page = "home", user) {
   window.currentUser = user;
+  document.body.dataset.userRole = "shop";
   delete document.documentElement.dataset.adminTheme;
   clearTimeout(window.storeTimer);
   const shop = (await api("/api/auth/me")).user;
@@ -1976,11 +2108,7 @@ async function storeView(page = "home", user) {
   window.storeInfo = storeConfig;
   window.themeData = storeConfig.themeData;
   setThemeCatalog(storeConfig.customThemes, storeConfig.customFonts);
-  const enabledSections = storeConfig.visibleSections || [
-    "home",
-    "menu",
-    "design",
-  ];
+  const enabledSections = storeConfig.visibleSections || ["home", "menu", "design"];
   document.body.dataset.disabledSections = ["home", "menu", "design"]
     .filter((section) => !enabledSections.includes(section))
     .join(" ");
@@ -1999,17 +2127,17 @@ async function storeView(page = "home", user) {
     }
   }
   document.body.className = themeClass(shop.theme);
+  document.body.dataset.storePage = page;
   applyStoreTheme(
     shop.theme,
     window.themeCatalog?.find((theme) => theme.id === shop.theme),
     page === "menu" ? "menu" : page === "design" ? "design" : "dashboard",
   );
   if (page === "menu") {
-    const body = `${sectionHead("قائمة الأصناف", "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.")}<div class="panel card catalog-manage"><div class="catalog-callout"><span class="shop-avatar">${window.StepIcons.svg("list",20)}</span><div><strong>أصناف متجرك</strong><small>تظهر الأصناف المتاحة للعميل مع البحث والتصنيف والمدة التقديرية.</small></div></div><button class="button primary" id="openCatalog">إدارة القائمة ${window.StepIcons.svg("arrow-left",18)}</button></div><div class="inline-alert" style="margin-top:13px">يمكن للأدمن أو صاحب المتجر إدارة الأصناف. إخفاء صنف يوقف ظهوره في الطلبات الجديدة، وتبقى الطلبات السابقة كما هي.</div>${subscriptionNotice(storeConfig)}`;
+    const body = `${sectionHead("قائمة الأصناف", "أدرج ما يبيعه متجرك وحدد تقدير وقت التحضير.")}<div class="panel card catalog-manage"><div class="catalog-callout"><span class="shop-avatar">${window.StepIcons.svg("list", 20)}</span><div><strong>أصناف متجرك</strong><small>تظهر الأصناف المتاحة للعميل مع البحث والتصنيف والمدة التقديرية.</small></div></div><button class="button primary" id="openCatalog">إدارة القائمة ${window.StepIcons.svg("arrow-left", 18)}</button></div><div class="inline-alert" style="margin-top:13px">يمكن للأدمن أو صاحب المتجر إدارة الأصناف. إخفاء صنف يوقف ظهوره في الطلبات الجديدة، وتبقى الطلبات السابقة كما هي.</div>${subscriptionNotice(storeConfig)}`;
     shell(user, "menu", body);
     document.getElementById("pageTitle").textContent = "قائمة الأصناف";
-    document.getElementById("openCatalog").onclick = () =>
-      catalogDialog(window.storeInfo, false);
+    document.getElementById("openCatalog").onclick = () => catalogDialog(window.storeInfo, false);
     return;
   }
   if (page === "design") {
@@ -2031,16 +2159,10 @@ async function storeView(page = "home", user) {
         for (const [field, key, clear, side] of [
           ["logoLightFile", "logoLight", "clearLogoLight", 700],
           ["logoDarkFile", "logoDark", "clearLogoDark", 700],
-          [
-            "cardBackgroundFile",
-            "cardBackgroundImage",
-            "clearCardBackground",
-            1440,
-          ],
+          ["cardBackgroundFile", "cardBackgroundImage", "clearCardBackground", 1440],
         ]) {
           const input = form.elements.namedItem(field);
-          if (input.files[0])
-            body[key] = await compressShopImage(input.files[0], side);
+          if (input.files[0]) body[key] = await compressShopImage(input.files[0], side);
           else if (form.elements.namedItem(clear).checked) body[key] = "";
         }
         await api("/api/shop/settings", { method: "PATCH", body: json(body) });
@@ -2065,19 +2187,17 @@ async function storeView(page = "home", user) {
     `<article class="order-card"><div class="order-no">#${esc(o.number)}</div><div><div class="order-title">${o.customerName ? `<span class="subtle">${esc(o.customerName)} · </span>` : ""}${esc(o.item)}</div><div class="order-meta">${new Date(o.createdAt).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })} · ${o.prepMinutes ? `تحضير نحو ${o.prepMinutes} د` : "طلب يدوي"}</div></div><div class="order-status ${o.status === "ready" ? "ready" : o.status === "preparing" ? "preparing" : ""}">${labels[o.status]}</div><div class="status-actions">${o.status === "queued" ? `<button class="button soft next-status" data-status="${esc(o.id)}" data-next="preparing">بدء التحضير</button>` : o.status === "preparing" ? `<button class="button lime next-status" data-status="${esc(o.id)}" data-next="ready">جاهز للاستلام</button>` : o.status === "ready" ? `<button class="button primary next-status" data-status="${esc(o.id)}" data-next="completed">تأكيد التسليم</button>` : ""}</div></article>`;
   const activeList = activeOrders.length
     ? activeOrders.map(renderOrder).join("")
-    : `<div class="panel empty active-empty"><strong>لا توجد طلبات قيد التنفيذ</strong><span>طلبات متجرك الجديدة ستظهر هنا.</span><button class="button primary" id="emptyCreateOrder">${window.StepIcons.svg("plus",18)} إنشاء طلب جديد</button></div>`;
+    : `<div class="panel empty active-empty"><strong>لا توجد طلبات قيد التنفيذ</strong><span>طلبات متجرك الجديدة ستظهر هنا.</span><button class="button primary" id="emptyCreateOrder">${window.StepIcons.svg("plus", 18)} إنشاء طلب جديد</button></div>`;
   const completedList = `<section class="completed-orders"><div class="completed-head"><strong>الطلبات المكتملة <span>${completedOrders.length}</span></strong><button class="mini-button del" id="clearCompleted" ${completedOrders.length ? "" : "disabled"}>تصفير المكتمل</button></div>${completedOrders.length ? `<details><summary>عرض الطلبات المكتملة</summary><div class="order-list">${completedOrders.map(renderOrder).join("")}</div></details>` : `<p class="completed-empty">لا توجد طلبات مكتملة حاليًا.</p>`}</section>`;
   const body = `${stats([
     ["طلبات اليوم", today, "منذ بداية اليوم"],
     ["طلبات جديدة", waiting, "بانتظار بدء التحضير"],
     ["قيد التحضير", prep, "اضغط عند الجاهزية"],
     ["جاهزة للاستلام", ready, "بانتظار التسليم"],
-  ])}<div class="current-orders-head">${sectionHead("الطلبات الحالية", "غيّر الحالة من بطاقة الطلب. حالة الطلب يديرها المتجر.", `<button class="button primary" id="createOrderBtn">${window.StepIcons.svg("plus",18)} طلب جديد</button>`)}</div><div class="order-list" id="ordersList">${activeList}</div>${completedList}<div class="grid content-grid"><aside><div class="panel card" style="margin-top:13px"><div class="eyebrow">روابط سريعة</div><div class="form-stack" style="margin-top:12px"><a class="button soft" target="_blank" href="/screen/${encodeURIComponent(window.storeInfo?.slug || "")}">شاشة البانر وQR ↗</a><button class="button soft" data-page="design">تخصيص الهوية</button><button class="button soft" data-page="menu">إدارة الأصناف</button></div></div></aside></div>${subscriptionNotice(window.storeInfo)}`;
+  ])}<div class="current-orders-head">${sectionHead("الطلبات الحالية", "غيّر الحالة من بطاقة الطلب. حالة الطلب يديرها المتجر.", `<button class="button primary" id="createOrderBtn">${window.StepIcons.svg("plus", 18)} طلب جديد</button>`)}</div><div class="order-list" id="ordersList">${activeList}</div>${completedList}<div class="grid content-grid quick-links-area"><aside><div class="panel card quick-links-panel"><div class="eyebrow">روابط سريعة</div><div class="form-stack quick-links-list"><a class="button soft quick-link-screen" target="_blank" href="/screen/${encodeURIComponent(window.storeInfo?.slug || "")}">شاشة البانر وQR ↗</a><button class="button soft quick-link-design" data-page="design">تخصيص الهوية</button><button class="button soft quick-link-menu" data-page="menu">إدارة الأصناف</button></div></div></aside></div>${subscriptionNotice(window.storeInfo)}`;
   shell(user, "home", body);
   document.getElementById("pageTitle").textContent = "إدارة الطلبات";
-  document
-    .getElementById("createOrderBtn")
-    ?.addEventListener("click", () => storeOrderModal(user));
+  document.getElementById("createOrderBtn")?.addEventListener("click", () => storeOrderModal(user));
   document
     .getElementById("emptyCreateOrder")
     ?.addEventListener("click", () => storeOrderModal(user));
@@ -2125,350 +2245,6 @@ async function storeView(page = "home", user) {
     .forEach((b) => (b.onclick = () => storeView("design", user)));
   window.storeTimer = setTimeout(() => storeView("home", user), 6000);
 }
-// -----------------------------------------------------------------------------
-// بطاقة العميل: عرض الطلب بعد المسح وتحديث حالته حتى رسالة الشكر والتقييم
-// -----------------------------------------------------------------------------
-function orderPage(id) {
-  if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
-  document.body.className = "customer-page";
-  window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork`;
-  app.innerHTML = `<main class="customer-shell" id="orderPage"><div class="customer-order-loading" id="orderLoading" role="status" aria-live="polite"><span class="customer-order-loading-mark" aria-hidden="true"></span><strong id="orderLoadingMessage">جارٍ تجهيز بطاقة طلبك…</strong><button class="button soft hidden" id="retryOrderLoad" type="button">إعادة المحاولة</button></div><article class="customer-ticket customer-card customer-card--09 hidden" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" id="enableNotify" type="button">${window.StepIcons.svg("bell",18)} فعّل تنبيه الجاهزية</button><p class="notification-hint" data-card-element="notificationHint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" id="enableSound" type="button" aria-pressed="false">${window.StepIcons.svg("volume",18)} فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark" aria-hidden="true">${window.StepIcons.svg("check",22)}</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt" id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" data-card-element="reviewButton" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ${window.StepIcons.svg("arrow-up-right",16)}</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
-  let lastOrderStatus = null;
-  const soundButton = document.getElementById("enableSound"),
-    soundHint = document.getElementById("soundHint");
-  soundButton.classList.add("hidden");
-  soundHint.classList.add("hidden");
-  document.getElementById("customerLanguage").append(languageToggle());
-  applyLanguage(document.body);
-  let orderDesignLoaded = false,
-    orderCardReady = false,
-    orderUpdateInFlight = false,
-    orderDesign = {};
-  const update = async () => {
-    if (orderUpdateInFlight) return;
-    orderUpdateInFlight = true;
-    try {
-      const response = await api(
-          `/api/public/orders/${encodeURIComponent(id)}${orderDesignLoaded ? "" : "?design=1"}`,
-        ),
-        { order } = response;
-      let shop = response.shop;
-      if (!orderDesignLoaded) orderDesign = { ...shop };
-      else shop = { ...shop, ...orderDesign };
-      orderDesignLoaded = true;
-      if (
-        customerReadySoundEnabled &&
-        order.status === "ready" &&
-        lastOrderStatus !== "ready"
-      )
-        void playReadySound().catch(() => {});
-      lastOrderStatus = order.status;
-      window.themeData = shop.themeData;
-      document.body.className = `customer-page ${themeClass(shop.theme)} customer-card-layout-${shop.customerCardStyle || "split"}`;
-      applyStoreTheme(shop.theme, shop.themeData, "customerCard");
-      const mode =
-        document.documentElement.dataset.themeMode === "dark"
-          ? "dark"
-          : "light";
-      window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork?mode=${mode}`;
-      if (shop.cardBackgroundImage)
-        document.documentElement.style.setProperty(
-          "--customer-card-art",
-          `url("${shop.cardBackgroundImage}")`,
-        );
-      else document.documentElement.style.removeProperty("--customer-card-art");
-      const orderLogo = document.getElementById("orderShopLogo"),
-        logoFrame = document.getElementById("orderShopLogoFrame"),
-        customerLogo =
-          shop[mode === "dark" ? "logoDark" : "logoLight"] ||
-          shop[mode === "dark" ? "logoLight" : "logoDark"] ||
-          shop.iconImage;
-      if (customerLogo) {
-        orderLogo.src = customerLogo;
-        orderLogo.alt = `شعار ${shop.name}`;
-        orderLogo.classList.remove("hidden");
-        logoFrame.classList.remove("hidden");
-      } else {
-        orderLogo.classList.add("hidden");
-        logoFrame.classList.add("hidden");
-      }
-      document.getElementById("orderShop").textContent = shop.name;
-      document.getElementById("orderNumber").textContent = order.number;
-      swapStatusText(
-        document.getElementById("orderStatus"),
-        order.status === "queued" ? "تم استلام الطلب" : order.statusLabel,
-      );
-      document.getElementById("orderCustomer").textContent = order.customerName
-        ? `باسم: ${order.customerName}`
-        : "";
-      document.getElementById("orderItem").textContent = order.item;
-      document.getElementById("prepEstimate").textContent = order.prepMinutes
-        ? `المدة التقديرية: ${order.prepMinutes} دقائق`
-        : "";
-      const currentStep = orderStates.indexOf(order.status),
-        isCompleted = order.status === "completed";
-      document.querySelectorAll("[data-progress]").forEach((el) => {
-        const step = orderStates.indexOf(el.dataset.progress),
-          done =
-            step >= 0 &&
-            (step < currentStep ||
-              (order.status === "ready" && step === currentStep) ||
-              (isCompleted && step === currentStep));
-        el.classList.toggle("done", done);
-        el.classList.toggle("current", step === currentStep && !isCompleted);
-      });
-      const canReview = isCompleted && !!shop.reviewUrl,
-        ticket = document.querySelector(".customer-ticket");
-      ticket.classList.toggle("is-completed", isCompleted);
-      document
-        .querySelector(".ticket-status-body")
-        .classList.toggle("hidden", isCompleted);
-      document
-        .getElementById("enableNotify")
-        .classList.toggle("hidden", isCompleted);
-      document
-        .getElementById("notifyHint")
-        .classList.toggle("hidden", isCompleted);
-      document
-        .getElementById("orderComplete")
-        .classList.toggle("hidden", !isCompleted);
-      document
-        .getElementById("reviewPrompt")
-        .classList.toggle("hidden", !canReview);
-      const review = document.getElementById("reviewBtn");
-      if (canReview) {
-        review.href = shop.reviewUrl;
-        review.classList.remove("hidden");
-      } else {
-        review.removeAttribute("href");
-        review.classList.add("hidden");
-      }
-      // لا نظهر البطاقة إلا بعد اكتمال بيانات الطلب والثيم الخاص بالمتجر.
-      orderCardReady = true;
-      ticket.classList.remove("hidden");
-      document.getElementById("orderLoading").classList.add("hidden");
-    } catch (e) {
-      if (!orderCardReady) {
-        document.getElementById("orderLoadingMessage").textContent =
-          e.message || "تعذر تحميل الطلب. تحقق من الاتصال ثم أعد المحاولة.";
-        document.getElementById("retryOrderLoad").classList.remove("hidden");
-      }
-    } finally {
-      orderUpdateInFlight = false;
-    }
-  };
-  document.getElementById("retryOrderLoad").onclick = () => update();
-  setupPush(id);
-  update();
-  if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
-  window.customerOrderPoll = setInterval(update, 3500);
-}
-function decodeVapidKey(base64) {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-}
-function playReadySound() {
-  const audio = document.getElementById("readySoundAudio");
-  if (!audio) return Promise.reject(new Error("Audio unavailable"));
-  if ("mediaSession" in navigator && "MediaMetadata" in window) {
-    const artworkUrl =
-      window.customerMediaArtworkUrl || "/assets/stap/app-icon-light.svg";
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: "طلب جاهز للاستلام",
-      artist: "",
-      album: "",
-      artwork: [
-        {
-          src: new URL(artworkUrl, window.location.href).href,
-          sizes: "512x512",
-        },
-        {
-          src: new URL("/assets/stap/app-icon-light.svg", window.location.href)
-            .href,
-          sizes: "320x320",
-        },
-      ],
-    });
-    navigator.mediaSession.playbackState = "playing";
-    if (!audio.dataset.mediaSessionBound) {
-      audio.addEventListener("ended", () => {
-        if ("mediaSession" in navigator)
-          navigator.mediaSession.playbackState = "none";
-      });
-      audio.dataset.mediaSessionBound = "true";
-    }
-  }
-  audio.currentTime = 0;
-  return audio.play();
-}
-/** يطلب إذن Web Push بعد تفاعل المستخدم ويحفظ الاشتراك المرتبط بالطلب. */
-async function setupPush(orderId) {
-  const button = document.getElementById("enableNotify"),
-    hint = document.getElementById("notifyHint");
-  button.innerHTML = `${window.StepIcons.svg("bell",18)} فعّل الصوت وإشعار الجاهزية`;
-  const soundOnly = async () => {
-    try {
-      await playReadySound();
-      customerReadySoundEnabled = true;
-      button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل صوت الجاهزية`;
-      hint.textContent = "سيعمل الصوت عند جاهزية الطلب ما دامت البطاقة مفتوحة.";
-    } catch {
-      hint.textContent =
-        "تعذر تشغيل الصوت. تحقق من مستوى الصوت ثم أعد المحاولة.";
-    }
-  };
-  button.onclick = soundOnly;
-  const canPush =
-    "serviceWorker" in navigator &&
-    "PushManager" in window &&
-    "Notification" in window;
-  let key = "";
-  if (canPush)
-    try {
-      key = (await api("/api/public/push-key")).key || "";
-    } catch {}
-  if (!canPush || !key) {
-    hint.textContent =
-      "اضغط لتفعيل صوت الجاهزية. ستتحدث حالة الطلب ما دامت هذه الصفحة مفتوحة.";
-    button.onclick = soundOnly;
-    return;
-  }
-  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent),
-    standalone =
-      navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  if (ios && !standalone)
-    hint.textContent =
-      "اضغط مرة لتفعيل الصوت. لإشعارات iPhone عند إغلاق الصفحة، أضف الموقع إلى الشاشة الرئيسية وافتحه منها.";
-  button.onclick = async () => {
-    const soundPromise = playReadySound();
-    if (ios && !standalone) {
-      try {
-        await soundPromise;
-        customerReadySoundEnabled = true;
-        button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل صوت الجاهزية`;
-      } catch {}
-      hint.textContent =
-        "سيعمل الصوت عند جاهزية الطلب والبطاقة مفتوحة. لإشعارات الخلفية على iPhone، أضف الموقع للشاشة الرئيسية وافتحه منها.";
-      return;
-    }
-    if (Notification.permission === "denied") {
-      try {
-        await soundPromise;
-        customerReadySoundEnabled = true;
-        button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل الصوت · الإشعار محظور`;
-      } catch {}
-      hint.textContent =
-        "تم تفعيل الصوت للصفحة المفتوحة، لكن الإشعارات محظورة من إعدادات المتصفح.";
-      return;
-    }
-    const permissionPromise =
-      Notification.permission === "granted"
-        ? Promise.resolve("granted")
-        : Notification.requestPermission();
-    try {
-      await soundPromise;
-      customerReadySoundEnabled = true;
-    } catch {}
-    try {
-      const permission = await permissionPromise;
-      if (permission !== "granted") {
-        hint.textContent = customerReadySoundEnabled
-          ? "تم تفعيل الصوت. لم يتم السماح بإشعارات الخلفية؛ ستتحدث الحالة داخل الصفحة."
-          : "لم يتم السماح بالإشعارات؛ ستتحدث الحالة داخل الصفحة.";
-        if (customerReadySoundEnabled) button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل الصوت`;
-        return;
-      }
-      const { key } = await api("/api/public/push-key");
-      const registration = await navigator.serviceWorker.register("/sw.js");
-      let subscription = await registration.pushManager.getSubscription();
-      if (!subscription)
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: decodeVapidKey(key),
-        });
-      await api(`/api/public/orders/${encodeURIComponent(orderId)}/push`, {
-        method: "POST",
-        body: json({ subscription: subscription.toJSON() }),
-      });
-      button.innerHTML = `${window.StepIcons.svg("check",18)} تم تفعيل الصوت والإشعارات`;
-      button.disabled = true;
-      hint.textContent =
-        "سيعمل الصوت داخل الصفحة، وسيصلك إشعار عند جاهزية الطلب.";
-    } catch (error) {
-      hint.textContent = error.message || "تعذر تفعيل الإشعار على هذا الجهاز.";
-    }
-  };
-}
-// شاشة العرض تعرض البانر افتراضيًا ثم QR الطلب النشط حتى مسح العميل له.
-async function screenPage(slug) {
-  document.body.className = "screen-page";
-  app.innerHTML = `<main class="signage"><header class="signage-head"><div class="brand"><img id="screenShopIcon" class="brand-shop-icon" alt="" hidden><span id="screenShop">${esc(siteName)}</span></div></header><section class="signage-banner" id="banner"><img class="signage-photo" src="${esc(brandCopy.bannerImage)}" alt="صورة المتجر" hidden><div class="banner-inner"><div class="hero-kicker">WELCOME / ORDER HERE</div><h1 id="bannerTitle">أهلاً بك</h1><p id="bannerCopy">${esc(brandCopy.screenInstructions)}</p></div></section><section class="screen-order" id="screenOrder"><div><div class="eyebrow">NOW SERVING</div><h1 id="screenNumber">#0000</h1><p class="customer-name" id="screenCustomer"></p><p id="screenStatus">جاري التحضير</p></div><img id="screenQr" alt="QR لمتابعة الطلب"></section><footer class="signage-foot"><span id="screenFooterShop">${esc(siteName)}</span><span>امسح الرمز لمتابعة حالة طلبك</span></footer></main>`;
-  let screenDesignLoaded = false,
-    screenDesign = {};
-  const update = async () => {
-    try {
-      const response = await api(
-          `/api/public/screen/${encodeURIComponent(slug)}${screenDesignLoaded ? "" : "?design=1"}`,
-        ),
-        { activeOrder } = response;
-      let shop = response.shop;
-      if (!screenDesignLoaded) screenDesign = { ...shop };
-      else shop = { ...shop, ...screenDesign };
-      screenDesignLoaded = true;
-      window.themeData = shop.themeData;
-      document.body.className = `screen-page ${themeClass(shop.theme)}`;
-      applyStoreTheme(shop.theme, shop.themeData, "signage");
-      const mode =
-          document.documentElement.dataset.themeMode === "dark"
-            ? "dark"
-            : "light",
-        logo =
-          shop[mode === "dark" ? "logoDark" : "logoLight"] ||
-          shop[mode === "dark" ? "logoLight" : "logoDark"] ||
-          shop.iconImage ||
-          window.themeResolvedAssets?.storeIcon ||
-          "";
-      document.getElementById("screenShop").textContent = shop.name;
-      document.getElementById("screenFooterShop").textContent = shop.name;
-      const shopIcon = document.getElementById("screenShopIcon");
-      shopIcon.hidden = !logo;
-      if (logo) shopIcon.src = logo;
-      const photo = document.querySelector(".signage-photo"),
-        bannerSource =
-          shop.bannerImage ||
-          window.themeResolvedAssets?.banner ||
-          window.themeResolvedAssets?.background ||
-          "";
-      if (photo) {
-        photo.hidden = !bannerSource;
-        if (bannerSource) photo.src = bannerSource;
-      }
-      document.getElementById("bannerTitle").textContent = shop.name;
-      document.getElementById("bannerCopy").textContent =
-        shop.bannerText || brandCopy.screenInstructions;
-      const banner = document.getElementById("banner"),
-        order = document.getElementById("screenOrder");
-      banner.classList.toggle("hidden", !!activeOrder);
-      order.classList.toggle("active", !!activeOrder);
-      if (activeOrder) {
-        document.getElementById("screenNumber").textContent =
-          `#${activeOrder.number}`;
-        document.getElementById("screenCustomer").textContent =
-          activeOrder.customerName ? `باسم: ${activeOrder.customerName}` : "";
-        document.getElementById("screenStatus").textContent =
-          activeOrder.statusLabel;
-        document.getElementById("screenQr").src = activeOrder.qr;
-      }
-    } catch (e) {
-      document.getElementById("bannerTitle").textContent = "المتجر غير متاح";
-      document.getElementById("banner").classList.remove("hidden");
-      document.getElementById("screenOrder").classList.remove("active");
-    }
-  };
-  update();
-  setInterval(update, 3000);
-}
 /** يحمّل الهوية والجلسة ثم يختار الصفحة التي تناسب المسار ودور المستخدم. */
 async function boot() {
   const [, userData, publicSettings] = await Promise.all([
@@ -2481,18 +2257,20 @@ async function boot() {
   siteName = publicSettings.settings?.appName || "STEP";
   brandCopy = { ...defaultBrandCopy, ...publicSettings.settings?.branding };
   siteIcon = brandCopy.appIcon || "";
+  window.adminThemeId = publicSettings.settings?.adminTheme || "stap-default";
+  window.platformTheme =
+    window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === window.adminThemeId)?.config ||
+    window.ThemeSystem.DEFAULT_THEME;
+  window.adminThemeOverrides = publicSettings.settings?.loginThemeOverrides || {};
+  window.globalModalOverrides = publicSettings.settings?.modalThemeOverrides || {};
   textOverrides = publicSettings.settings?.textOverrides || {};
   syncSiteIdentity();
   document
-    .querySelectorAll(
-      '#customStyleLink,link[href*="/api/public/custom-style.css"]',
-    )
+    .querySelectorAll('#customStyleLink,link[href*="/api/public/custom-style.css"]')
     .forEach((link) => link.remove());
   applyTextOverrides();
   if (!window.__stepCopyObserver) {
-    window.__stepCopyObserver = new MutationObserver(() =>
-      applyTextOverrides(),
-    );
+    window.__stepCopyObserver = new MutationObserver(() => applyTextOverrides());
     window.__stepCopyObserver.observe(document.body, {
       childList: true,
       subtree: true,
@@ -2507,10 +2285,9 @@ async function boot() {
       location.replace("/");
       return;
     }
-    if (p[0] === "screen" && p[1]) return await screenPage(p[1]);
-    if (p[0] === "order" && p[1]) return orderPage(p[1]);
-    if (userData.user?.role === "admin")
-      return await adminView("home", userData.user);
+    if (p[0] === "screen" && p[1]) return await window.StepCustomer.screenPage(p[1]);
+    if (p[0] === "order" && p[1]) return window.StepCustomer.orderPage(p[1]);
+    if (userData.user?.role === "admin") return await adminView("home", userData.user);
     if (userData.user?.role === "shop") {
       const me = userData.user;
       const result = await api("/api/shop/orders");
@@ -2544,4 +2321,30 @@ document.addEventListener("keydown", (event) => {
     }
   }
 });
+// واجهة مشاركة محدودة لملفات الميزات المستقلة.
+window.StepCore = {
+  app,
+  api,
+  json,
+  esc,
+  orderStates,
+  languageToggle,
+  applyLanguage,
+  themeClass,
+  applyStoreTheme,
+  swapStatusText,
+  get siteName() {
+    return siteName;
+  },
+  set siteName(value) {
+    siteName = value;
+  },
+  get brandCopy() {
+    return brandCopy;
+  },
+  set brandCopy(value) {
+    brandCopy = value;
+  },
+};
+
 boot();

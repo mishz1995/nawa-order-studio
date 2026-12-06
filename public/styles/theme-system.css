@@ -36,15 +36,13 @@
 }
 @font-face {
   font-family: "Thmanyah Serif Display";
-  src: url("/fonts/thmanyah/thmanyah-serif-display-regular.woff2")
-    format("woff2");
+  src: url("/fonts/thmanyah/thmanyah-serif-display-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Thmanyah Serif Display";
-  src: url("/fonts/thmanyah/thmanyah-serif-display-medium.woff2")
-    format("woff2");
+  src: url("/fonts/thmanyah/thmanyah-serif-display-medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
@@ -136,7 +134,8 @@ h3,
 .stat-value,
 .ticket-number,
 .order-no,
-.screen-order h1 {
+.screen-order h1,
+.customer-order-number > strong {
   font-family: var(--font-numbers);
 }
 .shell {
@@ -194,11 +193,7 @@ h3,
 }
 .primary:hover,
 .lime:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-accent) 82%,
-    var(--color-text, #252821)
-  );
+  background: color-mix(in srgb, var(--color-accent) 82%, var(--color-text, #252821));
 }
 .soft {
   background: var(--color-paper-3);
@@ -290,8 +285,7 @@ textarea.input {
 .customer-card .status-pill {
   border-radius: var(--component-status-radius, 12px);
   font-size: var(--component-status-font-size, 22px);
-  padding: var(--component-status-padding-y, 12px)
-    var(--component-status-padding-x, 14px);
+  padding: var(--component-status-padding-y, 12px) var(--component-status-padding-x, 14px);
 }
 .signage-banner,
 .customer-photo-banner {
@@ -300,11 +294,7 @@ textarea.input {
 }
 .signage-banner {
   background-image:
-    linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--color-ink) 34%, transparent),
-      transparent
-    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 34%, transparent), transparent),
     var(--theme-banner-image), var(--theme-background-image);
   background-size: cover;
   background-position: center;
@@ -315,11 +305,7 @@ textarea.input {
 }
 .signage-banner {
   background-image:
-    linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--color-ink) 35%, transparent),
-      transparent
-    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 35%, transparent), transparent),
     var(--theme-banner-image), var(--theme-background-image);
   background-size: cover;
   background-position: center;
@@ -345,6 +331,40 @@ body[data-show-store-name="false"] .brand > span:not(.brand-mark),
 body[data-show-powered-by="false"] [data-powered-by] {
   display: none !important;
 }
+body[data-show-sidebar="false"] .rail {
+  display: none !important;
+}
+body[data-show-sidebar="false"] .shell {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body.screen-page[data-show-banner="false"] .signage-banner,
+body.screen-page[data-show-banner-title="false"] #bannerTitle,
+body.screen-page[data-show-banner-copy="false"] #bannerCopy,
+body.screen-page[data-show-screen-banner-image="false"] .signage-photo,
+body.screen-page[data-show-screen-brand="false"] .signage-head,
+body.screen-page[data-show-screen-footer="false"] .signage-foot,
+body.screen-page[data-show-screen-order-number="false"] #screenNumber,
+body.screen-page[data-show-screen-order-customer="false"] #screenCustomer,
+body.screen-page[data-show-screen-order-label="false"] .screen-order .eyebrow,
+body.screen-page[data-show-screen-order-status="false"] #screenStatus,
+body.screen-page[data-show-screen-qr="false"] #screenQr {
+  display: none !important;
+}
+body[data-store-page="home"][data-show-store-current-orders="false"] .current-orders-head,
+body[data-store-page="home"][data-show-store-current-orders="false"] #ordersList,
+body[data-store-page="home"][data-show-store-completed-orders="false"] .completed-orders,
+body[data-store-page="home"][data-show-store-quick-links="false"] .quick-links-area,
+body[data-show-store-subscription="false"] .subscription-notice {
+  display: none !important;
+}
+body[data-user-role="admin"][data-show-admin-stats="false"] .stats,
+body[data-user-role="admin"][data-show-admin-store-list="false"] .shop-admin-table-wrap,
+body[data-user-role="admin"][data-show-admin-header-description="false"] .section-head p {
+  display: none !important;
+}
+body[data-show-sidebar="false"] .rail {
+  display: none !important;
+}
 body[data-theme-mode="dark"] {
   color-scheme: dark;
 }
@@ -360,10 +380,7 @@ body[data-theme-motion="false"] *::after {
     grid-template-columns: var(--layout-sidebar-width, 250px) minmax(0, 1fr);
   }
   .product-grid {
-    grid-template-columns: repeat(
-      var(--layout-tablet-columns, 2),
-      minmax(0, 1fr)
-    );
+    grid-template-columns: repeat(var(--layout-tablet-columns, 2), minmax(0, 1fr));
   }
   .work {
     max-width: var(--layout-tablet-content-width, 1024px);
@@ -371,10 +388,7 @@ body[data-theme-motion="false"] *::after {
 }
 @media (max-width: 650px) {
   .product-grid {
-    grid-template-columns: repeat(
-      var(--layout-mobile-columns, 2),
-      minmax(0, 1fr)
-    );
+    grid-template-columns: repeat(var(--layout-mobile-columns, 2), minmax(0, 1fr));
   }
   .work {
     max-width: var(--layout-mobile-content-width, 760px);
@@ -412,16 +426,8 @@ body.customer-page .customer-ticket--09 .customer-ticket-status,
 body.customer-page .customer-card--09 .customer-ticket-status {
   background-image:
     linear-gradient(
-      color-mix(
-        in srgb,
-        var(--customer-card-panel, var(--color-ticket-wine)) 92%,
-        transparent
-      ),
-      color-mix(
-        in srgb,
-        var(--customer-card-panel, var(--color-ticket-wine)) 92%,
-        transparent
-      )
+      color-mix(in srgb, var(--customer-card-panel, var(--color-ticket-wine)) 92%, transparent),
+      color-mix(in srgb, var(--customer-card-panel, var(--color-ticket-wine)) 92%, transparent)
     ),
     var(--customer-card-art, none);
   background-size: cover;
@@ -431,16 +437,8 @@ body.customer-page .customer-ticket--09 .customer-ticket-info,
 body.customer-page .customer-card--09 .customer-ticket-info {
   background-image:
     linear-gradient(
-      color-mix(
-        in srgb,
-        var(--customer-card-surface, var(--color-ticket-cream)) 90%,
-        transparent
-      ),
-      color-mix(
-        in srgb,
-        var(--customer-card-surface, var(--color-ticket-cream)) 90%,
-        transparent
-      )
+      color-mix(in srgb, var(--customer-card-surface, var(--color-ticket-cream)) 90%, transparent),
+      color-mix(in srgb, var(--customer-card-surface, var(--color-ticket-cream)) 90%, transparent)
     ),
     var(--customer-card-art, none);
   background-size: cover;
@@ -452,9 +450,7 @@ body.customer-page.customer-card-layout-vertical .customer-card--09 {
   grid-template-rows: minmax(0, 1fr) auto;
 }
 body.customer-page.customer-card-layout-vertical .customer-ticket-info,
-body.customer-page.customer-card-layout-vertical
-  .customer-card--09
-  .customer-ticket-info {
+body.customer-page.customer-card-layout-vertical .customer-card--09 .customer-ticket-info {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -462,9 +458,7 @@ body.customer-page.customer-card-layout-vertical
   gap: 8px 16px;
 }
 body.customer-page.customer-card-layout-vertical .ticket-info-rule,
-body.customer-page.customer-card-layout-vertical
-  .customer-ticket-info
-  .ticket-info-rule {
+body.customer-page.customer-card-layout-vertical .customer-ticket-info .ticket-info-rule {
   display: none;
 }
 body.customer-page.customer-card-layout-vertical .ticket-store-logo {
@@ -534,6 +528,56 @@ body.customer-page .ticket-store-logo img {
   background: var(--color-paper-3);
   color: var(--color-ink);
   cursor: pointer;
+}
+.theme-customizer {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-rule);
+  border-radius: 16px;
+  background: var(--color-paper-2);
+}
+.theme-customizer h3,
+.theme-customizer p {
+  margin: 0;
+}
+.theme-customizer h3 { font-size: 15px; }
+.theme-customizer > p,
+.theme-custom-section small { color: var(--color-muted); font-size: 12px; line-height: 1.6; }
+.theme-custom-section {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  background: var(--color-paper-3);
+}
+.theme-custom-section > summary { cursor: pointer; font-weight: 700; }
+.theme-custom-mode { display: grid; gap: 10px; }
+.theme-custom-mode fieldset {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+}
+.theme-custom-mode legend { padding-inline: 6px; font-size: 12px; font-weight: 700; }
+.theme-custom-grid,
+.theme-custom-elements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.theme-custom-control { display: grid; gap: 5px; min-width: 0; font-size: 12px; }
+.theme-custom-control input[type="range"] { width: 100%; accent-color: var(--color-accent); direction: ltr; }
+.theme-custom-control output { color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.theme-custom-control input[type="color"] { width: 100%; min-height: 38px; padding: 3px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); }
+.theme-custom-control .input { min-width: 0; }
+.theme-custom-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.theme-custom-toggles .check-option,
+.theme-custom-elements .check-option { font-size: 11px; padding: 7px; }
+.theme-custom-element { display: grid; gap: 7px; padding: 9px; border: 1px solid var(--color-rule); border-radius: 10px; }
+.theme-custom-element > summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.theme-custom-element .check-option { margin: 0; }
+@media (max-width: 600px) {
+  .theme-custom-grid,
+  .theme-custom-elements,
+  .theme-custom-toggles { grid-template-columns: minmax(0, 1fr); }
 }
 .fixed-theme-choice.selected {
   border-color: var(--color-accent);
@@ -650,13 +694,27 @@ body.customer-page .ticket-store-logo img {
   .shop-admin-table td:nth-child(7) {
     grid-column: 1 / -1;
   }
-  .shop-admin-table td:nth-child(1)::before { content: "المتجر"; }
-  .shop-admin-table td:nth-child(2)::before { content: "اسم المستخدم"; }
-  .shop-admin-table td:nth-child(3)::before { content: "شاشة الطلب"; }
-  .shop-admin-table td:nth-child(4)::before { content: "المظهر"; }
-  .shop-admin-table td:nth-child(5)::before { content: "الاشتراك"; }
-  .shop-admin-table td:nth-child(6)::before { content: "الحالة"; }
-  .shop-admin-table td:nth-child(7)::before { content: "الإدارة"; }
+  .shop-admin-table td:nth-child(1)::before {
+    content: "المتجر";
+  }
+  .shop-admin-table td:nth-child(2)::before {
+    content: "اسم المستخدم";
+  }
+  .shop-admin-table td:nth-child(3)::before {
+    content: "شاشة الطلب";
+  }
+  .shop-admin-table td:nth-child(4)::before {
+    content: "المظهر";
+  }
+  .shop-admin-table td:nth-child(5)::before {
+    content: "الاشتراك";
+  }
+  .shop-admin-table td:nth-child(6)::before {
+    content: "الحالة";
+  }
+  .shop-admin-table td:nth-child(7)::before {
+    content: "الإدارة";
+  }
   .shop-admin-table .row-actions {
     flex: 1;
     flex-wrap: wrap;

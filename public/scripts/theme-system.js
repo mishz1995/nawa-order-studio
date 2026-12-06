@@ -100,6 +100,8 @@
       showLogo: true,
       showStoreName: true,
       showPoweredBy: true,
+      showSidebar: true,
+      showSidebar: true,
     },
     components: {
       button: {
@@ -144,12 +146,39 @@
       input: { radius: 9, height: 44, borderWidth: 1, fontSize: 14 },
       sidebar: { itemRadius: 9, itemHeight: 42, padding: 18 },
       table: { rowHeight: 48, borderWidth: 1, density: "normal" },
-      modal: { radius: 18, width: 640 },
+      modal: {
+        radius: 18,
+        width: 640,
+        surfaceOpacity: 88,
+        backdropOpacity: 68,
+        surfaceBlur: 18,
+        backdropBlur: 14,
+      },
       notification: { radius: 12, padding: 14 },
       orderStatus: { radius: 12, fontSize: 22, paddingX: 14, paddingY: 12 },
       progress: { markSize: 24, rowGap: 8, lineWidth: 2 },
       banner: { height: 420, radius: 24, overlay: 20, textAlign: "start" },
       qr: { size: 240, padding: 10, radius: 12, background: "#ffffff" },
+    },
+    visibility: {
+      banner: true,
+      bannerTitle: true,
+      bannerCopy: true,
+      screenBannerImage: true,
+      screenBrand: true,
+      screenFooter: true,
+      screenOrderNumber: true,
+      screenOrderCustomer: true,
+      screenOrderLabel: true,
+      screenOrderStatus: true,
+      screenQr: true,
+      storeCurrentOrders: true,
+      storeCompletedOrders: true,
+      storeQuickLinks: true,
+      storeSubscription: true,
+      adminStats: true,
+      adminStoreList: true,
+      adminHeaderDescription: true,
     },
     motion: {
       enabled: true,
@@ -257,39 +286,91 @@
   const navyTheme = presetConfig(
     "أزرق ليلي · Midnight Blue",
     {
-      background: "#F3F5FA", backgroundSubtle: "#E5EAF3", text: "#182238",
-      textSecondary: "#263653", muted: "#62708A", accent: "#213B68",
-      accentText: "#F4F6FB", card: "#FFFFFF", panel: "#DFE8F5",
-      panelText: "#182238", sidebar: "#182238", sidebarText: "#F4F6FB",
-      sidebarActive: "#315990", sidebarActiveText: "#FFFFFF", border: "#AFBDD2",
-      success: "#246B4D", warning: "#315990", error: "#8C3040", info: "#213B68",
+      background: "#F3F5FA",
+      backgroundSubtle: "#E5EAF3",
+      text: "#182238",
+      textSecondary: "#263653",
+      muted: "#62708A",
+      accent: "#213B68",
+      accentText: "#F4F6FB",
+      card: "#FFFFFF",
+      panel: "#DFE8F5",
+      panelText: "#182238",
+      sidebar: "#182238",
+      sidebarText: "#F4F6FB",
+      sidebarActive: "#315990",
+      sidebarActiveText: "#FFFFFF",
+      border: "#AFBDD2",
+      success: "#246B4D",
+      warning: "#315990",
+      error: "#8C3040",
+      info: "#213B68",
     },
     {
-      background: "#111927", backgroundSubtle: "#182238", text: "#F4F6FB",
-      textSecondary: "#D5E1F5", muted: "#AFBDD2", accent: "#8EC5FF",
-      accentText: "#111927", card: "#182238", panel: "#213B68",
-      panelText: "#F4F6FB", sidebar: "#111927", sidebarText: "#F4F6FB",
-      sidebarActive: "#213B68", sidebarActiveText: "#8EC5FF", border: "#62708A",
-      success: "#8FFFA2", warning: "#8EC5FF", error: "#F4F6FB", info: "#8EC5FF",
+      background: "#111927",
+      backgroundSubtle: "#182238",
+      text: "#F4F6FB",
+      textSecondary: "#D5E1F5",
+      muted: "#AFBDD2",
+      accent: "#8EC5FF",
+      accentText: "#111927",
+      card: "#182238",
+      panel: "#213B68",
+      panelText: "#F4F6FB",
+      sidebar: "#111927",
+      sidebarText: "#F4F6FB",
+      sidebarActive: "#213B68",
+      sidebarActiveText: "#8EC5FF",
+      border: "#62708A",
+      success: "#8FFFA2",
+      warning: "#8EC5FF",
+      error: "#F4F6FB",
+      info: "#8EC5FF",
     },
   );
   const sageTheme = presetConfig(
     "أخضر هادئ · Sage Green",
     {
-      background: "#F3F6F0", backgroundSubtle: "#E6EDE3", text: "#1C2B20",
-      textSecondary: "#304534", muted: "#5E6C62", accent: "#315B3A",
-      accentText: "#F5F7F2", card: "#FFFFFF", panel: "#DFE9DD",
-      panelText: "#1C2B20", sidebar: "#1C2B20", sidebarText: "#F5F7F2",
-      sidebarActive: "#315B3A", sidebarActiveText: "#FFFFFF", border: "#A6B3A2",
-      success: "#2F6B49", warning: "#8EC5FF", error: "#8A3840", info: "#315B3A",
+      background: "#F3F6F0",
+      backgroundSubtle: "#E6EDE3",
+      text: "#1C2B20",
+      textSecondary: "#304534",
+      muted: "#5E6C62",
+      accent: "#315B3A",
+      accentText: "#F5F7F2",
+      card: "#FFFFFF",
+      panel: "#DFE9DD",
+      panelText: "#1C2B20",
+      sidebar: "#1C2B20",
+      sidebarText: "#F5F7F2",
+      sidebarActive: "#315B3A",
+      sidebarActiveText: "#FFFFFF",
+      border: "#A6B3A2",
+      success: "#2F6B49",
+      warning: "#8EC5FF",
+      error: "#8A3840",
+      info: "#315B3A",
     },
     {
-      background: "#101812", backgroundSubtle: "#1C2B20", text: "#F1F5EE",
-      textSecondary: "#D7E2D4", muted: "#B7C6B5", accent: "#9BC59D",
-      accentText: "#142019", card: "#1C2B20", panel: "#29402E",
-      panelText: "#F1F5EE", sidebar: "#101812", sidebarText: "#F1F5EE",
-      sidebarActive: "#29402E", sidebarActiveText: "#B7D9BB", border: "#667A68",
-      success: "#8FFFA2", warning: "#8EC5FF", error: "#F1F5EE", info: "#9BC59D",
+      background: "#101812",
+      backgroundSubtle: "#1C2B20",
+      text: "#F1F5EE",
+      textSecondary: "#D7E2D4",
+      muted: "#B7C6B5",
+      accent: "#9BC59D",
+      accentText: "#142019",
+      card: "#1C2B20",
+      panel: "#29402E",
+      panelText: "#F1F5EE",
+      sidebar: "#101812",
+      sidebarText: "#F1F5EE",
+      sidebarActive: "#29402E",
+      sidebarActiveText: "#B7D9BB",
+      border: "#667A68",
+      success: "#8FFFA2",
+      warning: "#8EC5FF",
+      error: "#F1F5EE",
+      info: "#9BC59D",
     },
   );
   const deepFreeze = (value) => {
@@ -374,6 +455,10 @@
     itemHeight: [28, 64],
     rowHeight: [30, 80],
     width: [280, 960],
+    surfaceOpacity: [20, 100],
+    backdropOpacity: [0, 95],
+    surfaceBlur: [0, 36],
+    backdropBlur: [0, 36],
     markSize: [12, 40],
     rowGap: [0, 28],
     lineWidth: [1, 6],
@@ -432,37 +517,31 @@
           partial,
         );
         if (clean === null) return null;
-        if (!(partial && plainObject(clean) && !Object.keys(clean).length))
-          out[key] = clean;
+        if (!(partial && plainObject(clean) && !Object.keys(clean).length)) out[key] = clean;
       }
       return out;
     }
-    if (typeof reference === "boolean")
-      return typeof raw === "boolean" ? raw : null;
+    if (typeof reference === "boolean") return typeof raw === "boolean" ? raw : null;
     if (typeof reference === "number") {
       const value = Number(raw),
         field = path.split(".").at(-1),
-        limits = path.endsWith(".components.banner.height")
+        limits = /(?:^|\.)components\.(?:[^.]+\.)?banner\.(?:light\.|dark\.)?height$/.test(path)
           ? [120, 1200]
-          : /\.components\.card\.elements\.[^.]+\.fontSize$/.test(path)
+          : /(?:^|\.)components\.(?:[^.]+\.)?card\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(path)
             ? [0, 48]
             : numericLimits[field] || [0, 100];
-      return Number.isFinite(value) && value >= limits[0] && value <= limits[1]
-        ? value
-        : null;
+      return Number.isFinite(value) && value >= limits[0] && value <= limits[1] ? value : null;
     }
     if (typeof reference === "string") {
       const field = path.split(".").at(-1);
       if (
         path.includes(".colors.") ||
-        /\.components\.qr\.background$/.test(path) ||
-        /\.components\.card\.elements\.[^.]+\.(textColor|backgroundColor)$/.test(path)
+        /(?:^|\.)components\.(?:[^.]+\.)?qr\.(?:light\.|dark\.)?background$/.test(path) ||
+        /(?:^|\.)components\.(?:[^.]+\.)?card\.(?:light\.|dark\.)?elements\.[^.]+\.(textColor|backgroundColor)$/.test(path)
       )
         if (raw === "inherit" || raw === "transparent") return raw;
         else
-        return typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw)
-          ? raw.toLowerCase()
-          : null;
+          return typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : null;
       if (/\.assets\./.test(`.${path}`))
         return raw === ""
           ? ""
@@ -477,20 +556,12 @@
           : typeof options.safeImage === "function"
             ? options.safeImage(raw) || null
             : null;
-      if (
-        field === "bodyFont" ||
-        field === "headingFont" ||
-        field === "numberFont"
-      ) {
-        if (
-          typeof raw !== "string" ||
-          !(fonts.includes(raw) || options.fontExists?.(raw))
-        )
+      if (field === "bodyFont" || field === "headingFont" || field === "numberFont") {
+        if (typeof raw !== "string" || !(fonts.includes(raw) || options.fontExists?.(raw)))
           return null;
         return raw;
       }
-      if (enumValues[field])
-        return enumValues[field].includes(raw) ? raw : null;
+      if (enumValues[field]) return enumValues[field].includes(raw) ? raw : null;
       const clean =
         typeof options.cleanText === "function"
           ? options.cleanText(raw, 60)
@@ -512,8 +583,7 @@
     result.surfaces = {};
     if (plainObject(raw.surfaces))
       for (const [surface, layer] of Object.entries(raw.surfaces)) {
-        if (!SURFACES.some(([id]) => id === surface) || !plainObject(layer))
-          return null;
+        if (!SURFACES.some(([id]) => id === surface) || !plainObject(layer)) return null;
         const cleanLayer = {};
         for (const modeName of ["light", "dark"])
           if (Object.hasOwn(layer, modeName)) {
@@ -532,18 +602,10 @@
     result.components = {};
     if (plainObject(raw.components))
       for (const [surface, componentLayers] of Object.entries(raw.components)) {
-        if (
-          !SURFACES.some(([id]) => id === surface) ||
-          !plainObject(componentLayers)
-        )
-          return null;
+        if (!SURFACES.some(([id]) => id === surface) || !plainObject(componentLayers)) return null;
         result.components[surface] = {};
         for (const [component, layer] of Object.entries(componentLayers)) {
-          if (
-            !COMPONENTS.some(([id]) => id === component) ||
-            !plainObject(layer)
-          )
-            return null;
+          if (!COMPONENTS.some(([id]) => id === component) || !plainObject(layer)) return null;
           const cleanLayer = {};
           for (const modeName of ["light", "dark"])
             if (Object.hasOwn(layer, modeName)) {
@@ -589,10 +651,8 @@
     const global = storeOverrides?.modes?.[modeKey] || {};
     const presetSurface = assignedConfig?.surfaces?.[surface]?.[modeKey] || {};
     const shopSurface = storeOverrides?.surfaces?.[surface]?.[modeKey] || {};
-    const presetComponent =
-      assignedConfig?.components?.[surface]?.[component]?.[modeKey] || {};
-    const shopComponent =
-      storeOverrides?.components?.[surface]?.[component]?.[modeKey] || {};
+    const presetComponent = assignedConfig?.components?.[surface]?.[component]?.[modeKey] || {};
+    const shopComponent = storeOverrides?.components?.[surface]?.[component]?.[modeKey] || {};
     const resolved = merge(root, global, presetSurface, shopSurface);
     if (component)
       resolved.components[component] = merge(
@@ -622,14 +682,10 @@
       banner = components.banner || {},
       qr = components.qr || {};
     const fontStack = (id) => {
-      if (id === "thmanyah-sans")
-        return '"Thmanyah Sans", system-ui, sans-serif';
-      if (id === "thmanyah-serif-display")
-        return '"Thmanyah Serif Display", Georgia, serif';
-      if (id === "thmanyah-serif-text")
-        return '"Thmanyah Serif Text", Georgia, serif';
-      if (/^font-[a-f0-9]{12}$/.test(id || ""))
-        return `"${id}", system-ui, sans-serif`;
+      if (id === "thmanyah-sans") return '"Thmanyah Sans", system-ui, sans-serif';
+      if (id === "thmanyah-serif-display") return '"Thmanyah Serif Display", Georgia, serif';
+      if (id === "thmanyah-serif-text") return '"Thmanyah Serif Text", Georgia, serif';
+      if (/^font-[a-f0-9]{12}$/.test(id || "")) return `"${id}", system-ui, sans-serif`;
       return (
         {
           sans: 'Arial, "Segoe UI", sans-serif',
@@ -651,8 +707,7 @@
       "--color-rule-2": colors.border,
       "--color-accent": colors.accent,
       "--color-sidebar-active": colors.sidebarActive || colors.accent,
-      "--color-sidebar-active-text":
-        colors.sidebarActiveText || colors.accentText,
+      "--color-sidebar-active-text": colors.sidebarActiveText || colors.accentText,
       "--color-sidebar": colors.sidebar,
       "--color-sidebar-text": colors.sidebarText,
       "--color-accent-ink": colors.accentText,
@@ -815,11 +870,7 @@
       "--customer-card-radius": `${card.customerCardRadius ?? 24}px`,
       "--customer-card-content-padding": `${card.customerCardPadding ?? 16}px`,
       "--customer-card-shadow":
-        card.shadow === "none"
-          ? "0%"
-          : card.shadow === "medium"
-            ? "16%"
-            : "10%",
+        card.shadow === "none" ? "0%" : card.shadow === "medium" ? "16%" : "10%",
       "--component-input-radius": `${input.radius}px`,
       "--component-input-height": `${input.height}px`,
       "--component-input-border": `${input.borderWidth}px`,
@@ -832,6 +883,10 @@
       "--component-table-density": table.density,
       "--component-modal-radius": `${modal.radius}px`,
       "--component-modal-width": `${modal.width}px`,
+      "--component-modal-opacity": `${modal.surfaceOpacity}%`,
+      "--component-modal-backdrop-opacity": `${modal.backdropOpacity}%`,
+      "--component-modal-blur": `${modal.surfaceBlur}px`,
+      "--component-modal-backdrop-blur": `${modal.backdropBlur}px`,
       "--component-notification-radius": `${(components.notification || {}).radius}px`,
       "--component-notification-padding": `${(components.notification || {}).padding}px`,
       "--component-status-radius": `${status.radius}px`,
@@ -869,35 +924,26 @@
           : card.shadow === "medium"
             ? "0 12px 28px rgb(20 24 18 / .12)"
             : "0 4px 14px rgb(20 24 18 / .07)",
-      "--theme-background-image": assets.background
-        ? `url("${assets.background}")`
-        : "none",
-      "--theme-banner-image": assets.banner
-        ? `url("${assets.banner}")`
-        : "none",
-      "--theme-card-background": assets.cardBackground
-        ? `url("${assets.cardBackground}")`
-        : "none",
+      "--theme-background-image": assets.background ? `url("${assets.background}")` : "none",
+      "--theme-banner-image": assets.banner ? `url("${assets.banner}")` : "none",
+      "--theme-card-background": assets.cardBackground ? `url("${assets.cardBackground}")` : "none",
     };
-    variables["--theme-logo-light"] = assets.logoLight
-      ? `url("${assets.logoLight}")`
-      : "none";
-    variables["--theme-logo-dark"] = assets.logoDark
-      ? `url("${assets.logoDark}")`
-      : "none";
-    variables["--theme-store-icon"] = assets.storeIcon
-      ? `url("${assets.storeIcon}")`
-      : "none";
+    variables["--theme-logo-light"] = assets.logoLight ? `url("${assets.logoLight}")` : "none";
+    variables["--theme-logo-dark"] = assets.logoDark ? `url("${assets.logoDark}")` : "none";
+    variables["--theme-store-icon"] = assets.storeIcon ? `url("${assets.storeIcon}")` : "none";
     target.dataset.themeMode = modeName;
     target.dataset.sidebarPosition = layout.sidebarPosition;
     target.dataset.showLogo = String(layout.showLogo);
     target.dataset.showStoreName = String(layout.showStoreName);
     target.dataset.showPoweredBy = String(layout.showPoweredBy);
+    target.dataset.showSidebar = String(layout.showSidebar !== false);
+    for (const [key, value] of Object.entries(values.visibility || {}))
+      target.dataset[`show${key[0].toUpperCase()}${key.slice(1)}`] = String(value !== false);
+    target.dataset.showSidebar = String(layout.showSidebar !== false);
     target.dataset.themeMotion = String(Boolean(motion.enabled));
     target.style.setProperty("--theme-text-align", type.textAlign || "start");
     for (const [key, value] of Object.entries(variables))
-      if (value !== undefined && value !== null)
-        target.style.setProperty(key, value);
+      if (value !== undefined && value !== null) target.style.setProperty(key, value);
     target.style.colorScheme = modeName;
     applyCustomerCardLayout(target, card);
   }
@@ -910,45 +956,62 @@
       : target.querySelector("[data-card-layout-root]");
     if (!layoutRoot) return;
     const elements = cardConfig.elements || {};
-    layoutRoot.classList.toggle("customer-ticket--template", cardConfig.templateEnabled === true && Boolean(cardConfig.templateImage));
-    layoutRoot.style.backgroundImage = cardConfig.templateEnabled && cardConfig.templateImage
-      ? `url("${cardConfig.templateImage}")`
-      : "";
+    layoutRoot.classList.toggle(
+      "customer-ticket--template",
+      cardConfig.templateEnabled === true && Boolean(cardConfig.templateImage),
+    );
+    layoutRoot.style.backgroundImage =
+      cardConfig.templateEnabled && cardConfig.templateImage
+        ? `url("${cardConfig.templateImage}")`
+        : "";
     layoutRoot.dataset.cardCompletionZone =
       elements.completion?.zone === "details" ? "details" : "status";
     const independentButtonElements = new Set([
-      "notificationButton", "notificationHint", "soundButton", "soundHint",
-      "completionMark", "completionTitle", "reviewPrompt", "reviewButton",
+      "notificationButton",
+      "notificationHint",
+      "soundButton",
+      "soundHint",
+      "completionMark",
+      "completionTitle",
+      "reviewPrompt",
+      "reviewButton",
     ]);
     for (const node of layoutRoot.querySelectorAll("[data-card-element]")) {
       const elementId = node.dataset.cardElement,
         settings = elements[elementId];
       if (!settings) continue;
-      if (independentButtonElements.has(elementId) && !(cardConfig.templateEnabled && cardConfig.templateImage)) continue;
       node.classList.toggle("card-element-hidden", settings.visible === false);
-      const zone = settings.zone === "status" ? "status" : "details";
-      const zoneNode = layoutRoot.querySelector(`[data-card-zone="${zone}"]`);
-      if (!(cardConfig.templateEnabled && cardConfig.templateImage) && zoneNode && node.parentElement !== zoneNode) zoneNode.append(node);
-      node.style.order = String(settings.order || "1");
-      node.style.width = settings.widthPercent
-        ? `${settings.widthPercent}%`
-        : "";
+      node.style.width = settings.widthPercent ? `${settings.widthPercent}%` : "";
       node.style.fontSize = settings.fontSize ? `${settings.fontSize}px` : "";
       node.style.textAlign = settings.align || "";
-      node.style.marginTop = settings.marginTop
-        ? `${settings.marginTop}px`
-        : "";
+      node.style.marginTop = settings.marginTop ? `${settings.marginTop}px` : "";
       node.style.padding = settings.padding ? `${settings.padding}px` : "";
       node.style.borderRadius = settings.radius ? `${settings.radius}px` : "";
       node.style.color =
-        settings.textColor && settings.textColor !== "inherit"
-          ? settings.textColor
-          : "";
+        settings.textColor && settings.textColor !== "inherit" ? settings.textColor : "";
       node.style.backgroundColor =
         settings.backgroundColor && settings.backgroundColor !== "transparent"
           ? settings.backgroundColor
           : "";
-      if (cardConfig.templateEnabled && cardConfig.templateImage && !["notifications", "sound", "completion"].includes(elementId)) {
+      if (
+        independentButtonElements.has(elementId) &&
+        !(cardConfig.templateEnabled && cardConfig.templateImage)
+      )
+        continue;
+      const zone = settings.zone === "status" ? "status" : "details";
+      const zoneNode = layoutRoot.querySelector(`[data-card-zone="${zone}"]`);
+      if (
+        !(cardConfig.templateEnabled && cardConfig.templateImage) &&
+        zoneNode &&
+        node.parentElement !== zoneNode
+      )
+        zoneNode.append(node);
+      node.style.order = String(settings.order || "1");
+      if (
+        cardConfig.templateEnabled &&
+        cardConfig.templateImage &&
+        !["notifications", "sound", "completion"].includes(elementId)
+      ) {
         node.style.left = `${settings.xPercent ?? 50}%`;
         node.style.top = `${settings.yPercent ?? 50}%`;
         node.style.transform = "translate(-50%, -50%)";

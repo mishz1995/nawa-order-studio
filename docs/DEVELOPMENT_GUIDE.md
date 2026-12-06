@@ -6,11 +6,12 @@
 
 ## أماكن التعديل
 
-- الواجهة ومسارات العرض: `public/app.js`.
+- الواجهة ومسارات العرض: `public/scripts/app.js`.
 - API والصلاحيات والتخزين: `server.js`.
-- القيم المرئية: `public/theme-system.js` و`public/tokens.css`.
-- الثيمات الأربعة الثابتة: `public/theme-system.js`؛ يحددها الأدمن لكل متجر.
-- بطاقة العميل: `public/customer.css` مع schema الثيم.
+- القيم المرئية: `public/scripts/theme-system.js` و`public/styles/tokens.css`.
+- الثيمات الأربعة الثابتة: `public/scripts/theme-system.js`؛ يحددها الأدمن لكل متجر.
+- بطاقة العميل: `public/styles/customer.css` مع إعدادات الثيم.
+- تخصيص CSS: `public/styles/custom-overrides.css`.
 - إشعارات Push: `server.js` و`public/sw.js`.
 
 ## طريقة البحث والتجربة
@@ -20,6 +21,6 @@
 - لا تعتمد على إخفاء الأزرار كحماية؛ أضف الفحص للخادم.
 - لا تغيّر بنية البيانات دون تحديث التطبيع والترحيل.
 - لا تضف حزمة تشغيل بلا حاجة واضحة.
-- افحص الصياغة عبر `node --check server.js` و`node --check public/app.js`.
+- افحص الصياغة عبر `node --check server.js` و`node --check public/scripts/app.js`.
 - استخدم مجلد بيانات وحسابات اصطناعية منفصلة عن `data/`.
 - راجع `git diff` وتأكد من عدم تضمين `.env` أو البيانات قبل النشر.
