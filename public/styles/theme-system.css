@@ -734,12 +734,10 @@ body.customer-page .ticket-store-logo img {
   }
 }
 .ui-icon {
-  display: inline-block;
+  display: none;
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  
-  stroke: var(--color-accent);
 }
 
 button:has(.ui-icon),
