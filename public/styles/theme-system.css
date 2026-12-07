@@ -757,8 +757,6 @@ body.customer-page .ticket-store-logo img {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  
-  stroke: var(--color-accent);
 }
 
 button:has(.ui-icon),
