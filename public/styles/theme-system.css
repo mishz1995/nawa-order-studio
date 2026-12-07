@@ -734,7 +734,7 @@ body.customer-page .ticket-store-logo img {
   }
 }
 .ui-icon {
-  display: none;
+  display: inline-block;
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
