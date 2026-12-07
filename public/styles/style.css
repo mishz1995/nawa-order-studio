@@ -613,7 +613,7 @@ a {
 .art-mark i {
   height: 110px;
   width: 20px;
-  background: var(--lime);
+  background: var(--color-cotton);
   border-radius: 20px;
 }
 .login-art h2 {
@@ -628,14 +628,12 @@ a {
 .login-art p {
   position: relative;
   z-index: 1;
-  color: var(--color-ref-9fa297);
   font-size: 12px;
   max-width: 290px;
   line-height: 1.9;
 }
 .art-foot {
   font-size: 9px;
-  color: var(--color-ref-858980);
   letter-spacing: 0;
   position: relative;
   z-index: 1;
