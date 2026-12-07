@@ -1,7 +1,7 @@
 /**
  * واجهة STEP في المتصفح.
  * تدير التنقل بين لوحة الأدمن والمتجر والعميل، وتطلب البيانات من واجهات API.
- * الثيمات ثابتة ومحدودة بأربعة نماذج يختار الأدمن منها لكل متجر.
+ * يختار الأدمن واحدًا من أربعة نماذج أساسية، ويمكنه حفظ تخصيص المتجر كقالب مسمى.
  */
 const app = document.getElementById("app");
 const names = {};
@@ -1052,6 +1052,112 @@ function stats(items) {
 function sectionHead(title, sub, action = "") {
   return `<div class="section-head"><div><h2 class="section-title">${title}</h2><p class="section-sub">${sub}</p></div>${action}</div>`;
 }
+/** يقرأ قيمة افتراضية من بنية الثيم لنفس المسار الذي يستخدمه محرر المتجر. */
+function savedThemeDefaultValue(config, path) {
+  const parts = path.split(".");
+  if (parts[0] === "surfaces") {
+    const mode = parts[2];
+    return parts.slice(3).reduce((value, key) => value?.[key], config?.modes?.[mode]);
+  }
+  if (parts[0] === "components") {
+    const modeIndex = parts.findIndex((part) => part === "light" || part === "dark");
+    if (modeIndex < 0) return undefined;
+    return parts
+      .slice(modeIndex + 1)
+      .reduce((value, key) => value?.[key], config?.modes?.[parts[modeIndex]]?.components?.[parts[2]]);
+  }
+  return undefined;
+}
+/** يعرض مكتبة الثيمات المحفوظة ويدير تحميلها وحذفها من داخل محرر المتجر. */
+async function bindSavedThemeLibrary(host, shop) {
+  const panel = document.createElement("section");
+  panel.className = "field theme-library-panel";
+  panel.innerHTML = `<strong>الثيمات المحفوظة</strong><small>احفظ التعديلات الحالية باسم، ثم حمّلها لاحقًا إلى محرر أي متجر.</small><div class="form-grid"><input class="input" id="savedThemeName" maxlength="50" minlength="2" placeholder="اسم الثيم" aria-label="اسم الثيم المحفوظ"><button class="button soft" type="button" id="saveNamedTheme">حفظ باسم</button></div><label class="field"><span>اختيار ثيم محفوظ</span><select class="input" id="savedThemeSelect"><option value="">اختر ثيمًا محفوظًا</option></select></label><div class="row-actions"><button class="button primary" type="button" id="loadSavedTheme" disabled>تحميله في المحرر</button><button class="button soft del" type="button" id="deleteSavedTheme" disabled>حذف الثيم</button></div><small>تحميل الثيم يملأ المحرر فقط. اضغط «حفظ التعديلات» لتطبيقه على هذا المتجر.</small>`;
+  host.querySelector(".theme-customizer")?.after(panel);
+  if (!panel.isConnected) return;
+  const form = host.querySelector("#shopForm"),
+    select = panel.querySelector("#savedThemeSelect"),
+    loadButton = panel.querySelector("#loadSavedTheme"),
+    deleteButton = panel.querySelector("#deleteSavedTheme"),
+    nameInput = panel.querySelector("#savedThemeName");
+  let themes = [],
+    baseOverrides = shop?.themeOverrides || {};
+  const refresh = async (selectedId = "") => {
+    ({ themes } = await api("/api/admin/themes"));
+    select.innerHTML = `<option value="">اختر ثيمًا محفوظًا</option>${themes.map((theme) => `<option value="${esc(theme.id)}">${esc(theme.name)}</option>`).join("")}`;
+    select.value = selectedId;
+    loadButton.disabled = !select.value;
+    deleteButton.disabled = !select.value;
+  };
+  select.addEventListener("change", () => {
+    loadButton.disabled = !select.value;
+    deleteButton.disabled = !select.value;
+  });
+  panel.querySelector("#saveNamedTheme").addEventListener("click", async () => {
+    const name = nameInput.value.trim(),
+      baseTheme = form.querySelector('input[name="theme"]:checked')?.value,
+      themeOverrides = collectShopThemeOverrides(
+        host.querySelector(".theme-customizer"),
+        baseOverrides,
+      ),
+      customerCardStyle = form.elements.namedItem("customerCardStyle").value;
+    if (name.length < 2) return toast("اكتب اسمًا للثيم من حرفين على الأقل");
+    try {
+      const result = await api("/api/admin/themes", {
+        method: "POST",
+        body: json({ name, baseTheme, themeOverrides, customerCardStyle }),
+      });
+      nameInput.value = "";
+      await refresh(result.theme.id);
+      toast("تم حفظ الثيم بالاسم المحدد");
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  loadButton.addEventListener("click", () => {
+    const saved = themes.find((theme) => theme.id === select.value);
+    if (!saved) return;
+    const themeConfig = window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === saved.baseTheme)?.config;
+    if (!themeConfig) return toast("الثيم الأساسي لهذا الحفظ لم يعد متاحًا");
+    const themeRadio = form.querySelector(`input[name="theme"][value="${CSS.escape(saved.baseTheme)}"]`);
+    if (themeRadio) themeRadio.checked = true;
+    form.querySelectorAll('input[name="theme"]').forEach((input) =>
+      input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked),
+    );
+    baseOverrides = saved.themeOverrides || {};
+    host.querySelectorAll(".theme-customizer [data-theme-path]").forEach((input) => {
+      const path = input.dataset.themePath,
+        defaults = savedThemeDefaultValue(themeConfig, path),
+        overrideValue = path.split(".").reduce((value, key) => value?.[key], baseOverrides),
+        fallback = defaults ?? (input.type === "checkbox" ? true : input.value),
+        value = overrideValue === undefined ? fallback : overrideValue;
+      input.dataset.themeInitial = String(fallback);
+      if (input.type === "checkbox") input.checked = value !== false;
+      else if (value !== undefined && value !== null) input.value = String(value);
+    });
+    const cardStyle = form.elements.namedItem("customerCardStyle");
+    cardStyle.value = saved.customerCardStyle || "split";
+    form.querySelector("#cardStylePreview").dataset.style = cardStyle.value;
+    toast("حُمّل الثيم في المحرر؛ احفظ التعديلات لتطبيقه على المتجر");
+  });
+  deleteButton.addEventListener("click", async () => {
+    const saved = themes.find((theme) => theme.id === select.value);
+    if (!saved || !confirm(`حذف الثيم المحفوظ «${saved.name}»؟`)) return;
+    try {
+      await api(`/api/admin/themes/${encodeURIComponent(saved.id)}`, { method: "DELETE" });
+      await refresh();
+      toast("تم حذف الثيم المحفوظ");
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  try {
+    await refresh();
+  } catch (error) {
+    panel.querySelector("small").textContent = error.message || "تعذر تحميل الثيمات المحفوظة";
+  }
+  return { getBaseOverrides: () => baseOverrides };
+}
 // -----------------------------------------------------------------------------
 // صفحات الأدمن: إعدادات المنصة والمتاجر وإدارة حسابات المحلات
 // -----------------------------------------------------------------------------
@@ -1680,7 +1786,7 @@ async function openThemeTransferDialog(sourceShop, themeSettings) {
 }
 
 /** نموذج إنشاء متجر أو تحرير إعداداته عبر واجهات الأدمن المحمية. */
-function shopModal(shop = null) {
+async function shopModal(shop = null) {
   const editing = !!shop,
     orderMode = shop?.orderMode || "catalog",
     selectedThemeId = isKnownTheme(shop?.theme) ? shop.theme : "stap-default",
@@ -1709,6 +1815,7 @@ function shopModal(shop = null) {
     )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>يختار الأدمن واحدًا من أربعة تصاميم ثابتة. الثيم نفسه ينسّق لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
   host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
+  const savedThemeLibrary = await bindSavedThemeLibrary(host, shop);
   if (editing) {
     host.querySelector(".theme-customizer")?.insertAdjacentHTML(
       "afterend",
@@ -1814,7 +1921,10 @@ function shopModal(shop = null) {
         ),
         customerCardStyle: field("customerCardStyle").value,
         theme: field("theme").value,
-          themeOverrides: collectShopThemeOverrides(form, shop?.themeOverrides || {}),
+        themeOverrides: collectShopThemeOverrides(
+          form,
+          savedThemeLibrary?.getBaseOverrides() || shop?.themeOverrides || {},
+        ),
       };
       if (field("password").value) body.password = field("password").value;
       for (const [fileName, key, clearName, side] of [

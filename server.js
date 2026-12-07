@@ -314,6 +314,24 @@ function normalizeAndSeedDb() {
     db.settings.appName = "STEP";
     changed = true;
   }
+  const savedThemes = (Array.isArray(db.settings.savedThemes) ? db.settings.savedThemes : [])
+    .slice(0, 40)
+    .map((entry) => {
+      const name = cleanText(entry?.name, 50),
+        baseTheme = resolveFixedThemeId(entry?.baseTheme),
+        themeOverrides = sanitizeThemeOverride(entry?.themeOverrides || {}),
+        customerCardStyle = customerCardStyles.includes(entry?.customerCardStyle)
+          ? entry.customerCardStyle
+          : "split";
+      return /^saved-[a-f0-9]{12}$/.test(String(entry?.id || "")) && name.length >= 2 && themeOverrides
+        ? { id: entry.id, name, baseTheme, themeOverrides, customerCardStyle, createdAt: Number(entry.createdAt) || Date.now() }
+        : null;
+    })
+    .filter(Boolean);
+  if (JSON.stringify(savedThemes) !== JSON.stringify(db.settings.savedThemes || [])) {
+    db.settings.savedThemes = savedThemes;
+    changed = true;
+  }
   if (/nawa|نوى/i.test(db.settings.appName)) {
     db.settings.appName = "STEP";
     changed = true;
@@ -1216,8 +1234,44 @@ app.get("/api/admin/store-themes", requireLogin, requireAdmin, (req, res) =>
 app.use("/api/admin/theme-builder", requireLogin, requireAdmin, (req, res) =>
   res.status(410).json({ error: "محرر الثيمات أُزيل. اختر أحد الثيمات الأربعة للمتجر." }),
 );
+app.get("/api/admin/themes", requireLogin, requireAdmin, (req, res) =>
+  res.json({ themes: db.settings.savedThemes || [] }),
+);
+app.post("/api/admin/themes", requireLogin, requireAdmin, async (req, res) => {
+  const name = cleanText(req.body?.name, 50),
+    baseTheme = req.body?.baseTheme,
+    themeOverrides = sanitizeThemeOverride(req.body?.themeOverrides || {}),
+    customerCardStyle = req.body?.customerCardStyle;
+  if (name.length < 2) return res.status(400).json({ error: "اسم الثيم يجب أن يتكون من حرفين على الأقل" });
+  if (!fixedThemeById(baseTheme)) return res.status(400).json({ error: "اختر ثيمًا أساسيًا صالحًا" });
+  if (!themeOverrides) return res.status(400).json({ error: "إعدادات الثيم غير صالحة" });
+  if (!customerCardStyles.includes(customerCardStyle)) return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
+  const themes = db.settings.savedThemes || (db.settings.savedThemes = []);
+  if (themes.length >= 40) return res.status(409).json({ error: "وصلت إلى الحد الأقصى، احذف ثيمًا قبل إضافة آخر" });
+  if (themes.some((theme) => theme.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
+    return res.status(409).json({ error: "يوجد ثيم محفوظ بهذا الاسم" });
+  const theme = {
+    id: `saved-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+    name,
+    baseTheme,
+    themeOverrides,
+    customerCardStyle,
+    createdAt: Date.now(),
+  };
+  themes.push(theme);
+  await saveDb();
+  res.status(201).json({ theme, themes });
+});
+app.delete("/api/admin/themes/:id", requireLogin, requireAdmin, async (req, res) => {
+  const themes = db.settings.savedThemes || [],
+    index = themes.findIndex((theme) => theme.id === req.params.id);
+  if (index < 0) return res.status(404).json({ error: "الثيم المحفوظ غير موجود" });
+  const [deleted] = themes.splice(index, 1);
+  await saveDb();
+  res.json({ ok: true, deletedId: deleted.id, themes });
+});
 app.use("/api/admin/themes", requireLogin, requireAdmin, (req, res) =>
-  res.status(410).json({ error: "الثيمات ثابتة؛ يعيّن الأدمن واحدًا منها لكل متجر." }),
+  res.status(404).json({ error: "واجهة الثيم غير موجودة" }),
 );
 app.use("/api/admin/fonts", requireLogin, requireAdmin, (req, res) =>
   res.status(410).json({ error: "إضافة الخطوط المخصصة غير متاحة مع الثيمات الثابتة." }),
