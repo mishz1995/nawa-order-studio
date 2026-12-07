@@ -1637,6 +1637,48 @@ function adminCustomizationFields(settings = {}) {
   };
   return `<section class="panel card form-stack theme-customizer"><h2 class="section-title">تخصيص لوحة الأدمن وصفحة الدخول</h2><p class="section-sub">كل وجهة لها ألوان مستقلة للوضعين النهاري والليلي. تخصيص الدخول يظهر قبل تسجيل الدخول.</p><details class="theme-custom-section" open><summary>لوحة الأدمن — الألوان</summary><div class="theme-custom-mode"><fieldset><legend>الوضع النهاري</legend><div class="theme-custom-grid">${paletteFields("dashboard", "light")}</div></fieldset><fieldset><legend>الوضع الليلي</legend><div class="theme-custom-grid">${paletteFields("dashboard", "dark")}</div></fieldset></div></details><details class="theme-custom-section" open><summary>لوحة الأدمن — المقاسات والعناصر</summary><div class="theme-custom-grid">${number("layout", "sidebarWidth", 180, 360, theme.modes.light.layout.sidebarWidth)}${number("card", "radius", 0, 32, theme.modes.light.components.card.radius)}${number("card", "padding", 0, 56, theme.modes.light.components.card.padding)}${number("button", "height", 28, 80, theme.modes.light.components.button.height)}${number("button", "radius", 0, 32, theme.modes.light.components.button.radius)}${number("button", "fontSize", 10, 40, theme.modes.light.components.button.fontSize)}</div><div class="theme-custom-grid">${fontSelect("bodyFont", "خط نصوص المنصة")}${fontSelect("headingFont", "خط عناوين المنصة")}${fontSelect("numberFont", "خط أرقام المنصة")}</div><details class="theme-custom-section"><summary>النوافذ الزجاجية — درجة الشفافية والوضوح</summary><div class="theme-custom-grid">${glassRange("surfaceOpacity", "عتامة خلفية النافذة (الأعلى أقل شفافية)", 20, 100)}${glassRange("backdropOpacity", "تعتيم ما خلف النافذة", 0, 95)}${blurRange("surfaceBlur", "تمويه زجاج النافذة")}${blurRange("backdropBlur", "تمويه الخلفية خلف النافذة")}</div><small>تُطبّق إعدادات الزجاج على نوافذ لوحة الأدمن والمتاجر. ارفع عتامة النافذة لزيادة وضوحها، وعدّل عتامة وتمويه الخلفية بشكل مستقل.</small></details><div class="theme-custom-toggles">${toggle("surfaces.dashboard.light.layout.showSidebar", "إظهار القائمة الجانبية")}${toggle("surfaces.dashboard.light.layout.showLogo", "إظهار الشعار")}${toggle("surfaces.dashboard.light.layout.showStoreName", "إظهار اسم المنصة")}${toggle("surfaces.dashboard.light.visibility.adminStats", "إظهار الإحصاءات")}${toggle("surfaces.dashboard.light.visibility.adminStoreList", "إظهار قائمة المتاجر")}${toggle("surfaces.dashboard.light.visibility.adminHeaderDescription", "إظهار وصف الصفحة")}</div></details><details class="theme-custom-section" open><summary>صفحة تسجيل الدخول — الألوان النهارية والليلية</summary><div class="theme-custom-mode"><fieldset><legend>الوضع النهاري</legend><div class="theme-custom-grid">${paletteFields("login", "light")}</div></fieldset><fieldset><legend>الوضع الليلي</legend><div class="theme-custom-grid">${paletteFields("login", "dark")}</div></fieldset></div><div class="theme-custom-grid">${loginNumber("card", "radius", "استدارة بطاقة الدخول", 0, 32, theme.modes.light.components.card.radius)}${loginNumber("card", "padding", "حشو بطاقة الدخول", 0, 56, theme.modes.light.components.card.padding)}${loginNumber("button", "height", "ارتفاع زر الدخول", 28, 80, theme.modes.light.components.button.height)}${loginNumber("button", "radius", "استدارة زر الدخول", 0, 32, theme.modes.light.components.button.radius)}${loginNumber("button", "fontSize", "حجم نص زر الدخول", 10, 40, theme.modes.light.components.button.fontSize)}${loginNumber("input", "height", "ارتفاع حقول الدخول", 28, 80, theme.modes.light.components.input.height)}</div><div class="theme-custom-toggles">${toggle("surfaces.login.light.layout.showLogo", "إظهار شعار صفحة الدخول")}${toggle("surfaces.login.light.layout.showStoreName", "إظهار اسم الموقع في صفحة الدخول")}</div></details><div class="row-actions"><button class="button primary" id="saveAdminCustomization" type="button">حفظ تخصيص الأدمن والدخول</button><button class="button soft" id="resetAdminCustomization" type="button">إرجاع التخصيص للافتراضي</button></div></section>`;
 }
+/** يفتح اختيار متجر مستهدف وينقل إليه إعدادات المظهر فقط. */
+async function openThemeTransferDialog(sourceShop, themeSettings) {
+  const { shops } = await api("/api/admin/shops");
+  const destinations = shops.filter((shop) => shop.id !== sourceShop.id);
+  if (!destinations.length) {
+    toast("لا يوجد متجر آخر لتطبيق الثيم عليه");
+    return;
+  }
+
+  const dialog = document.createElement("div");
+  dialog.className = "modal-backdrop theme-transfer-backdrop";
+  dialog.innerHTML = `<form class="modal form-stack" id="themeTransferForm"><div class="modal-head"><div><h2>تطبيق الثيم على متجر آخر</h2><p>اختر متجرًا لنسخ الثيم وتخصيص البطاقة إليه.</p></div><button class="close" type="button" data-transfer-close aria-label="إغلاق">${window.StepIcons.svg("close", 18)}</button></div><label class="field"><span>المتجر المستهدف</span><select class="input" name="targetShopId" required><option value="">اختر متجرًا</option>${destinations.map((shop) => `<option value="${esc(shop.id)}">${esc(shop.name)} · ${esc(shop.username)}</option>`).join("")}</select></label><div class="inline-alert">سيتم تحديث مظهر المتجر المختار فقط. لن تتغير بياناته أو شعاره أو أصنافه أو رابط تقييمه. حفظ تعديلات المتجر الحالي يبقى من زر «حفظ التعديلات».</div><div class="modal-actions"><button class="button primary" type="submit">تطبيق على المتجر المختار</button><button class="button soft" type="button" data-transfer-close>إلغاء</button></div></form>`;
+  document.body.append(dialog);
+
+  const close = () => dialog.remove();
+  dialog.querySelectorAll("[data-transfer-close]").forEach((button) => (button.onclick = close));
+  dialog.onclick = (event) => {
+    if (event.target === dialog) close();
+  };
+  dialog.querySelector("form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const target = destinations.find((shop) => shop.id === form.elements.targetShopId.value);
+    if (!target) return;
+    if (!confirm(`هل تريد تطبيق ثيم «${themeLabel(themeSettings.theme)}» على متجر «${target.name}»؟`))
+      return;
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      await api(`/api/admin/shops/${encodeURIComponent(sourceShop.id)}/apply-theme`, {
+        method: "POST",
+        body: json({ ...themeSettings, targetShopId: target.id }),
+      });
+      close();
+      toast(`تم تطبيق الثيم على متجر ${target.name}`);
+    } catch (error) {
+      button.disabled = false;
+      toast(error.message);
+    }
+  };
+}
+
 /** نموذج إنشاء متجر أو تحرير إعداداته عبر واجهات الأدمن المحمية. */
 function shopModal(shop = null) {
   const editing = !!shop,
@@ -1667,6 +1709,28 @@ function shopModal(shop = null) {
     )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>يختار الأدمن واحدًا من أربعة تصاميم ثابتة. الثيم نفسه ينسّق لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
   host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
+  if (editing) {
+    host.querySelector(".theme-customizer")?.insertAdjacentHTML(
+      "afterend",
+      '<div class="field theme-transfer-action"><strong>تطبيق هذا الثيم على متجر آخر</strong><small>انسخ إعدادات المظهر الحالية لمتجر آخر دون تغيير زر حفظ هذا المتجر.</small><button class="button soft" type="button" id="applyThemeToAnotherShop">اختيار متجر للتطبيق</button></div>',
+    );
+    host.querySelector("#applyThemeToAnotherShop")?.addEventListener("click", async () => {
+      const form = host.querySelector("#shopForm");
+      const themeSettings = {
+        theme: form.elements.namedItem("theme").value,
+        themeOverrides: collectShopThemeOverrides(
+          host.querySelector(".theme-customizer"),
+          shop.themeOverrides || {},
+        ),
+        customerCardStyle: form.elements.namedItem("customerCardStyle").value,
+      };
+      try {
+        await openThemeTransferDialog(shop, themeSettings);
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+  }
   host.querySelectorAll('input[name="theme"]').forEach((input) => {
     input.addEventListener("change", () => {
       host.querySelectorAll('input[name="theme"]').forEach((other) => {

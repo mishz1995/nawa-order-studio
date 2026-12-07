@@ -1551,6 +1551,28 @@ app.patch("/api/admin/shops/:id", requireLogin, requireAdmin, async (req, res) =
   await saveDb();
   res.json({ shop: safeShop(shop) });
 });
+app.post("/api/admin/shops/:id/apply-theme", requireLogin, requireAdmin, async (req, res) => {
+  const sourceShop = db.shops.find((shop) => shop.id === req.params.id);
+  const targetShopId = cleanText(req.body?.targetShopId, 80);
+  const targetShop = db.shops.find((shop) => shop.id === targetShopId);
+  if (!sourceShop) return res.status(404).json({ error: "المتجر المصدر غير موجود" });
+  if (!targetShop) return res.status(404).json({ error: "المتجر المستهدف غير موجود" });
+  if (sourceShop.id === targetShop.id)
+    return res.status(400).json({ error: "اختر متجرًا آخر غير المتجر الحالي" });
+  if (!isKnownTheme(req.body?.theme))
+    return res.status(400).json({ error: "الثيم المحدد غير موجود في المكتبة" });
+  const overrides = sanitizeThemeOverride(req.body?.themeOverrides);
+  if (!overrides) return res.status(400).json({ error: "إعدادات تخصيص الثيم غير صالحة" });
+  if (!customerCardStyles.includes(req.body?.customerCardStyle))
+    return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
+
+  // ننقل إعدادات المظهر فقط، مع إبقاء بيانات الهوية والحساب والروابط للمتجر المستهدف.
+  targetShop.theme = req.body.theme;
+  targetShop.themeOverrides = overrides;
+  targetShop.customerCardStyle = req.body.customerCardStyle;
+  await saveDb();
+  res.json({ shop: safeShop(targetShop), sourceShop: sourceShop.name });
+});
 app.delete("/api/admin/shops/:id", requireLogin, requireAdmin, async (req, res) => {
   db.shops = db.shops.filter((s) => s.id !== req.params.id);
   db.orders = db.orders.filter((o) => o.shopId !== req.params.id);
