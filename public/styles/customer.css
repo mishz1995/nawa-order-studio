@@ -980,8 +980,8 @@ body[data-disabled-sections~="design"] [data-page="design"] {
   border-radius: inherit;
   background: linear-gradient(
     90deg,
-    color-mix(in oklch, var(--color-ink) 10%, transparent),
-    color-mix(in oklch, var(--color-ink) 63%, transparent)
+    color-mix(in oklch, var(--color-cotton) 10%, transparent),
+    color-mix(in oklch, var(--color-cotton) 63%, transparent)
   );
 }
 
@@ -998,7 +998,7 @@ body[data-disabled-sections~="design"] [data-page="design"] {
 .banner-inner .hero-kicker,
 .banner-inner h1,
 .banner-inner p {
-  text-shadow: 0 2px 18px color-mix(in oklch, var(--color-ink) 28%, transparent);
+  text-shadow: 0 2px 18px color-mix(in oklch, var(--color-cotton) 28%, transparent);
 }
 
 .signage-foot {
@@ -1350,7 +1350,7 @@ body.customer-page #orderStatus {
   max-width: 16ch;
   margin: 0;
   color: var(--color-ticket-cream);
-  font-size: clamp(23px, 4vw, 34px);
+  font-size: clamp(30px, 4vw, 34px);
   font-weight: 700;
   line-height: 1.4;
   text-wrap: balance;
@@ -1379,7 +1379,7 @@ body.customer-page .ticket-progress-step {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 36%;
   min-height: 52px;
   padding: 8px 0;
   color: color-mix(in oklch, var(--color-ticket-cream) 82%, transparent);
@@ -1406,9 +1406,9 @@ body.customer-page .ticket-progress-step.done .ticket-progress-mark:after {
   display: block;
   width: 7px;
   height: 12px;
-  margin: 4px auto;
+  margin: 3.5px auto;
   border: solid var(--color-ticket-wine);
-  border-width: 0 2px 2px 0;
+  border-width: 0 3.5px 3.5px 0;
   content: "";
   transform: rotate(45deg);
 }
@@ -1636,13 +1636,13 @@ body.customer-page .customer-item-copy .prep-estimate {
   }
 
   body.customer-page .ticket-status-label {
-    font-size: 10px;
+    font-size: 15px;
   }
-
+/*
   body.customer-page #orderStatus {
     font-size: clamp(18px, 5.7vw, 23px);
   }
-
+*/
   body.customer-page .ticket-progress {
     gap: 0;
     margin-bottom: 12px;
@@ -1654,9 +1654,9 @@ body.customer-page .customer-item-copy .prep-estimate {
 
   body.customer-page .ticket-progress-step {
     min-height: 44px;
-    gap: 8px;
+    gap: 25%;
     padding: 4px 0;
-    font-size: 11px;
+    font-size: 15px;
   }
 
   body.customer-page .ticket-progress-mark {
@@ -1665,9 +1665,9 @@ body.customer-page .customer-item-copy .prep-estimate {
   }
 
   body.customer-page .ticket-progress-step.done .ticket-progress-mark:after {
-    width: 4px;
-    height: 8px;
-    margin: 4px auto;
+    width: 7.5px;
+    height: 12px;
+    margin: 2.5px auto;
   }
 
   body.customer-page .notification-setup {
@@ -1904,11 +1904,11 @@ body.customer-page .review-btn {
 body.customer-page .ticket-info-rule {
   order: 4;
 }
-
+/*
 body.customer-page .customer-ticket-status .ticket-progress-step {
   gap: var(--component-progress-row-gap, 8px);
 }
-
+*/
 body.customer-page .customer-notification-group,
 body.customer-page .customer-sound-group {
   display: grid;
@@ -2064,11 +2064,11 @@ body.customer-page .customer-card--09 {
     font-size: clamp(14px, 4vw, 17px);
   }
 }
-
+/*
 body.customer-page .ticket-progress-step {
   gap: var(--component-progress-row-gap, 8px);
 }
-
+*/
 body.customer-page .customer-ticket-info .ticket-status-label,
 body.customer-page .customer-ticket-info .ticket-progress-step,
 body.customer-page .customer-ticket-info .notification-hint,

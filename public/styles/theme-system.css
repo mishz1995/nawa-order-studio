@@ -738,13 +738,16 @@ body.customer-page .ticket-store-logo img {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  vertical-align: -0.16em;
-  stroke: currentColor;
+  
+  stroke: var(--color-accent);
 }
 
 button:has(.ui-icon),
-a:has(.ui-icon) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
+a:has(.ui-icon) {  display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-content: center;
+    justify-content: center;
 }
