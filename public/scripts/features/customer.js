@@ -44,7 +44,10 @@
           { order } = response;
         let shop = response.shop;
         if (!orderDesignLoaded) orderDesign = { ...shop };
-        else shop = { ...shop, ...orderDesign };
+        else {
+          // رابط التقييم يتغير عندما يصبح الطلب مكتملاً، لذلك نأخذه من أحدث استجابة.
+          shop = { ...shop, ...orderDesign, reviewUrl: response.shop.reviewUrl };
+        }
         orderDesignLoaded = true;
         document.body.dataset.shopSlug = shop.slug || "";
         if (customerReadySoundEnabled && order.status === "ready" && lastOrderStatus !== "ready")
