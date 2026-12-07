@@ -295,6 +295,7 @@ a {
   font-size: 11px;
   color: var(--muted);
   margin: 5px 0 0;
+   text-align: center;
 }
 .panel {
   background: var(--color-ref-fff);
@@ -375,6 +376,7 @@ a {
 .row-actions {
   display: flex;
   gap: 5px;
+  justify-content: center;
 }
 .mini-button {
   border: 1px solid var(--line);
