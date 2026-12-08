@@ -486,6 +486,14 @@ function normalizeAndSeedDb() {
     changed = true;
   }
   for (const shop of db.shops) {
+    const savedThemeExists = (db.settings.savedThemes || []).some(
+      (theme) => theme.id === shop.savedThemeId && theme.baseTheme === shop.theme,
+    );
+    const normalizedSavedThemeId = savedThemeExists ? shop.savedThemeId : "";
+    if (shop.savedThemeId !== normalizedSavedThemeId) {
+      shop.savedThemeId = normalizedSavedThemeId;
+      changed = true;
+    }
     if (!Array.isArray(shop.visibleSections)) {
       shop.visibleSections = [...allShopSections];
       changed = true;
@@ -755,6 +763,9 @@ const safeShop = (shop) => {
     subscriptionExpired: expired,
     reviewUrl: shop.reviewUrl,
     theme: resolveFixedThemeId(shop.theme),
+    savedThemeId: (db.settings.savedThemes || []).some((theme) => theme.id === shop.savedThemeId)
+      ? shop.savedThemeId
+      : "",
     themeOverrides: sanitizeThemeOverride(shop.themeOverrides || {}) || {},
     orderMode: shop.orderMode || "catalog",
     bannerText: shop.bannerText,
@@ -1267,6 +1278,8 @@ app.delete("/api/admin/themes/:id", requireLogin, requireAdmin, async (req, res)
     index = themes.findIndex((theme) => theme.id === req.params.id);
   if (index < 0) return res.status(404).json({ error: "الثيم المحفوظ غير موجود" });
   const [deleted] = themes.splice(index, 1);
+  // المتاجر تحتفظ بنسخة من إعداداتها؛ نحذف فقط ارتباطها بالقالب المحفوظ.
+  for (const shop of db.shops) if (shop.savedThemeId === deleted.id) shop.savedThemeId = "";
   await saveDb();
   res.json({ ok: true, deletedId: deleted.id, themes });
 });
@@ -1465,6 +1478,10 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
         : null;
   const themeOverrides =
     req.body?.themeOverrides === undefined ? {} : sanitizeThemeOverride(req.body.themeOverrides);
+  const savedThemeId = typeof req.body?.savedThemeId === "string" ? req.body.savedThemeId : "";
+  const selectedSavedTheme = savedThemeId
+    ? (db.settings.savedThemes || []).find((entry) => entry.id === savedThemeId)
+    : null;
   const orderMode = ["catalog", "custom"].includes(req.body?.orderMode)
     ? req.body.orderMode
     : "catalog";
@@ -1475,7 +1492,8 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
     !validPassword(password) ||
     !validSubscriptionDate(subscriptionEndDate) ||
     !theme ||
-    !themeOverrides
+    !themeOverrides ||
+    (savedThemeId && (!selectedSavedTheme || selectedSavedTheme.baseTheme !== theme))
   )
     return res.status(400).json({
       error: "تحقق من بيانات المتجر والثيم المحدد وتاريخ انتهاء الاشتراك",
@@ -1498,6 +1516,7 @@ app.post("/api/admin/shops", requireLogin, requireAdmin, async (req, res) => {
     subscriptionEndDate,
     reviewUrl,
     theme,
+    savedThemeId: selectedSavedTheme?.id || "",
     themeOverrides,
     themeSystem: sanitizeShopThemeState(null, theme),
     orderMode,
@@ -1564,6 +1583,17 @@ app.patch("/api/admin/shops/:id", requireLogin, requireAdmin, async (req, res) =
       return res.status(400).json({ error: "الثيم المحدد غير موجود في المكتبة" });
     shop.theme = req.body.theme;
   }
+  if (req.body?.savedThemeId !== undefined) {
+    const savedThemeId = typeof req.body.savedThemeId === "string" ? req.body.savedThemeId : "";
+    const selectedSavedTheme = savedThemeId
+      ? (db.settings.savedThemes || []).find((entry) => entry.id === savedThemeId)
+      : null;
+    if (savedThemeId && (!selectedSavedTheme || selectedSavedTheme.baseTheme !== shop.theme))
+      return res.status(400).json({ error: "الثيم المحفوظ لا يطابق الثيم الأساسي المحدد" });
+    shop.savedThemeId = selectedSavedTheme?.id || "";
+  } else if (req.body?.theme !== undefined) {
+    shop.savedThemeId = "";
+  }
   if (req.body?.themeOverrides !== undefined) {
     const overrides = sanitizeThemeOverride(req.body.themeOverrides);
     if (!overrides) return res.status(400).json({ error: "إعدادات التخصيص غير صالحة" });
@@ -1620,8 +1650,16 @@ app.post("/api/admin/shops/:id/apply-theme", requireLogin, requireAdmin, async (
   if (!customerCardStyles.includes(req.body?.customerCardStyle))
     return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
 
+  const savedThemeId = typeof req.body?.savedThemeId === "string" ? req.body.savedThemeId : "";
+  const selectedSavedTheme = savedThemeId
+    ? (db.settings.savedThemes || []).find((entry) => entry.id === savedThemeId)
+    : null;
+  if (savedThemeId && (!selectedSavedTheme || selectedSavedTheme.baseTheme !== req.body.theme))
+    return res.status(400).json({ error: "الثيم المحفوظ لا يطابق الثيم الأساسي المحدد" });
+
   // ننقل إعدادات المظهر فقط، مع إبقاء بيانات الهوية والحساب والروابط للمتجر المستهدف.
   targetShop.theme = req.body.theme;
+  targetShop.savedThemeId = selectedSavedTheme?.id || "";
   targetShop.themeOverrides = overrides;
   targetShop.customerCardStyle = req.body.customerCardStyle;
   await saveDb();

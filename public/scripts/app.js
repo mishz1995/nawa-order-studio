@@ -1069,7 +1069,7 @@ function savedThemeDefaultValue(config, path) {
   return undefined;
 }
 /** يعرض مكتبة الثيمات المحفوظة ويدير تحميلها وحذفها من داخل محرر المتجر. */
-async function bindSavedThemeLibrary(host, shop) {
+async function bindSavedThemeLibrary(host, shop, callbacks = {}) {
   const panel = document.createElement("section");
   panel.className = "field theme-library-panel";
   panel.innerHTML = `<strong>الثيمات المحفوظة</strong><small>احفظ التعديلات الحالية باسم، ثم حمّلها لاحقًا إلى محرر أي متجر.</small><div class="form-grid"><input class="input" id="savedThemeName" maxlength="50" minlength="2" placeholder="اسم الثيم" aria-label="اسم الثيم المحفوظ"><button class="button soft" type="button" id="saveNamedTheme">حفظ باسم</button></div><label class="field"><span>اختيار ثيم محفوظ</span><select class="input" id="savedThemeSelect"><option value="">اختر ثيمًا محفوظًا</option></select></label><div class="row-actions"><button class="button primary" type="button" id="loadSavedTheme" disabled>تحميله في المحرر</button><button class="button soft del" type="button" id="deleteSavedTheme" disabled>حذف الثيم</button></div><small>تحميل الثيم يملأ المحرر فقط. اضغط «حفظ التعديلات» لتطبيقه على هذا المتجر.</small>`;
@@ -1095,7 +1095,8 @@ async function bindSavedThemeLibrary(host, shop) {
   });
   panel.querySelector("#saveNamedTheme").addEventListener("click", async () => {
     const name = nameInput.value.trim(),
-      baseTheme = form.querySelector('input[name="theme"]:checked')?.value,
+      selectedThemeId = form.querySelector('input[name="theme"]:checked')?.value,
+      baseTheme = themes.find((theme) => theme.id === selectedThemeId)?.baseTheme || selectedThemeId,
       themeOverrides = collectShopThemeOverrides(
         host.querySelector(".theme-customizer"),
         baseOverrides,
@@ -1109,17 +1110,20 @@ async function bindSavedThemeLibrary(host, shop) {
       });
       nameInput.value = "";
       await refresh(result.theme.id);
+      callbacks.onSaved?.(result.theme);
+      applySavedTheme(result.theme);
       toast("تم حفظ الثيم بالاسم المحدد");
     } catch (error) {
       toast(error.message);
     }
   });
-  loadButton.addEventListener("click", () => {
-    const saved = themes.find((theme) => theme.id === select.value);
+  const applySavedTheme = (saved) => {
     if (!saved) return;
     const themeConfig = window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === saved.baseTheme)?.config;
     if (!themeConfig) return toast("الثيم الأساسي لهذا الحفظ لم يعد متاحًا");
-    const themeRadio = form.querySelector(`input[name="theme"][value="${CSS.escape(saved.baseTheme)}"]`);
+    const isSavedTheme = themes.some((theme) => theme.id === saved.id),
+      selectedId = isSavedTheme ? saved.id : saved.baseTheme,
+      themeRadio = form.querySelector(`input[name="theme"][value="${CSS.escape(selectedId)}"]`);
     if (themeRadio) themeRadio.checked = true;
     form.querySelectorAll('input[name="theme"]').forEach((input) =>
       input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked),
@@ -1138,7 +1142,14 @@ async function bindSavedThemeLibrary(host, shop) {
     const cardStyle = form.elements.namedItem("customerCardStyle");
     cardStyle.value = saved.customerCardStyle || "split";
     form.querySelector("#cardStylePreview").dataset.style = cardStyle.value;
-    toast("حُمّل الثيم في المحرر؛ احفظ التعديلات لتطبيقه على المتجر");
+    select.value = isSavedTheme ? saved.id : "";
+    loadButton.disabled = !isSavedTheme;
+    deleteButton.disabled = !isSavedTheme;
+    callbacks.onApply?.(saved, isSavedTheme);
+    if (isSavedTheme) toast("حُمّل الثيم في المحرر؛ احفظ التعديلات لتطبيقه على المتجر");
+  };
+  loadButton.addEventListener("click", () => {
+    applySavedTheme(themes.find((theme) => theme.id === select.value));
   });
   deleteButton.addEventListener("click", async () => {
     const saved = themes.find((theme) => theme.id === select.value);
@@ -1146,6 +1157,7 @@ async function bindSavedThemeLibrary(host, shop) {
     try {
       await api(`/api/admin/themes/${encodeURIComponent(saved.id)}`, { method: "DELETE" });
       await refresh();
+      callbacks.onDeleted?.(saved);
       toast("تم حذف الثيم المحفوظ");
     } catch (error) {
       toast(error.message);
@@ -1156,7 +1168,17 @@ async function bindSavedThemeLibrary(host, shop) {
   } catch (error) {
     panel.querySelector("small").textContent = error.message || "تعذر تحميل الثيمات المحفوظة";
   }
-  return { getBaseOverrides: () => baseOverrides };
+  return {
+    getBaseOverrides: () => baseOverrides,
+    applyTheme: applySavedTheme,
+    resetTheme: () =>
+      applySavedTheme({
+        id: "",
+        baseTheme: "stap-default",
+        themeOverrides: {},
+        customerCardStyle: form.elements.namedItem("customerCardStyle").value || "split",
+      }),
+  };
 }
 // -----------------------------------------------------------------------------
 // صفحات الأدمن: إعدادات المنصة والمتاجر وإدارة حسابات المحلات
@@ -1787,13 +1809,22 @@ async function openThemeTransferDialog(sourceShop, themeSettings) {
 
 /** نموذج إنشاء متجر أو تحرير إعداداته عبر واجهات الأدمن المحمية. */
 async function shopModal(shop = null) {
+  let savedThemeOptions = [];
+  try {
+    ({ themes: savedThemeOptions } = await api("/api/admin/themes"));
+  } catch {
+    savedThemeOptions = [];
+  }
   const editing = !!shop,
     orderMode = shop?.orderMode || "catalog",
-    selectedThemeId = isKnownTheme(shop?.theme) ? shop.theme : "stap-default",
-    themeChoices = (window.themeCatalog || [])
+    currentSavedTheme = savedThemeOptions.find((theme) => theme.id === shop?.savedThemeId),
+    selectedThemeId = currentSavedTheme?.id || "stap-default",
+    baseThemeChoice = (window.themeCatalog || []).find((theme) => theme.id === "stap-default"),
+    themeChoices = [baseThemeChoice, ...savedThemeOptions]
+      .filter(Boolean)
       .map(
         (theme) =>
-          `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
+          `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}" data-theme-choice-id="${esc(theme.id)}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || (() => { const colors = window.ThemeSystem.FIXED_THEMES.find((entry) => entry.id === (theme.baseTheme || theme.id))?.config?.modes.light.colors || {}; return [colors.background, colors.accent, colors.panel, colors.text]; })()).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
       )
       .join(""),
     sections = shop?.visibleSections || ["home", "menu", "design"],
@@ -1812,10 +1843,40 @@ async function shopModal(shop = null) {
     )
     .join(
       "",
-    )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>يختار الأدمن واحدًا من أربعة تصاميم ثابتة. الثيم نفسه ينسّق لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
+    )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>ستيب كلاسيك هو الثيم الأساسي. أي ثيم تحفظه سيظهر هنا باسمه، ويطبّق على لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
   host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
-  const savedThemeLibrary = await bindSavedThemeLibrary(host, shop);
+  const savedThemeLibrary = await bindSavedThemeLibrary(host, shop, {
+    onSaved: (theme) => {
+      savedThemeOptions.push(theme);
+      const colors = window.ThemeSystem.FIXED_THEMES.find((entry) => entry.id === theme.baseTheme)?.config?.modes.light.colors || {};
+      const swatches = [colors.background, colors.accent, colors.panel, colors.text]
+        .map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`)
+        .join("");
+      host.querySelector(".fixed-theme-choices")?.insertAdjacentHTML(
+        "beforeend",
+        `<label class="fixed-theme-choice" data-theme-choice-id="${esc(theme.id)}"><input type="radio" name="theme" value="${esc(theme.id)}" required><span class="fixed-theme-swatches">${swatches}</span><strong>${esc(theme.name)}</strong></label>`,
+      );
+    },
+    onApply: (theme, isSavedTheme) => {
+      const selectedId = isSavedTheme ? theme.id : theme.baseTheme;
+      host.querySelectorAll('[name="theme"]').forEach((input) => {
+        input.checked = input.value === selectedId;
+        input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked);
+      });
+      host.dataset.selectedSavedThemeId = isSavedTheme ? theme.id : "";
+    },
+    onDeleted: (theme) => {
+      savedThemeOptions = savedThemeOptions.filter((item) => item.id !== theme.id);
+      host.querySelector(`[data-theme-choice-id="${CSS.escape(theme.id)}"]`)?.remove();
+      const fallback = host.querySelector('input[name="theme"][value="stap-default"]');
+      if (fallback) fallback.checked = true;
+      host.querySelectorAll('input[name="theme"]').forEach((input) =>
+        input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked),
+      );
+      savedThemeLibrary?.resetTheme();
+    },
+  });
   if (editing) {
     host.querySelector(".theme-customizer")?.insertAdjacentHTML(
       "afterend",
@@ -1824,7 +1885,10 @@ async function shopModal(shop = null) {
     host.querySelector("#applyThemeToAnotherShop")?.addEventListener("click", async () => {
       const form = host.querySelector("#shopForm");
       const themeSettings = {
-        theme: form.elements.namedItem("theme").value,
+        theme: savedThemeOptions.find((saved) => saved.id === form.elements.namedItem("theme").value)?.baseTheme || form.elements.namedItem("theme").value,
+        savedThemeId: savedThemeOptions.some((saved) => saved.id === form.elements.namedItem("theme").value)
+          ? form.elements.namedItem("theme").value
+          : "",
         themeOverrides: collectShopThemeOverrides(
           host.querySelector(".theme-customizer"),
           shop.themeOverrides || {},
@@ -1838,12 +1902,21 @@ async function shopModal(shop = null) {
       }
     });
   }
-  host.querySelectorAll('input[name="theme"]').forEach((input) => {
-    input.addEventListener("change", () => {
-      host.querySelectorAll('input[name="theme"]').forEach((other) => {
-        other.closest(".fixed-theme-choice")?.classList.toggle("selected", other.checked);
-      });
+  host.querySelector(".fixed-theme-choices")?.addEventListener("change", (event) => {
+    const input = event.target.closest('input[name="theme"]');
+    if (!input) return;
+    host.querySelectorAll('input[name="theme"]').forEach((other) => {
+      other.closest(".fixed-theme-choice")?.classList.toggle("selected", other.checked);
     });
+    const saved = savedThemeOptions.find((theme) => theme.id === input.value);
+    if (input.checked && saved) {
+      host.querySelector("#savedThemeSelect").value = saved.id;
+      host.querySelector("#loadSavedTheme").disabled = false;
+      host.querySelector("#deleteSavedTheme").disabled = false;
+      savedThemeLibrary?.applyTheme(saved);
+    } else if (input.checked) {
+      savedThemeLibrary?.resetTheme();
+    }
   });
   const sectionField = host.querySelector('[name="visibleSections"]').closest(".field"),
     chatField = document.createElement("div");
@@ -1920,12 +1993,17 @@ async function shopModal(shop = null) {
           (x) => x.value,
         ),
         customerCardStyle: field("customerCardStyle").value,
-        theme: field("theme").value,
+        theme: "stap-default",
+        savedThemeId: "",
         themeOverrides: collectShopThemeOverrides(
           form,
           savedThemeLibrary?.getBaseOverrides() || shop?.themeOverrides || {},
         ),
       };
+      const selectedThemeId = field("theme").value;
+      const selectedSavedTheme = savedThemeOptions.find((saved) => saved.id === selectedThemeId);
+      body.theme = selectedSavedTheme?.baseTheme || selectedThemeId;
+      body.savedThemeId = selectedSavedTheme?.id || "";
       if (field("password").value) body.password = field("password").value;
       for (const [fileName, key, clearName, side] of [
         ["bannerFile", "bannerImage", "clearBanner", 1440],
