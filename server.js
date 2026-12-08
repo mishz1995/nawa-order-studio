@@ -477,6 +477,14 @@ function normalizeAndSeedDb() {
     db.settings.adminThemeOverrides = adminThemeOverrides || {};
     changed = true;
   }
+  const savedAdminTheme = (db.settings.savedThemes || []).find(
+    (theme) => theme.id === db.settings.adminSavedThemeId && theme.baseTheme === db.settings.adminTheme,
+  );
+  const normalizedAdminSavedThemeId = savedAdminTheme?.id || "";
+  if (db.settings.adminSavedThemeId !== normalizedAdminSavedThemeId) {
+    db.settings.adminSavedThemeId = normalizedAdminSavedThemeId;
+    changed = true;
+  }
   if (
     !db.settings.textOverrides ||
     typeof db.settings.textOverrides !== "object" ||
@@ -1280,6 +1288,11 @@ app.delete("/api/admin/themes/:id", requireLogin, requireAdmin, async (req, res)
   const [deleted] = themes.splice(index, 1);
   // المتاجر تحتفظ بنسخة من إعداداتها؛ نحذف فقط ارتباطها بالقالب المحفوظ.
   for (const shop of db.shops) if (shop.savedThemeId === deleted.id) shop.savedThemeId = "";
+  if (db.settings.adminSavedThemeId === deleted.id) {
+    db.settings.adminSavedThemeId = "";
+    db.settings.adminTheme = "stap-default";
+    db.settings.adminThemeOverrides = {};
+  }
   await saveDb();
   res.json({ ok: true, deletedId: deleted.id, themes });
 });
@@ -1296,6 +1309,11 @@ app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
       appName: db.settings.appName || "STEP",
       adminDisplayName: db.settings.adminDisplayName || "",
       adminTheme: resolveFixedThemeId(db.settings.adminTheme),
+      adminSavedThemeId: (db.settings.savedThemes || []).some(
+        (theme) => theme.id === db.settings.adminSavedThemeId && theme.baseTheme === db.settings.adminTheme,
+      )
+        ? db.settings.adminSavedThemeId
+        : "",
       adminThemeOverrides: sanitizeThemeOverride(db.settings.adminThemeOverrides || {}) || {},
       customThemes: [],
       customFonts: [],
@@ -1378,7 +1396,23 @@ app.post("/api/admin/2fa/disable", requireLogin, requireAdmin, async (req, res) 
 });
 app.patch("/api/admin/settings", requireLogin, requireAdmin, async (req, res) => {
   if (req.body?.adminTheme !== undefined && !isKnownTheme(req.body.adminTheme))
-    return res.status(400).json({ error: "اختر أحد الثيمات الأربعة المتاحة." });
+    return res.status(400).json({ error: "اختر ستيب كلاسيك أو ثيمًا محفوظًا صالحًا." });
+  const adminSavedThemeId =
+    req.body?.adminSavedThemeId === undefined
+      ? undefined
+      : typeof req.body.adminSavedThemeId === "string"
+        ? req.body.adminSavedThemeId
+        : null;
+  const selectedAdminSavedTheme = adminSavedThemeId
+    ? (db.settings.savedThemes || []).find((theme) => theme.id === adminSavedThemeId)
+    : null;
+  const nextAdminTheme = req.body?.adminTheme ?? db.settings.adminTheme;
+  if (
+    adminSavedThemeId === null ||
+    (adminSavedThemeId &&
+      (!selectedAdminSavedTheme || selectedAdminSavedTheme.baseTheme !== nextAdminTheme))
+  )
+    return res.status(400).json({ error: "الثيم المحفوظ لا يطابق الثيم الأساسي المحدد" });
   const adminThemeOverrides = req.body?.adminThemeOverrides === undefined
     ? undefined
     : sanitizeThemeOverride(req.body.adminThemeOverrides);
@@ -1390,6 +1424,8 @@ app.patch("/api/admin/settings", requireLogin, requireAdmin, async (req, res) =>
     return res.status(400).json({ error: "اسم الموقع يجب أن يكون حرفين على الأقل" });
   db.settings.appName = appName;
   if (req.body?.adminTheme !== undefined) db.settings.adminTheme = req.body.adminTheme;
+  if (adminSavedThemeId !== undefined) db.settings.adminSavedThemeId = selectedAdminSavedTheme?.id || "";
+  else if (req.body?.adminTheme !== undefined) db.settings.adminSavedThemeId = "";
   if (adminThemeOverrides !== undefined) db.settings.adminThemeOverrides = adminThemeOverrides;
   if (req.body?.adminDisplayName !== undefined)
     db.settings.adminDisplayName = cleanText(req.body.adminDisplayName, 60);
@@ -1455,6 +1491,7 @@ app.patch("/api/admin/settings", requireLogin, requireAdmin, async (req, res) =>
       appName,
       adminDisplayName: db.settings.adminDisplayName || "",
       adminTheme: resolveFixedThemeId(db.settings.adminTheme),
+      adminSavedThemeId: db.settings.adminSavedThemeId || "",
       adminThemeOverrides: sanitizeThemeOverride(db.settings.adminThemeOverrides || {}) || {},
       customThemes: [],
       customFonts: [],

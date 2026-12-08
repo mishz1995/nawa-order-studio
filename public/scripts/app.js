@@ -1184,14 +1184,31 @@ async function bindSavedThemeLibrary(host, shop, callbacks = {}) {
 // صفحات الأدمن: إعدادات المنصة والمتاجر وإدارة حسابات المحلات
 // -----------------------------------------------------------------------------
 async function adminSettingsView(user) {
-  const { settings } = await api("/api/admin/settings");
-  const adminThemeChoices = (window.themeCatalog || [])
+  const [{ settings }, savedThemeResponse] = await Promise.all([
+    api("/api/admin/settings"),
+    api("/api/admin/themes").catch(() => ({ themes: [] })),
+  ]);
+  const savedThemes = savedThemeResponse.themes || [],
+    currentSavedTheme = savedThemes.find((theme) => theme.id === settings.adminSavedThemeId),
+    selectedAdminThemeId = currentSavedTheme?.id || "stap-default",
+    adminThemeChoices = [
+      (window.themeCatalog || []).find((theme) => theme.id === "stap-default"),
+      ...savedThemes,
+    ]
+    .filter(Boolean)
     .map(
-      (theme) =>
-        `<label class="fixed-theme-choice ${theme.id === settings.adminTheme ? "selected" : ""}"><input type="radio" name="adminTheme" value="${esc(theme.id)}" ${theme.id === settings.adminTheme ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || []).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
+      (theme) => {
+        const colors = theme.previewColors || (() => {
+          const palette = window.ThemeSystem.FIXED_THEMES.find(
+            (entry) => entry.id === (theme.baseTheme || theme.id),
+          )?.config?.modes.light.colors || {};
+          return [palette.background, palette.accent, palette.panel, palette.text];
+        })();
+        return `<label class="fixed-theme-choice ${theme.id === selectedAdminThemeId ? "selected" : ""}"><input type="radio" name="adminTheme" value="${esc(theme.id)}" ${theme.id === selectedAdminThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${colors.map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`;
+      },
     )
     .join("");
-  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="adminThemeForm" class="panel card form-stack"><h2 class="section-title">ثيم لوحة الأدمن</h2><p class="section-sub">اختر نموذجًا ثابتًا لتلوين لوحة الأدمن. اختيارك لا يغيّر ثيمات المتاجر.</p><fieldset class="field fixed-theme-field"><legend>النماذج المتاحة</legend><div class="fixed-theme-choices">${adminThemeChoices}</div></fieldset><button class="button primary" type="submit">حفظ ثيم لوحة الأدمن</button></form><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة التطبيق (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة التطبيق"><div class="form-grid"><div class="field"><label>شعار الوضع النهاري</label><input class="input" name="logoLight" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="light" src="${esc(brandCopy.appLogoLight || "/assets/stap/logo-light.svg")}" alt="شعار الوضع النهاري"></div><div class="field"><label>شعار الوضع الليلي</label><input class="input" name="logoDark" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="dark" src="${esc(brandCopy.appLogoDark || "/assets/stap/logo-dark.svg")}" alt="شعار الوضع الليلي"></div></div><small>يبدّل الموقع الشعار تلقائيًا حسب الوضع الفاتح أو الداكن.</small><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
+  const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="adminThemeForm" class="panel card form-stack"><h2 class="section-title">ثيم لوحة الأدمن</h2><p class="section-sub">اختر ستيب كلاسيك أو ثيمًا محفوظًا. يتغير مظهر لوحة الأدمن فقط.</p><fieldset class="field fixed-theme-field"><legend>ثيم لوحة الأدمن</legend><div class="fixed-theme-choices">${adminThemeChoices}</div></fieldset><button class="button primary" type="submit">حفظ ثيم لوحة الأدمن</button></form><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة التطبيق (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة التطبيق"><div class="form-grid"><div class="field"><label>شعار الوضع النهاري</label><input class="input" name="logoLight" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="light" src="${esc(brandCopy.appLogoLight || "/assets/stap/logo-light.svg")}" alt="شعار الوضع النهاري"></div><div class="field"><label>شعار الوضع الليلي</label><input class="input" name="logoDark" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="dark" src="${esc(brandCopy.appLogoDark || "/assets/stap/logo-dark.svg")}" alt="شعار الوضع الليلي"></div></div><small>يبدّل الموقع الشعار تلقائيًا حسب الوضع الفاتح أو الداكن.</small><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
     Object.entries(settings.textOverrides || {})
       .map(
         ([source, replacement], index) =>
@@ -1257,13 +1274,22 @@ async function adminSettingsView(user) {
   });
   adminThemeForm.onsubmit = async (event) => {
     event.preventDefault();
-    const adminTheme = adminThemeForm.elements.namedItem("adminTheme").value;
+    const selectedThemeId = adminThemeForm.elements.namedItem("adminTheme").value,
+      selectedTheme = savedThemes.find((theme) => theme.id === selectedThemeId),
+      adminTheme = selectedTheme?.baseTheme || selectedThemeId,
+      adminThemeOverrides = selectedTheme?.themeOverrides || {};
     try {
       const result = await api("/api/admin/settings", {
         method: "PATCH",
-        body: json({ adminTheme }),
+        body: json({
+          adminTheme,
+          adminSavedThemeId: selectedTheme?.id || "",
+          adminThemeOverrides,
+        }),
       });
       window.adminThemeId = result.settings.adminTheme;
+      window.adminThemeOverrides = result.settings.adminThemeOverrides || {};
+      window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
       window.platformTheme =
         window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === window.adminThemeId)?.config ||
         window.ThemeSystem.DEFAULT_THEME;
