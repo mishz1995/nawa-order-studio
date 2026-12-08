@@ -342,12 +342,7 @@ body.screen-page[data-show-banner-title="false"] #bannerTitle,
 body.screen-page[data-show-banner-copy="false"] #bannerCopy,
 body.screen-page[data-show-screen-banner-image="false"] .signage-photo,
 body.screen-page[data-show-screen-brand="false"] .signage-head,
-body.screen-page[data-show-screen-footer="false"] .signage-foot,
-body.screen-page[data-show-screen-order-number="false"] #screenNumber,
-body.screen-page[data-show-screen-order-customer="false"] #screenCustomer,
-body.screen-page[data-show-screen-order-label="false"] .screen-order .eyebrow,
-body.screen-page[data-show-screen-order-status="false"] #screenStatus,
-body.screen-page[data-show-screen-qr="false"] #screenQr {
+body.screen-page[data-show-screen-footer="false"] .signage-foot {
   display: none !important;
 }
 body[data-store-page="home"][data-show-store-current-orders="false"] .current-orders-head,

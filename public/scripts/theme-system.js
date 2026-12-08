@@ -69,6 +69,18 @@
     xPercent: xPercent ?? (zone === "status" ? 35 : 82),
     yPercent: yPercent ?? Math.min(92, 10 + (Number(order) - 1) * 14),
   });
+  // يحفظ إعدادات كل عنصر في شاشة الطلبات بشكل مستقل عن بقية صفحات المتجر.
+  const screenOrderElement = (order, textColor) => ({
+    visible: true,
+    order,
+    widthPercent: 0,
+    fontSize: 0,
+    marginTop: 0,
+    padding: 0,
+    radius: 0,
+    textColor,
+    backgroundColor: "transparent",
+  });
   const mode = (palette) => ({
     colors: { ...palette },
     typography: {
@@ -156,6 +168,19 @@
       },
       notification: { radius: 12, padding: 14 },
       orderStatus: { radius: 12, fontSize: 22, paddingX: 14, paddingY: 12 },
+      screenOrder: {
+        radius: 20,
+        padding: 0,
+        backgroundColor: palette.text,
+        textColor: palette.card,
+        elements: {
+          label: screenOrderElement(1, palette.muted),
+          number: screenOrderElement(2, palette.card),
+          customer: screenOrderElement(3, palette.card),
+          status: screenOrderElement(4, palette.card),
+          qr: screenOrderElement(5, palette.card),
+        },
+      },
       progress: { markSize: 24, rowGap: 8, lineWidth: 2 },
       banner: { height: 420, radius: 24, overlay: 20, textAlign: "start" },
       qr: { size: 240, padding: 10, radius: 12, background: "#ffffff" },
@@ -406,6 +431,7 @@
     ["modal", "النوافذ"],
     ["notification", "التنبيهات"],
     ["orderStatus", "حالة الطلب"],
+    ["screenOrder", "عناصر شاشة الطلبات"],
     ["progress", "مؤشر التقدم"],
     ["banner", "البانر"],
     ["qr", "رمز QR"],
@@ -529,6 +555,8 @@
           ? [120, 1200]
           : /(?:^|\.)components\.(?:[^.]+\.)?card\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(path)
             ? [0, 48]
+            : /(?:^|\.)components\.[^.]+\.screenOrder\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(path)
+              ? [0, 96]
             : numericLimits[field] || [0, 100];
       return Number.isFinite(value) && value >= limits[0] && value <= limits[1] ? value : null;
     }
@@ -537,7 +565,8 @@
       if (
         path.includes(".colors.") ||
         /(?:^|\.)components\.(?:[^.]+\.)?qr\.(?:light\.|dark\.)?background$/.test(path) ||
-        /(?:^|\.)components\.(?:[^.]+\.)?card\.(?:light\.|dark\.)?elements\.[^.]+\.(textColor|backgroundColor)$/.test(path)
+        /(?:^|\.)components\.(?:[^.]+\.)?(?:card|screenOrder)\.(?:light\.|dark\.)?elements\.[^.]+\.(textColor|backgroundColor)$/.test(path) ||
+        /(?:^|\.)components\.[^.]+\.screenOrder\.(?:light\.|dark\.)?(backgroundColor|textColor)$/.test(path)
       )
         if (raw === "inherit" || raw === "transparent") return raw;
         else
@@ -893,6 +922,10 @@
       "--component-status-font-size": `${status.fontSize}px`,
       "--component-status-padding-x": `${status.paddingX}px`,
       "--component-status-padding-y": `${status.paddingY}px`,
+      "--screen-order-radius": `${components.screenOrder?.radius ?? 20}px`,
+      "--screen-order-padding": `${components.screenOrder?.padding ?? 0}px`,
+      "--screen-order-background": components.screenOrder?.backgroundColor || colors.text,
+      "--screen-order-text": components.screenOrder?.textColor || colors.card,
       "--component-progress-mark-size": `${progress.markSize}px`,
       "--component-progress-row-gap": `${progress.rowGap}px`,
       "--component-progress-line-width": `${progress.lineWidth}px`,
@@ -946,6 +979,37 @@
       if (value !== undefined && value !== null) target.style.setProperty(key, value);
     target.style.colorScheme = modeName;
     applyCustomerCardLayout(target, card);
+    applyScreenOrderLayout(target, components.screenOrder || {});
+  }
+
+  /** يطبّق ترتيب وإظهار وأبعاد عناصر بطاقة الطلب المعروضة على شاشة المتجر. */
+  function applyScreenOrderLayout(target, config = {}) {
+    if (!target?.querySelector) return;
+    const panel = target.querySelector("#screenOrder");
+    if (!panel) return;
+    panel.style.borderRadius = `${config.radius ?? 20}px`;
+    panel.style.padding = `${config.padding ?? 0}px`;
+    const elements = config.elements || {};
+    let firstContentOrder = Number.POSITIVE_INFINITY;
+    for (const node of panel.querySelectorAll("[data-screen-order-element]")) {
+      const id = node.dataset.screenOrderElement;
+      const settings = elements[id];
+      if (!settings) continue;
+      node.style.display = settings.visible === false ? "none" : "";
+      node.style.order = String(settings.order ?? 1);
+      node.style.width = settings.widthPercent ? `${settings.widthPercent}%` : "";
+      node.style.fontSize = settings.fontSize ? `${settings.fontSize}px` : "";
+      node.style.marginTop = settings.marginTop ? `${settings.marginTop}px` : "";
+      node.style.padding = settings.padding ? `${settings.padding}px` : "";
+      node.style.borderRadius = settings.radius ? `${settings.radius}px` : "";
+      node.style.color = settings.textColor && settings.textColor !== "inherit" ? settings.textColor : "";
+      node.style.backgroundColor = settings.backgroundColor && settings.backgroundColor !== "transparent" ? settings.backgroundColor : "";
+      if (id !== "qr") firstContentOrder = Math.min(firstContentOrder, Number(settings.order ?? 1));
+    }
+    const content = panel.querySelector(".screen-order-content"),
+      qr = panel.querySelector('[data-screen-order-element="qr"]');
+    if (content && Number.isFinite(firstContentOrder)) content.style.order = String(firstContentOrder);
+    if (qr) qr.style.order = String(elements.qr?.order ?? 5);
   }
 
   /** يرتب عناصر بطاقة العميل حسب إعدادات المتجر دون تغيير بيانات الطلب. */

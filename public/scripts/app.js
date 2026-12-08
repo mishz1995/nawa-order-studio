@@ -926,6 +926,7 @@ function shell(user, active = "home", body = "") {
   const admin = user.role === "admin";
   const storeNav = [
     ["home", "list", "الطلبات"],
+    ["cashier", "package", "إدخال الكاشير"],
     ["menu", "coffee", "قائمة الأصناف"],
     ["design", "brush", "تصميم المتجر"],
   ];
@@ -935,10 +936,40 @@ function shell(user, active = "home", body = "") {
         ["settings", "settings", "إعدادات النظام"],
       ]
     : storeNav.filter(([id]) =>
-        (window.storeInfo?.visibleSections || ["home", "menu", "design"]).includes(id),
+        (window.storeInfo?.visibleSections || ["home", "cashier", "menu", "design"]).includes(id),
       );
   const extraTranslations = {
     "التواصل مع الأدمن": "Contact admin",
+    "إدخال الكاشير": "Cashier entry",
+    "طلبات الكاشير": "Cashier orders",
+    "إدارة الطلبات": "Order management",
+    "إنشاء طلب وتحديث حالته فقط": "Create orders and update their status",
+    "إنشاء طلب جديد": "Create a new order",
+    "رقم الفاتورة": "Invoice number",
+    "مثال: 1542": "For example: 1542",
+    "أدخل رقم الفاتورة من الكاشير. رقم طلب STEP ينشأ تلقائيًا ويظهر للعميل.": "Enter the POS invoice number. STEP generates an order number and shows it to the customer.",
+    "إنشاء الطلب": "Create order",
+    "شاشة QR": "QR screen",
+    "الطلبات": "Orders",
+    "رقم الطلب": "Order number",
+    "الحالة": "Status",
+    "وقت الإنشاء": "Created",
+    "تحديث الحالة": "Update status",
+    "تم الاستلام": "Received",
+    "بدء التحضير": "Start preparing",
+    "جاهز للاستلام": "Ready for pickup",
+    "تأكيد التسليم": "Confirm delivery",
+    "مكتمل": "Completed",
+    "لا توجد طلبات في هذه القائمة.": "No orders in this list.",
+    "الطلبات المكتملة": "Completed orders",
+    "تصفير المكتمل": "Clear completed",
+    "إدخال طلب من الكاشير": "Enter a cashier order",
+    "أدخل الاسم أو الرقم الظاهر في الكاشير. رقم طلب STEP ينشأ تلقائيًا.": "Enter the name or reference shown by the POS. STEP creates its order number automatically.",
+    "اسم أو رقم مرجع الكاشير": "Cashier name or reference number",
+    "طلب عبر الكاشير": "Cashier order",
+    "المرجع": "Reference",
+    "لا توجد طلبات من الكاشير حاليًا.": "No cashier orders yet.",
+    "إظهار إدخال الكاشير لصاحب المتجر": "Show cashier entry to the store owner",
     "تواصل مع الأدمن": "Contact admin",
     "محادثة الأدمن": "Admin chat",
     "إظهار التواصل لصاحب المتجر": "Show chat for the store owner",
@@ -1688,9 +1719,31 @@ function shopCustomizationFields(shop = {}) {
       <small>الخط المختار يطبق على صفحات المتجر وشاشة QR وبطاقة العميل، وتبقى ألوان الواجهات قابلة للتخصيص لكل وجهة.</small>
     </details>`;
   const signageControls = `
-    <details class="theme-custom-section"><summary>شاشة QR — ألوان وحجم الرمز وعناصر العرض</summary>${modeTabs("signage")}
+    <details class="theme-custom-section"><summary>شاشة البانر وQR — إعدادات البانر والرمز</summary>${modeTabs("signage")}
       <div class="theme-custom-grid">${numberField("components.signage.banner.light.height", "ارتفاع مساحة البانر", overrides.components?.signage?.banner?.light?.height ?? theme?.modes.light.components.banner.height, 120, 1200)}${numberField("components.signage.banner.light.radius", "استدارة البانر", overrides.components?.signage?.banner?.light?.radius ?? theme?.modes.light.components.banner.radius, 0, 32)}${numberField("components.signage.qr.light.size", "حجم رمز QR", overrides.components?.signage?.qr?.light?.size ?? theme?.modes.light.components.qr.size, 80, 600)}${numberField("components.signage.qr.light.padding", "حشو رمز QR", overrides.components?.signage?.qr?.light?.padding ?? theme?.modes.light.components.qr.padding, 0, 56)}${numberField("components.signage.qr.light.radius", "استدارة الرمز", overrides.components?.signage?.qr?.light?.radius ?? theme?.modes.light.components.qr.radius, 0, 32)}${colorField("components.signage.qr.light.background", "خلفية رمز QR النهاري", overrides.components?.signage?.qr?.light?.background ?? theme?.modes.light.components.qr.background)}${colorField("components.signage.qr.dark.background", "خلفية رمز QR الليلي", overrides.components?.signage?.qr?.dark?.background ?? theme?.modes.dark.components.qr.background)}</div>
-      <div class="theme-custom-toggles">${toggle("surfaces.signage.light.visibility.banner", "إظهار البانر")}${toggle("surfaces.signage.light.visibility.bannerTitle", "إظهار عنوان البانر")}${toggle("surfaces.signage.light.visibility.bannerCopy", "إظهار وصف البانر")}${toggle("surfaces.signage.light.visibility.screenBannerImage", "إظهار صورة البانر")}${toggle("surfaces.signage.light.visibility.screenBrand", "إظهار هوية المتجر")}${toggle("surfaces.signage.light.visibility.screenFooter", "إظهار التذييل")}${toggle("surfaces.signage.light.visibility.screenOrderLabel", "إظهار عنوان الطلب")}${toggle("surfaces.signage.light.visibility.screenOrderNumber", "إظهار رقم الطلب")}${toggle("surfaces.signage.light.visibility.screenOrderCustomer", "إظهار اسم العميل")}${toggle("surfaces.signage.light.visibility.screenOrderStatus", "إظهار حالة الطلب")}${toggle("surfaces.signage.light.visibility.screenQr", "إظهار رمز QR")}</div>
+      <div class="theme-custom-toggles">${toggle("surfaces.signage.light.visibility.banner", "إظهار البانر")}${toggle("surfaces.signage.light.visibility.bannerTitle", "إظهار عنوان البانر")}${toggle("surfaces.signage.light.visibility.bannerCopy", "إظهار وصف البانر")}${toggle("surfaces.signage.light.visibility.screenBannerImage", "إظهار صورة البانر")}${toggle("surfaces.signage.light.visibility.screenBrand", "إظهار هوية المتجر")}${toggle("surfaces.signage.light.visibility.screenFooter", "إظهار التذييل")}</div>
+    </details>`;
+  const screenElements = {
+    label: "عنوان شاشة الطلب",
+    number: "رقم الطلب",
+    customer: "اسم العميل",
+    status: "حالة الطلب",
+    qr: "رمز QR",
+  };
+  const screenOrderColorFields = (mode) => {
+    const defaults = theme?.modes?.[mode]?.components?.screenOrder || {};
+    const current = overrides.components?.signage?.screenOrder?.[mode] || {};
+    return `<fieldset><legend>${mode === "light" ? "الوضع النهاري" : "الوضع الليلي"}</legend><div class="theme-custom-grid">${colorField(`components.signage.screenOrder.${mode}.backgroundColor`, "خلفية لوحة الطلب", current.backgroundColor ?? defaults.backgroundColor)}${colorField(`components.signage.screenOrder.${mode}.textColor`, "لون نص لوحة الطلب", current.textColor ?? defaults.textColor)}${Object.entries(screenElements).map(([id, label]) => { const element = current.elements?.[id] || defaults.elements?.[id] || {}; return `${colorField(`components.signage.screenOrder.${mode}.elements.${id}.textColor`, `لون ${label}`, element.textColor)}${colorField(`components.signage.screenOrder.${mode}.elements.${id}.backgroundColor`, `خلفية ${label}`, element.backgroundColor === "transparent" ? defaults.backgroundColor : element.backgroundColor || defaults.backgroundColor)}`; }).join("")}</div></fieldset>`;
+  };
+  const screenOrderElementFields = Object.entries(screenElements).map(([id, label], index) => {
+    const path = `components.signage.screenOrder.light.elements.${id}`;
+    const current = overrides.components?.signage?.screenOrder?.light?.elements?.[id] || theme?.modes?.light?.components?.screenOrder?.elements?.[id] || {};
+    return `<details class="theme-custom-element"><summary>${label}</summary>${toggle(`${path}.visible`, `إظهار ${label}`, true)}<div class="theme-custom-grid">${numberField(`${path}.order`, "الترتيب", current.order ?? index + 1, 1, 5)}${numberField(`${path}.fontSize`, "حجم الخط (0 افتراضي)", current.fontSize ?? 0, 0, 96)}${numberField(`${path}.widthPercent`, "العرض (0 افتراضي)", current.widthPercent ?? 0, 0, 100)}${numberField(`${path}.padding`, "الحشو", current.padding ?? 0, 0, 56)}${numberField(`${path}.radius`, "استدارة العنصر", current.radius ?? 0, 0, 32)}${numberField(`${path}.marginTop`, "المسافة من الأعلى", current.marginTop ?? 0, 0, 64)}</div></details>`;
+  }).join("");
+  const screenOrderControls = `
+    <details class="theme-custom-section"><summary>شاشة الطلبات — ألوان ومقاسات وإظهار وترتيب العناصر</summary><div class="theme-custom-mode">${screenOrderColorFields("light")}${screenOrderColorFields("dark")}</div>
+      <div class="theme-custom-grid">${numberField("components.signage.screenOrder.light.radius", "استدارة لوحة الطلبات", overrides.components?.signage?.screenOrder?.light?.radius ?? theme?.modes.light.components.screenOrder.radius, 0, 48)}${numberField("components.signage.screenOrder.light.padding", "حشو لوحة الطلبات", overrides.components?.signage?.screenOrder?.light?.padding ?? theme?.modes.light.components.screenOrder.padding, 0, 56)}</div>
+      <div class="theme-custom-elements">${screenOrderElementFields}</div><small>غيّر الألوان لكل وضع، ورتّب العناصر أو أخفِها. رقم الطلب وحالة الطلب ورمز QR تتغير في شاشة المتجر الفعلية.</small>
     </details>`;
   const cardNames = { brand: "هوية المتجر", orderNumber: "رقم الطلب", customerName: "اسم العميل", logo: "الشعار", divider: "الفاصل", item: "تفاصيل الطلب", prepTime: "مدة التحضير", status: "حالة الطلب", progress: "خطوات الطلب", notifications: "مجموعة الإشعارات", notificationButton: "زر الإشعار", notificationHint: "نص مساعدة الإشعار", sound: "مجموعة الصوت", soundButton: "زر الصوت", soundHint: "نص مساعدة الصوت", completion: "مجموعة الشكر والتقييم", completionMark: "علامة الإكمال", completionTitle: "رسالة الشكر", reviewPrompt: "نص التقييم", reviewButton: "زر تقييم Google" };
   const elements = Object.entries(cardNames).map(([id, label], index) => {
@@ -1703,7 +1756,7 @@ function shopCustomizationFields(shop = {}) {
       <div class="theme-custom-grid">${numberField("components.customerCard.card.light.customerCardRadius", "استدارة البطاقة", overrides.components?.customerCard?.card?.light?.customerCardRadius ?? theme?.modes.light.components.card.customerCardRadius, 0, 48)}${numberField("components.customerCard.card.light.customerCardPadding", "حشو البطاقة", overrides.components?.customerCard?.card?.light?.customerCardPadding ?? theme?.modes.light.components.card.customerCardPadding, 0, 56)}${numberField("components.customerCard.card.light.radius", "استدارة العناصر", overrides.components?.customerCard?.card?.light?.radius ?? theme?.modes.light.components.card.radius, 0, 32)}</div>
       <div class="theme-custom-elements">${elements}</div><small>حجم العنصر 0 يعني استخدام الحجم الافتراضي. تغييرات الإظهار والترتيب تنعكس على بطاقة العميل الفعلية بعد مسح QR.</small>
     </details>`;
-  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${storeControls}${signageControls}${cardControls}</section>`;
+  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${storeControls}${signageControls}${screenOrderControls}${cardControls}</section>`;
 }
 /** يقرأ حقول محرر الواجهات ويبني بنية التخصيص التي يتحقق منها الخادم. */
 function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces = true) {
@@ -1723,7 +1776,7 @@ function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces =
     for (const surface of destinations) {
       const current = [...parts];
       if (surface) current[surfaceIndex] = surface;
-      const lightIndex = current.indexOf("light"), isColor = current.includes("colors");
+      const lightIndex = current.indexOf("light");
       const write = (targetPath, targetValue) => {
         let node = result;
         const keys = targetPath.split(".");
@@ -1731,6 +1784,10 @@ function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces =
         node[keys.at(-1)] = targetValue;
       };
       write(current.join("."), value);
+      const isColor =
+        current.includes("colors") ||
+        ["textColor", "backgroundColor"].includes(current.at(-1)) ||
+        (current.includes("qr") && current.at(-1) === "background");
       if (lightIndex >= 0 && !isColor) {
         const dark = [...current];
         dark[lightIndex] = "dark";
@@ -1853,13 +1910,14 @@ async function shopModal(shop = null) {
           `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}" data-theme-choice-id="${esc(theme.id)}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(theme.previewColors || (() => { const colors = window.ThemeSystem.FIXED_THEMES.find((entry) => entry.id === (theme.baseTheme || theme.id))?.config?.modes.light.colors || {}; return [colors.background, colors.accent, colors.panel, colors.text]; })()).map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`,
       )
       .join(""),
-    sections = shop?.visibleSections || ["home", "menu", "design"],
+    sections = shop?.visibleSections || ["home", "cashier", "menu", "design"],
     defaultExpiry = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
     subscriptionEndDate = shop?.subscriptionEndDate || (!editing ? defaultExpiry : "");
   const host = document.createElement("div");
   host.className = "modal-backdrop";
   host.innerHTML = `<form class="modal form-stack shop-admin-modal" id="shopForm" method="post" action="/"><div class="modal-head"><div><h2>${editing ? "إدارة كاملة للمتجر" : "إنشاء مساحة متجر"}</h2><p>${editing ? "إعداد الحساب والمظهر والصلاحيات والصور." : "بيانات الدخول ورابط المتجر تنشأ فور الحفظ."}</p></div><button class="close" type="button" data-close aria-label="إغلاق">${window.StepIcons.svg("close", 18)}</button></div><div class="field"><label>اسم المتجر</label><input class="input" name="name" value="${esc(shop?.name || "")}" placeholder="مثال: مقهى ندى" required minlength="2"></div><div class="form-grid"><div class="field"><label>اسم المستخدم</label><input class="input" name="username" value="${esc(shop?.username || "")}" placeholder="nada.cafe" required pattern="[A-Za-z0-9_.-]{3,40}"></div><div class="field"><label>${editing ? "كلمة مرور جديدة (اتركها فارغة للإبقاء عليها)" : "كلمة المرور"}</label><input class="input" name="password" type="password" minlength="8" maxlength="128" placeholder="8 خانات على الأقل" ${editing ? "" : "required"}></div></div><div class="field"><label for="subscriptionEndDate">انتهاء الاشتراك (بتوقيت الرياض)</label><input class="input" id="subscriptionEndDate" name="subscriptionEndDate" type="date" value="${esc(subscriptionEndDate)}" required><small>يظل المتجر فعالًا حتى نهاية اليوم المحدد. يظهر تنبيه لصاحب المتجر خلال آخر 5 أيام.</small></div><div class="field"><label>طريقة استقبال الطلبات</label><input type="hidden" name="orderMode" value="${orderMode}"><div class="mode-options"><button type="button" class="mode-card ${orderMode === "catalog" ? "selected" : ""}" data-order-mode="catalog"><strong>قائمة أصناف</strong><small>اختيار أصناف قابلة للبحث</small></button><button type="button" class="mode-card ${orderMode === "custom" ? "selected" : ""}" data-order-mode="custom"><strong>طلب يدوي</strong><small>إدخال تفاصيل الطلب كتابةً</small></button></div></div><div class="field"><label>عبارة شاشة البانر</label><input class="input" name="bannerText" maxlength="90" value="${esc(shop?.bannerText || "أهلاً بك — اطلب واستمتع")}"></div><div class="field"><label>صورة بانر المتجر</label><input class="input" type="file" name="bannerFile" accept="image/jpeg,image/png,image/webp"><small>اختر صورتك؛ سيتم ضغطها تلقائيًا لتناسب الجوال والشاشة.</small><img class="shop-image-preview" data-preview="banner" src="${esc(shop?.bannerImage || "")}" alt="معاينة البنر" ${shop?.bannerImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearBanner"> إزالة صورة البنر</label></div><div class="field"><label>أيقونة المتجر</label><input class="input" type="file" name="iconFile" accept="image/jpeg,image/png,image/webp"><small>تظهر في بطاقة المتجر وشاشة الطلب.</small><img class="shop-icon-preview" data-preview="icon" src="${esc(shop?.iconImage || "")}" alt="معاينة الأيقونة" ${shop?.iconImage ? "" : "hidden"}><label class="check-option"><input type="checkbox" name="clearIcon"> إزالة الأيقونة</label></div><div class="field"><label>أقسام المتجر الظاهرة لصاحب المتجر</label><div class="section-visibility">${[
     ["home", "الطلبات الحالية"],
+    ["cashier", "إظهار إدخال الكاشير لصاحب المتجر"],
     ["menu", "قائمة الأصناف"],
     ["design", "تصميم المتجر"],
   ]
@@ -2372,6 +2430,77 @@ function subscriptionNotice(info = {}) {
   return `<aside class="subscription-notice compact ${urgent ? "urgent" : ""}"><div class="subscription-copy"><strong>${heading}</strong><small>${endLabel} ${formatted}</small></div><span class="subscription-count" role="group" aria-label="${esc(remaining)}"><span class="t-digit-group${changed ? " is-animating" : ""}" aria-hidden="true">${digits}</span><span class="subscription-unit" aria-hidden="true">${unit}</span></span></aside>`;
 }
 /** يعرض لوحة المتجر حسب القسم المسموح ويحدّث الطلبات الحالية دوريًا. */
+async function storeCashierView(user) {
+  const result = await api("/api/shop/orders");
+  const orders = result.orders || [];
+  const activeOrders = orders.filter((order) => order.status !== "completed");
+  const completedOrders = orders.filter((order) => order.status === "completed");
+  const nextStates = { queued: "preparing", preparing: "ready", ready: "completed" };
+  const statusLabel = (status) => ({ queued: "تم الاستلام", preparing: "جاري التحضير", ready: "جاهز للاستلام", completed: "تم التسليم" })[status] || "—";
+  const row = (order) => {
+    const next = nextStates[order.status];
+    const statusControl = next
+      ? '<button type="button" class="button soft cashier-next-status" data-order-id="' + esc(order.id) + '" data-next="' + next + '" aria-label="تحديث الحالة إلى ' + (next === "preparing" ? "جاري التحضير" : next === "ready" ? "جاهز للاستلام" : "تم التسليم") + '">تحديث الحالة ' + window.StepIcons.svg("chevron", 15) + '</button>'
+      : '<span class="cashier-done">مكتمل</span>';
+    return '<article class="cashier-order-row"><strong class="cashier-order-number">#' + esc(order.number) + '</strong><span class="cashier-status-pill ' + esc(order.status) + '">' + statusLabel(order.status) + '</span><time>' + new Date(order.createdAt).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" }) + '</time>' + statusControl + '</article>';
+  };
+  const table = (list) => '<div class="cashier-table" role="table" aria-label="طلبات المتجر"><div class="cashier-table-head" role="row"><span role="columnheader">رقم الطلب</span><span role="columnheader">الحالة</span><span role="columnheader">وقت الإنشاء</span><span role="columnheader">تحديث الحالة</span></div><div class="cashier-table-body">' + (list.length ? list.map(row).join("") : '<div class="empty cashier-empty">لا توجد طلبات في هذه القائمة.</div>') + '</div></div>';
+  const body = '<div class="cashier-page-heading"><h2>إدارة الطلبات</h2><p>إنشاء طلب وتحديث حالته فقط</p></div><div class="cashier-workspace"><section class="panel card cashier-entry-card"><div class="cashier-panel-heading">' + window.StepIcons.svg("plus", 21) + '<h2>إنشاء طلب جديد</h2></div><form id="cashierEntryForm" class="form-stack"><label class="field"><span>رقم الفاتورة</span><input class="input" name="invoiceNumber" type="text" inputmode="numeric" pattern="[0-9٠-٩]{1,20}" maxlength="20" autocomplete="off" placeholder="مثال: 1542" required></label><small class="cashier-entry-hint">رقم طلب STEP سيكون هو نفسه رقم الفاتورة ويظهر للعميل.</small><button class="button primary cashier-create-button" type="submit">' + window.StepIcons.svg("plus", 18) + ' إنشاء الطلب</button></form><a class="cashier-screen-link" target="_blank" href="/screen/' + encodeURIComponent(window.storeInfo?.slug || "") + '">' + window.StepIcons.svg("qr", 17) + ' شاشة QR</a></section><section class="panel card cashier-orders-card"><div class="cashier-panel-heading">' + window.StepIcons.svg("package", 21) + '<h2>الطلبات</h2><span class="pill">' + activeOrders.length + ' نشط</span></div>' + table(activeOrders) + (completedOrders.length ? '<details class="cashier-completed"><summary>الطلبات المكتملة (' + completedOrders.length + ')</summary>' + table(completedOrders) + '</details>' : '') + '<button class="mini-button del cashier-clear-completed" type="button" ' + (completedOrders.length ? '' : 'disabled') + '>تصفير المكتمل</button></section></div>' + subscriptionNotice(window.storeInfo);
+  shell(user, "cashier", body);
+  document.getElementById("pageTitle").textContent = "طلبات الكاشير";
+  const entryForm = document.getElementById("cashierEntryForm");
+  entryForm.elements.invoiceNumber.value = window.cashierEntryDraft || "";
+  entryForm.elements.invoiceNumber.addEventListener("input", (event) => { window.cashierEntryDraft = event.currentTarget.value; });
+  entryForm.onsubmit = async (event) => {
+    event.preventDefault();
+    const button = entryForm.querySelector('button[type="submit"]');
+    const invoiceNumber = entryForm.elements.invoiceNumber.value.trim();
+    if (!invoiceNumber) return;
+    button.disabled = true;
+    try {
+      const created = await api("/api/shop/orders", { method: "POST", body: json({ cashierEntry: true, externalReference: invoiceNumber }) });
+      window.cashierEntryDraft = "";
+      toast("أُنشئ طلب STEP رقم " + created.order.number);
+      storeView("cashier", user);
+    } catch (error) {
+      button.disabled = false;
+      toast(error.message);
+    }
+  };
+  app.querySelectorAll(".cashier-next-status").forEach((button) => {
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        await api("/api/shop/orders/" + encodeURIComponent(button.dataset.orderId), { method: "PATCH", body: json({ status: button.dataset.next }) });
+        toast(button.dataset.next === "ready" ? "تم إشعار العميل أن طلبه جاهز" : "تم تحديث حالة الطلب");
+        storeView("cashier", user);
+      } catch (error) {
+        button.disabled = false;
+        toast(error.message);
+      }
+    };
+  });
+  document.querySelector(".cashier-clear-completed")?.addEventListener("click", async (event) => {
+    if (!completedOrders.length || !confirm("سيتم حذف " + completedOrders.length + " طلبًا مكتملًا. هل تريد المتابعة؟")) return;
+    event.currentTarget.disabled = true;
+    try {
+      const cleared = await api("/api/shop/orders/completed", { method: "DELETE" });
+      toast("تم تصفير " + cleared.cleared + " طلب مكتمل");
+      storeView("cashier", user);
+    } catch (error) {
+      event.currentTarget.disabled = false;
+      toast(error.message);
+    }
+  });
+  const refreshCashier = () => {
+    if (document.querySelector(".cashier-entry-backdrop")) {
+      window.storeTimer = setTimeout(refreshCashier, 6000);
+      return;
+    }
+    storeView("cashier", user);
+  };
+  window.storeTimer = setTimeout(refreshCashier, 6000);
+}
 async function storeView(page = "home", user) {
   window.currentUser = user;
   document.body.dataset.userRole = "shop";
@@ -2386,8 +2515,8 @@ async function storeView(page = "home", user) {
   window.storeInfo = storeConfig;
   window.themeData = storeConfig.themeData;
   setThemeCatalog(storeConfig.customThemes, storeConfig.customFonts);
-  const enabledSections = storeConfig.visibleSections || ["home", "menu", "design"];
-  document.body.dataset.disabledSections = ["home", "menu", "design"]
+  const enabledSections = storeConfig.visibleSections || ["home", "cashier", "menu", "design"];
+  document.body.dataset.disabledSections = ["home", "cashier", "menu", "design"]
     .filter((section) => !enabledSections.includes(section))
     .join(" ");
   if (!enabledSections.includes(page)) {
@@ -2452,6 +2581,7 @@ async function storeView(page = "home", user) {
     };
     return;
   }
+  if (page === "cashier") return storeCashierView(user);
   const { orders } = await api("/api/shop/orders");
   const today = orders.filter(
     (o) => new Date(o.createdAt).toDateString() === new Date().toDateString(),
@@ -2492,7 +2622,7 @@ async function storeView(page = "home", user) {
         method: "DELETE",
       });
       toast(`تم تصفير ${result.cleared} طلب مكتمل`);
-      storeView("home", user);
+      storeView(page, user);
     } catch (e) {
       toast(e.message);
     }
@@ -2511,7 +2641,7 @@ async function storeView(page = "home", user) {
               ? "تم إشعار العميل أن طلبه جاهز"
               : "تم تحديث حالة الطلب",
           );
-          storeView("home", user);
+          storeView(page, user);
         } catch (e) {
           button.disabled = false;
           toast(e.message);
@@ -2521,7 +2651,7 @@ async function storeView(page = "home", user) {
   app
     .querySelectorAll('[data-page="design"]')
     .forEach((b) => (b.onclick = () => storeView("design", user)));
-  window.storeTimer = setTimeout(() => storeView("home", user), 6000);
+  window.storeTimer = setTimeout(() => storeView(page, user), 6000);
 }
 /** يحمّل الهوية والجلسة ثم يختار الصفحة التي تناسب المسار ودور المستخدم. */
 async function boot() {

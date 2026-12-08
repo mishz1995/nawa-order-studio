@@ -182,6 +182,142 @@
   resize: vertical;
   min-height: 86px;
 }
+.cashier-page-heading {
+  text-align: center;
+  margin: 0 auto var(--space-lg);
+}
+.cashier-page-heading h2,
+.cashier-panel-heading h2 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 28px);
+}
+.cashier-page-heading p {
+  color: var(--muted);
+  margin: 7px 0 0;
+}
+.cashier-workspace {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.8fr);
+  gap: var(--space-md);
+  direction: ltr;
+  align-items: stretch;
+}
+.cashier-workspace > section {
+  min-width: 0;
+  direction: rtl;
+}
+.cashier-entry-card,
+.cashier-orders-card {
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+}
+.cashier-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.cashier-panel-heading > svg {
+  flex: 0 0 auto;
+}
+.cashier-panel-heading h2 {
+  font-size: 19px;
+}
+.cashier-panel-heading .pill {
+  margin-inline-start: auto;
+}
+.cashier-create-button {
+  min-height: 48px;
+  width: 100%;
+}
+.cashier-screen-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+}
+.cashier-entry-hint {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.cashier-table {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.cashier-table-head,
+.cashier-order-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.55fr) minmax(105px, 0.8fr) minmax(90px, 0.6fr) minmax(132px, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px 14px;
+}
+.cashier-table-head {
+  background: color-mix(in srgb, var(--color-sidebar-text, #fff) 6%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cashier-order-row {
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.cashier-order-row:last-child {
+  border-bottom: 0;
+}
+.cashier-order-number {
+  white-space: nowrap;
+}
+.cashier-order-row time {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cashier-status-pill,
+.cashier-done {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-sidebar-text, #fff) 8%, transparent);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.cashier-status-pill.preparing {
+  background: color-mix(in srgb, #e2b143 22%, transparent);
+}
+.cashier-status-pill.ready {
+  background: color-mix(in srgb, #57a66c 24%, transparent);
+}
+.cashier-next-status {
+  min-height: 38px;
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.cashier-empty {
+  padding: 28px 12px;
+}
+.cashier-completed {
+  margin-top: var(--space-sm);
+}
+.cashier-completed summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: var(--space-sm);
+}
+.cashier-clear-completed {
+  justify-self: start;
+}
 @media (max-width: 650px) {
   .order-card {
     grid-template-columns: auto minmax(0, 1fr);
@@ -200,6 +336,42 @@
   }
   .store-order-modal {
     padding: 18px;
+  }
+  .cashier-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    direction: rtl;
+  }
+  .cashier-table-head {
+    display: none;
+  }
+  .cashier-order-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "number status" "time action";
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .cashier-order-number {
+    grid-area: number;
+  }
+  .cashier-status-pill,
+  .cashier-done {
+    grid-area: status;
+    justify-self: end;
+  }
+  .cashier-order-row time {
+    grid-area: time;
+  }
+  .cashier-next-status {
+    grid-area: action;
+  }
+  .cashier-order-row .cashier-next-status {
+    min-width: 118px;
+  }
+  .cashier-panel-heading h2 {
+    font-size: 17px;
+  }
+  .cashier-page-heading {
+    margin-bottom: var(--space-md);
   }
   .current-orders-head .section-head {
     align-items: flex-start;

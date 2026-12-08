@@ -903,17 +903,23 @@ a {
   font-size: 12px;
 }
 .screen-order {
-    display: none;
-    margin: 19px;
-    gap: 35px;
-    align-items: center;
-    justify-content: center;
-    background: var(--store-ink);
-    color: var(--color-cotton);
-    border-radius: 20px;
+  display: none;
+  margin: 19px;
+  gap: 35px;
+  align-items: center;
+  justify-content: center;
+  background: var(--screen-order-background, var(--store-ink));
+  color: var(--screen-order-text, var(--color-cotton));
+  border-radius: var(--screen-order-radius, 20px);
+  padding: var(--screen-order-padding, 0px);
 }
 .screen-order.active {
   display: flex;
+}
+.screen-order-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .screen-order img {
   width: min(36vw, 250px);

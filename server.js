@@ -314,6 +314,13 @@ function normalizeAndSeedDb() {
     db.settings.appName = "STEP";
     changed = true;
   }
+  if (db.settings.cashierWorkspaceMigrated !== true) {
+    for (const shop of db.shops)
+      if (Array.isArray(shop.visibleSections) && !shop.visibleSections.includes("cashier"))
+        shop.visibleSections.push("cashier");
+    db.settings.cashierWorkspaceMigrated = true;
+    changed = true;
+  }
   const savedThemes = (Array.isArray(db.settings.savedThemes) ? db.settings.savedThemes : [])
     .slice(0, 40)
     .map((entry) => {
@@ -726,7 +733,7 @@ app.use("/api", async (req, res, next) => {
 // -----------------------------------------------------------------------------
 // تحقق المدخلات، تنقية الصور، وتشكيل البيانات الآمنة المرسلة للواجهة
 // -----------------------------------------------------------------------------
-const allShopSections = ["home", "menu", "design"];
+const allShopSections = ["home", "cashier", "menu", "design"];
 const safeImage = (value) =>
   typeof value === "string" &&
   value.length <= 1_500_000 &&
@@ -1868,7 +1875,13 @@ async function createOrderForShop(shop, body, res) {
   let item = "",
     items = [],
     prepMinutes = 0;
-  if (shop.orderMode === "custom") {
+  const cashierEntry = body?.cashierEntry === true,
+    externalReference = cashierEntry ? cleanText(body?.externalReference, 60) : "";
+  if (cashierEntry) {
+    if (!/^[0-9٠-٩]{1,20}$/.test(externalReference))
+      return res.status(400).json({ error: "أدخل رقم فاتورة صحيحًا من 1 إلى 20 رقمًا" });
+    item = "طلب عبر الكاشير";
+  } else if (shop.orderMode === "custom") {
     item = cleanText(body?.item, 180);
     if (customerName.length < 2 || item.length < 2)
       return res.status(400).json({ error: "أدخل اسم العميل وتفاصيل الطلب" });
@@ -1920,8 +1933,10 @@ async function createOrderForShop(shop, body, res) {
   const order = {
     id: crypto.randomBytes(12).toString("hex"),
     shopId: shop.id,
-    number: String(1000 + crypto.randomInt(9000)),
-    customerName,
+    number: cashierEntry ? externalReference : String(1000 + crypto.randomInt(9000)),
+    customerName: cashierEntry ? "" : customerName,
+    externalReference,
+    source: cashierEntry ? "cashier" : "workspace",
     item,
     items,
     prepMinutes,
