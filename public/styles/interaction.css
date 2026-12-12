@@ -182,22 +182,33 @@
   resize: vertical;
   min-height: 86px;
 }
-.cashier-page-heading {
-  text-align: center;
-  margin: 0 auto var(--space-lg);
-}
-.cashier-page-heading h2,
 .cashier-panel-heading h2 {
   margin: 0;
   font-size: clamp(20px, 2vw, 28px);
 }
-.cashier-page-heading p {
-  color: var(--muted);
-  margin: 7px 0 0;
+body[data-store-page="cashier"] .shell {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body[data-store-page="cashier"] .rail,
+body[data-store-page="cashier"] .topline .eyebrow,
+body[data-store-page="cashier"] #refreshBtn,
+body[data-store-page="cashier"] .language-toggle {
+  display: none !important;
+}
+body[data-store-page="cashier"] .work {
+  max-width: 1320px;
+  min-height: 100vh;
+}
+body[data-store-page="cashier"] .topline {
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--line);
 }
 .cashier-workspace {
   display: grid;
-  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.8fr);
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.5fr);
+  max-width: 1180px;
+  margin-inline: auto;
   gap: var(--space-md);
   direction: ltr;
   align-items: stretch;
@@ -229,16 +240,6 @@
 .cashier-create-button {
   min-height: 48px;
   width: 100%;
-}
-.cashier-screen-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  color: var(--accent);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md, 12px);
 }
 .cashier-entry-hint {
   color: var(--muted);
@@ -317,6 +318,7 @@
 }
 .cashier-clear-completed {
   justify-self: start;
+  margin-top: var(--space-sm);
 }
 @media (max-width: 650px) {
   .order-card {
@@ -369,9 +371,6 @@
   }
   .cashier-panel-heading h2 {
     font-size: 17px;
-  }
-  .cashier-page-heading {
-    margin-bottom: var(--space-md);
   }
   .current-orders-head .section-head {
     align-items: flex-start;
