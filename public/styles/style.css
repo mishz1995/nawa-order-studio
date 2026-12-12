@@ -950,12 +950,17 @@ a {
   bottom: 22px;
   right: 50%;
   transform: translateX(50%);
-  background: var(--color-ref-20221c);
-  color: var(--color-ref-fff);
+  background: var(--color-sidebar, var(--color-ref-20221c));
+  color: var(--color-sidebar-text, var(--color-ref-fff));
+  border: 1px solid color-mix(in srgb, var(--color-sidebar-text, #fff) 28%, transparent);
   border-radius: 12px;
   padding: var(--space-sm) 18px;
-  font-size: 11px;
-  z-index: 20;
+  min-width: min(280px, calc(100vw - 32px));
+  max-width: min(90vw, 560px);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  z-index: var(--z-toast, 500);
   box-shadow: var(--shadow);
   animation: rise 0.2s ease;
 }

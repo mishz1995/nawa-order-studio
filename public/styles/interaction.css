@@ -204,6 +204,18 @@ body[data-store-page="cashier"] .topline {
   padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--line);
 }
+body[data-store-page="cashier"] .cashier-home-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 14px;
+  font-weight: 700;
+}
+body[data-store-page="cashier"] .cashier-home-button .ui-icon {
+  flex: 0 0 auto;
+}
 .cashier-workspace {
   display: grid;
   grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.5fr);
