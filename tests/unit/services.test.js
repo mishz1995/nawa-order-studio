@@ -42,6 +42,11 @@ test("حفظ الحالة المشفرة واستعادتها والجلسة ا�
   await storage.saveDb();
   assert.deepEqual(storage.readDb(), db);
   const backup = fs.readFileSync(path.join(directory, "nawa.enc"), "utf8");
+  const { checkRestore } = require("../../scripts/restore-check.js");
+  assert.deepEqual(checkRestore(backup, config.sessionSecret), {
+    users: db.users.length, shops: db.shops.length, orders: db.orders.length,
+  });
+  assert.throws(() => checkRestore(backup, "incorrect-secret"));
   assert.ok(verifyBackup(backup, config.sessionSecret));
   assert.throws(() => verifyBackup(backup, "wrong-secret".repeat(4)));
   const backupFile = await backupUpstash({
@@ -119,14 +124,49 @@ test("الكتابة المتزامنة ترفض النسخة القديمة و�
   const second = createEncryptedStorage({ config: { ...config, dataDir: path.join(root, "b") }, getDb: () => b });
   await first.loadRemoteDb();
   await first.saveDb();
+  assert.equal(await first.checkReady(), true);
   b = await second.loadRemoteDb();
   a.orders.push({ id: "first" });
   await first.saveDb();
+  assert.equal(await second.checkReady(), false);
   b.orders.push({ id: "stale" });
   await assert.rejects(second.saveDb());
   assert.equal(second.isHealthy(), false);
   assert.deepEqual((await second.loadRemoteDb()).orders, [{ id: "first" }]);
   fail = true;
+  assert.equal(await first.checkReady(), false);
   await assert.rejects(first.saveDb());
   assert.equal(first.isHealthy(), false);
+});
+
+test("عداد الحماية يستخدم عملية ذرية ويرفض فشل التخزين", async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "step-rate-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let command;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    command = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ result: 2 }) };
+  });
+  const storage = createEncryptedStorage({
+    config: { dataDir: root, sessionSecret: crypto.randomBytes(48).toString("hex"),
+      redisUrl: "https://example.invalid", redisToken: "test" },
+    getDb: () => ({}),
+  });
+  assert.equal(await storage.incrementRateLimit("test-key", 60), 2);
+  assert.equal(command[0], "EVAL");
+  assert.deepEqual(command.slice(2), [1, "test-key", "60"]);
+});
+
+test("فحص النشر يتحقق من الجاهزية والنسخة دون تعديل البيانات", async () => {
+  const { checkDeployment } = require("../../scripts/check-deployment.js");
+  const calls = [];
+  const request = async (url) => {
+    calls.push(url.pathname);
+    return url.pathname === "/readyz"
+      ? { ok: true, json: async () => ({ ready: true, version: "abc" }) }
+      : { ok: true, text: async () => '<script src="/scripts/app.js"></script>' };
+  };
+  assert.equal(await checkDeployment("https://example.invalid", "abc", request), true);
+  assert.deepEqual(calls, ["/readyz", "/"]);
+  await assert.rejects(checkDeployment("http://example.invalid", "", request));
 });

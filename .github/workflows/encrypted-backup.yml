@@ -1,0 +1,44 @@
+name: STEP encrypted backup
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: step-encrypted-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: vars.BACKUPS_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    environment: production-backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Obtain restricted backup role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_BACKUP_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_BACKUP_REGION }}
+      - name: Verify and upload encrypted snapshot
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BACKUP_DIR="$RUNNER_TEMP/step-backup"
+          trap 'rm -f "$BACKUP_DIR"/*.enc; rmdir "$BACKUP_DIR" 2>/dev/null || true' EXIT
+          test -n "$BACKUP_BUCKET"
+          node scripts/backup-upstash.js
+          shopt -s nullglob
+          files=("$BACKUP_DIR"/*.enc)
+          test "${#files[@]}" -eq 1
+          aws s3 cp "${files[0]}" "s3://$BACKUP_BUCKET/step/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.enc" --sse AES256 --only-show-errors

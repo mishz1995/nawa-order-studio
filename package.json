@@ -8,7 +8,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test tests/unit/services.test.js tests/unit/polling.test.js tests/integration/smoke.test.js",
-    "test:browser": "node tests/browser/smoke.js"
+    "test:browser": "node tests/browser/smoke.js",
+    "test:load": "node tests/load/local.js"
   },
   "engines": {
     "node": ">=20"

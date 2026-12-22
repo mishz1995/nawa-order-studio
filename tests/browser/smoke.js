@@ -147,6 +147,19 @@ async function main() {
     await waitFor(() => evaluate("!!document.querySelector('#screenQr')?.src.startsWith('data:image/')"), "شاشة QR المحمية");
     await command("Page.navigate", { url: `${base}/scan/${order.id}?access=${display.scanToken(order.id)}` });
     await waitFor(() => evaluate("document.querySelector('#orderPage') && document.querySelector('#orderNumber')?.textContent === '12345'"), "بطاقة العميل");
+    for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+      await command("Emulation.setDeviceMetricsOverride", {
+        width, height, deviceScaleFactor: 1, mobile: width < 800,
+      });
+      const bounds = await evaluate(`(() => {
+        const rect = document.querySelector('.customer-ticket').getBoundingClientRect();
+        return { left: rect.left, right: rect.right, width: rect.width,
+          viewport: window.innerWidth, documentWidth: document.documentElement.scrollWidth };
+      })()`);
+      assert.ok(bounds.width > 0 && bounds.left >= -1 && bounds.right <= bounds.viewport + 1,
+        `البطاقة خارج الشاشة عند عرض ${width}: ${JSON.stringify(bounds)}`);
+      assert.ok(bounds.documentWidth <= bounds.viewport + 1, `تمدد أفقي عند عرض ${width}`);
+    }
     for (const status of ["preparing", "ready", "completed"]) {
       const code = await evaluate(`fetch('/api/shop/orders/${order.id}', {
         method: 'PATCH', headers: {'Content-Type':'application/json'},
@@ -158,7 +171,7 @@ async function main() {
         : `!!document.querySelector('[data-progress="${status}"].current')`), status);
     }
     assert.deepEqual(errors, [], "ظهرت أخطاء JavaScript في المتصفح");
-    console.log("نجح اختبار المتصفح للأدمن وإعداداته والدخول والكاشير وإنشاء الطلب وبطاقة العميل.");
+    console.log("نجح اختبار المتصفح للأدمن والباقات والدخول والكاشير والطلب وبطاقة العميل.");
   } finally {
     socket?.close();
     await Promise.all([browser, server].filter(Boolean).map(async (process) => {

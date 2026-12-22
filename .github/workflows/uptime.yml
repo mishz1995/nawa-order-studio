@@ -1,0 +1,22 @@
+name: STEP availability
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: vars.UPTIME_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read-only availability check
+        env:
+          DEPLOYMENT_URL: ${{ vars.MONITORED_URL }}
+          CHECK_ATTEMPTS: 3
+        run: node scripts/check-deployment.js

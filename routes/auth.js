@@ -27,6 +27,7 @@ module.exports = function registerAuthRoutes({
       if (err) return res.status(500).json({ error: "تعذر بدء الجلسة" });
       if (account.role === "admin" && account.totpSecret) {
         req.session.pendingAdminId = account.id;
+        req.session.pendingAdminUntil = Date.now() + 5 * 60_000;
         return res.json({ requiresTwoFactor: true });
       }
       req.session.authVersion = account.authVersion || 0;
@@ -56,6 +57,8 @@ module.exports = function registerAuthRoutes({
   });
 
   app.post("/api/auth/verify-2fa", (req, res) => {
+    if (!req.session.pendingAdminUntil || Date.now() >= req.session.pendingAdminUntil)
+      return res.status(401).json({ error: "انتهت مهلة التحقق، سجّل الدخول مجددًا" });
     const admin = getDb().users.find(
       (user) => user.id === req.session.pendingAdminId && user.role === "admin" && user.totpSecret,
     );

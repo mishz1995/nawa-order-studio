@@ -11,6 +11,23 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 
+// يولّد رمز TOTP للاختبار من سر الإعداد المؤقت دون طباعته.
+function totp(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, value = 0;
+  const bytes = [];
+  for (const char of secret) {
+    value = (value << 5) | alphabet.indexOf(char);
+    bits += 5;
+    if (bits >= 8) { bits -= 8; bytes.push((value >>> bits) & 255); }
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = crypto.createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, "0");
+}
+
 async function availablePort() {
   const listener = net.createServer();
   await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
@@ -79,6 +96,7 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   assert.ok(ready, `لم يبدأ الخادم المعزول: ${output}`);
+  assert.equal((await request("/readyz")).status, 200);
   const admin = await request("/api/auth/login", "POST", { username: "test-admin", password });
   assert.equal(admin.status, 200);
   assert.ok(admin.cookie);
@@ -102,6 +120,11 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   assert.equal(order.status, 201);
   assert.equal(other.status, 201);
   assert.equal((await createOrder(firstSession.cookie, "1001")).status, 409);
+  const simultaneous = await Promise.all([
+    createOrder(firstSession.cookie, "1003"),
+    createOrder(firstSession.cookie, "1003"),
+  ]);
+  assert.deepEqual(simultaneous.map((result) => result.status).sort(), [201, 409]);
   const rejected = await request(`/api/admin/shops/${first.data.shop.id}`, "PATCH", {
     name: "اسم مرفوض", theme: "invalid-theme",
   }, admin.cookie);
@@ -201,4 +224,29 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   assert.equal(chat.status, 201);
   const otherChat = await request("/api/shop/chat", "GET", undefined, secondSession.cookie);
   assert.ok(!otherChat.data.messages.some((entry) => entry.text === "رسالة اختبار"));
+  const foreign = await fetch(base + "/api/admin/commerce/plans", {
+    method: "POST", headers: { Origin: "https://foreign.invalid", Cookie: admin.cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "اختبار" }),
+  });
+  assert.equal(foreign.status, 403);
+  const otherAdminSession = await request("/api/auth/login", "POST", { username: "test-admin", password });
+  const setup = await request("/api/admin/2fa/setup", "POST", { currentPassword: password }, admin.cookie);
+  assert.equal(setup.status, 200);
+  const code = totp(setup.data.secret);
+  assert.equal((await request("/api/admin/2fa/enable", "POST", { code }, admin.cookie)).status, 200);
+  assert.equal((await request("/api/admin/shops", "GET", undefined, otherAdminSession.cookie)).status, 401);
+  const pending = await request("/api/auth/login", "POST", { username: "test-admin", password });
+  assert.equal(pending.data.requiresTwoFactor, true);
+  assert.equal((await request("/api/auth/verify-2fa", "POST", { code: "invalid" }, pending.cookie)).status, 401);
+  const verified = await request("/api/auth/verify-2fa", "POST", { code: totp(setup.data.secret) }, pending.cookie);
+  assert.equal(verified.status, 200);
+  assert.equal((await request("/api/admin/2fa/disable", "POST", {
+    currentPassword: password, code: totp(setup.data.secret),
+  }, verified.cookie)).status, 200);
+  let rateLimited = false;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const response = await request("/api/auth/login", "POST", { username: "test-admin", password: "incorrect" });
+    if (response.status === 429) { rateLimited = true; break; }
+  }
+  assert.equal(rateLimited, true);
 });

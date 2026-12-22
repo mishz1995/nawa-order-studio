@@ -1,0 +1,36 @@
+name: STEP staging deployment
+on:
+  workflow_run:
+    workflows: ["STEP quality checks"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: step-staging-deployment
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: vars.STAGING_DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Trigger isolated staging
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+        run: |
+          test -n "$DEPLOY_HOOK"
+          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" --output /dev/null
+      - name: Verify staging readiness and commit
+        env:
+          DEPLOYMENT_URL: ${{ vars.STAGING_URL }}
+          EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: node scripts/check-deployment.js

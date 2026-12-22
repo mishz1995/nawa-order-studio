@@ -164,6 +164,7 @@ module.exports = function registerAdminRoutes({
     if (admin.totpSecret) return res.status(409).json({ error: "التحقق بخطوتين مفعّل بالفعل" });
     const secret = base32Encode(crypto.randomBytes(20));
     req.session.pendingTotpSecret = secret;
+    req.session.pendingTotpUntil = Date.now() + 10 * 60_000;
     const label = encodeURIComponent(`${getDb().settings.appName || "STEP"}:${admin.username}`);
     const issuer = encodeURIComponent(getDb().settings.appName || "STEP");
     const uri = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
@@ -176,11 +177,13 @@ module.exports = function registerAdminRoutes({
   app.post("/api/admin/2fa/enable", requireLogin, requireAdmin, async (req, res) => {
     const admin = getDb().users.find((user) => user.id === req.session.user.id && user.role === "admin");
     const secret = req.session.pendingTotpSecret;
-    if (!admin || !secret || !verifyTotp(secret, req.body?.code))
+    if (!admin || !secret || !req.session.pendingTotpUntil ||
+      Date.now() >= req.session.pendingTotpUntil || !verifyTotp(secret, req.body?.code))
       return res.status(400).json({ error: "تحقق من الرمز وحاول مجددًا" });
     admin.totpSecret = secret;
     admin.authVersion = (admin.authVersion || 0) + 1;
     delete req.session.pendingTotpSecret;
+    delete req.session.pendingTotpUntil;
     await saveDb();
     req.session.authVersion = admin.authVersion;
     res.json({ ok: true });

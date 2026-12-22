@@ -59,6 +59,7 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
         ...(body === undefined ? {} : { "Content-Type": "text/plain" }),
       },
       body,
+      signal: AbortSignal.timeout(10000),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.error)
@@ -70,6 +71,21 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
     const encoded = await upstashCommand("GET", ["nawa:state"]);
     remoteVersion = encoded || null;
     return encoded ? decodeDb(encoded) : null;
+  }
+  /** يزيد عداد الحماية ويحدد انتهاءه في عملية Redis ذرية واحدة. */
+  async function incrementRateLimit(key, seconds) {
+    const script = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n";
+    const response = await fetch(redisUrl, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["EVAL", script, 1, key, String(seconds)]),
+      signal: AbortSignal.timeout(10000),
+    });
+    const result = await response.json();
+    const count = Number(result.result);
+    if (!response.ok || result.error || !Number.isSafeInteger(count) || count < 1)
+      throw new Error("Rate limiter unavailable");
+    return count;
   }
   // يقارن القيمة المشفرة السابقة داخل Redis قبل استبدالها ذريًا.
   async function compareAndSet(encoded) {
@@ -106,5 +122,19 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
     return persist;
   }
 
-  return { readDb, loadRemoteDb, saveDb, upstashCommand, isHealthy: () => healthy };
+  /** يتحقق من إمكانية قراءة الحالة دون الكتابة إليها أو كشفها. */
+  async function checkReady() {
+    if (!healthy) return false;
+    if (!redisUrl) return true;
+    try {
+      await persistQueue;
+      const expected = remoteVersion;
+      const current = await upstashCommand("GET", ["nawa:state"]);
+      return healthy && typeof current === "string" &&
+        (current === expected || current === remoteVersion);
+    } catch {
+      return false;
+    }
+  }
+  return { readDb, loadRemoteDb, saveDb, upstashCommand, incrementRateLimit, checkReady, isHealthy: () => healthy };
 };

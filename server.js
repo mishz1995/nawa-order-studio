@@ -20,6 +20,9 @@ let db;
 const storage = require("./services/encrypted-storage.js")({ config, getDb: () => db });
 db = storage.readDb();
 const { loadRemoteDb, saveDb, upstashCommand } = storage;
+// سجلات تشغيل منظمة دون أسماء العملاء أو الرموز أو محتوى الطلبات.
+const logEvent = (event, fields = {}) =>
+  console.log(JSON.stringify({ time: new Date().toISOString(), event, ...fields }));
 const redisUrl = config.redisUrl;
 const { EncryptedUpstashSessionStore, EncryptedFileSessionStore } =
   require("./services/session-stores.js")({ config, upstashCommand });
@@ -41,10 +44,42 @@ const pushReady = Boolean(
 if (pushReady) webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 const appBaseUrl = () => (config.baseUrl || `http://localhost:${config.port}`).replace(/\/$/, "");
 
+app.use((req, res, next) => {
+  const requestId = crypto.randomUUID();
+  const started = Date.now();
+  res.setHeader("X-Request-Id", requestId);
+  res.on("finish", () => {
+    if (res.statusCode >= 500)
+      logEvent("http_error", { requestId, status: res.statusCode, durationMs: Date.now() - started });
+  });
+  next();
+});
+
 // بعد فشل الحفظ لا نخدم حالة ذاكرة قد تختلف عن التخزين المعتمد.
 app.use((req, res, next) => {
   if (!storage.isHealthy()) return res.status(503).json({ error: "التخزين غير متاح مؤقتًا" });
   next();
+});
+// يشارك فحص التخزين بين طلبات المراقبة المتقاربة لتقليل استدعاءات Redis.
+let readinessCheck;
+let readinessUntil = 0;
+let lastReadiness;
+app.get("/readyz", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!readinessCheck || Date.now() >= readinessUntil) {
+    readinessUntil = Date.now() + 15000;
+    readinessCheck = storage.checkReady().catch(() => false);
+  }
+  const ready = await readinessCheck;
+  if (ready !== lastReadiness) {
+    logEvent("readiness", { ready });
+    lastReadiness = ready;
+  }
+  res.status(ready && storage.isHealthy() ? 200 : 503).json({
+    ready: ready && storage.isHealthy(),
+    version: /^[a-f0-9]{40}$/i.test(process.env.RENDER_GIT_COMMIT || "")
+      ? process.env.RENDER_GIT_COMMIT : "local",
+  });
 });
 app.disable("x-powered-by");
 app.set("trust proxy", config.isProduction ? 1 : false);
@@ -114,8 +149,7 @@ app.use("/api", async (req, res, next) => {
   const limit = req.path === "/auth/login" || req.path === "/auth/verify-2fa" ? 10 : 180;
   if (redisUrl) {
     try {
-      const count = Number(await upstashCommand("INCR", [key]));
-      if (count === 1) await upstashCommand("EXPIRE", [key, String(Math.ceil(windowMs / 1000))]);
+      const count = await storage.incrementRateLimit(key, Math.ceil(windowMs / 1000));
       if (count > limit) return res.status(429).json({ error: "محاولات كثيرة، حاول لاحقاً" });
       return next();
     } catch {
@@ -297,7 +331,7 @@ require('./routes/public.js')({
 require("./services/commerce.js")({ app, requireLogin, requireAdmin, getDb: () => db, saveDb });
 app.get("*all", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.use((err, req, res, next) => {
-  console.error(err);
+  logEvent("unhandled_error", { type: err.name || "Error" });
   if (!res.headersSent) res.status(500).json({ error: "حدث خطأ غير متوقع" });
 });
 // يبدأ الخادم بعد تحميل النسخة الأحدث من التخزين وتهيئة البيانات الافتراضية.
@@ -331,6 +365,18 @@ async function start() {
     console.error(`تعذر تشغيل خادم HTTP على المنفذ ${port}:`, error.message);
     process.exitCode = 1;
   });
+  let stopping = false;
+  const shutdown = (signal) => {
+    if (stopping) return;
+    stopping = true;
+    logEvent("shutdown", { signal });
+    const deadline = setTimeout(() => process.exit(1), 15000);
+    deadline.unref();
+    httpServer.close(() => { clearTimeout(deadline); process.exitCode = 0; });
+    httpServer.closeIdleConnections?.();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 start().catch((error) => {
   console.error("Startup failed:", error.message);
