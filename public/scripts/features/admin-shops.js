@@ -98,16 +98,17 @@ async function openThemeTransferDialog(sourceShop, themeSettings) {
 
 /** نموذج إنشاء متجر أو تحرير إعداداته عبر واجهات الأدمن المحمية. */
 async function shopModal(shop = null) {
-  let savedThemeOptions = [];
+  let savedThemeOptions = [], defaultThemeId = "stap-default";
   try {
     ({ themes: savedThemeOptions } = await api("/api/admin/themes"));
+    if (!shop) defaultThemeId = (await api("/api/admin/settings")).settings.defaultSavedThemeId || "stap-default";
   } catch {
     savedThemeOptions = [];
   }
   const editing = !!shop,
     orderMode = shop?.orderMode || "catalog",
     currentSavedTheme = savedThemeOptions.find((theme) => theme.id === shop?.savedThemeId),
-    selectedThemeId = currentSavedTheme?.id || "stap-default",
+    selectedThemeId = currentSavedTheme?.id || (editing ? "stap-default" : defaultThemeId),
     baseThemeChoice = (window.themeCatalog || []).find((theme) => theme.id === "stap-default"),
     themeChoices = [baseThemeChoice, ...savedThemeOptions]
       .filter(Boolean)
@@ -193,6 +194,10 @@ async function shopModal(shop = null) {
       savedThemeLibrary?.resetTheme();
     },
   });
+  if (!editing && selectedThemeId !== "stap-default") {
+    const defaultTheme = savedThemeOptions.find((theme) => theme.id === selectedThemeId);
+    if (defaultTheme) savedThemeLibrary?.applyTheme(defaultTheme);
+  }
   if (editing) {
     host
       .querySelector(".theme-customizer")

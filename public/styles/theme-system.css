@@ -486,6 +486,14 @@ body.customer-page .customer-card--09 .customer-ticket-status {
   background-size: cover;
   background-position: center;
 }
+
+/* زر إنشاء الطلب يتبع ألوان الخيار النشط في قائمة المتجر. */
+#createOrderBtn,
+#emptyCreateOrder {
+  background: var(--color-sidebar-active, var(--color-accent));
+  color: var(--color-sidebar-active-text, var(--color-accent-ink));
+  border-color: transparent;
+}
 body.customer-page .customer-ticket--09 .customer-ticket-info,
 body.customer-page .customer-card--09 .customer-ticket-info {
   background-image:

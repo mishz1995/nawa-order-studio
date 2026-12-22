@@ -96,6 +96,8 @@ module.exports = function registerAdminRoutes({
       getDb().settings.adminTheme = "stap-default";
       getDb().settings.adminThemeOverrides = {};
     }
+    if (getDb().settings.defaultSavedThemeId === deleted.id)
+      getDb().settings.defaultSavedThemeId = "stap-default";
     await saveDb();
     res.json({ ok: true, deletedId: deleted.id, themes });
   });
@@ -117,6 +119,7 @@ module.exports = function registerAdminRoutes({
         appName: getDb().settings.appName || "STEP",
         adminDisplayName: getDb().settings.adminDisplayName || "",
         adminTheme: resolveFixedThemeId(getDb().settings.adminTheme),
+        defaultSavedThemeId: getDb().settings.defaultSavedThemeId || "stap-default",
         adminSavedThemeId: (getDb().settings.savedThemes || []).some(
           (theme) =>
             theme.id === getDb().settings.adminSavedThemeId &&
@@ -228,6 +231,12 @@ module.exports = function registerAdminRoutes({
 
   app.patch("/api/admin/settings", requireLogin, requireAdmin, async (req, res) => {
     const settings = structuredClone(getDb().settings);
+    if (req.body?.defaultSavedThemeId !== undefined) {
+      const id = req.body.defaultSavedThemeId;
+      if (id !== "stap-default" && !(settings.savedThemes || []).some((theme) => theme.id === id))
+        return res.status(400).json({ error: "الثيم الافتراضي غير موجود" });
+      settings.defaultSavedThemeId = id;
+    }
     if (req.body?.adminTheme !== undefined && !isKnownTheme(req.body.adminTheme))
       return res.status(400).json({ error: "اختر ستيب كلاسيك أو ثيمًا محفوظًا صالحًا." });
     const adminSavedThemeId =
@@ -327,6 +336,7 @@ module.exports = function registerAdminRoutes({
         appName,
         adminDisplayName: settings.adminDisplayName || "",
         adminTheme: resolveFixedThemeId(settings.adminTheme),
+        defaultSavedThemeId: settings.defaultSavedThemeId || "stap-default",
         adminSavedThemeId: settings.adminSavedThemeId || "",
         adminThemeOverrides: sanitizeThemeOverride(settings.adminThemeOverrides || {}) || {},
         customThemes: [],
@@ -344,15 +354,18 @@ module.exports = function registerAdminRoutes({
     const username = cleanText(req.body?.username, 40);
     const password = typeof req.body?.password === "string" ? req.body.password : "";
     const reviewUrl = req.body?.reviewUrl ? googleUrl(req.body.reviewUrl) : "";
+    const defaultSavedTheme = req.body?.theme === undefined
+      ? (getDb().settings.savedThemes || []).find((entry) => entry.id === getDb().settings.defaultSavedThemeId)
+      : null;
     const theme =
       req.body?.theme === undefined
-        ? "stap-default"
+        ? defaultSavedTheme?.baseTheme || "stap-default"
         : isKnownTheme(req.body.theme)
           ? req.body.theme
           : null;
     const themeOverrides =
-      req.body?.themeOverrides === undefined ? {} : sanitizeThemeOverride(req.body.themeOverrides);
-    const savedThemeId = typeof req.body?.savedThemeId === "string" ? req.body.savedThemeId : "";
+      req.body?.themeOverrides === undefined ? defaultSavedTheme?.themeOverrides || {} : sanitizeThemeOverride(req.body.themeOverrides);
+    const savedThemeId = typeof req.body?.savedThemeId === "string" ? req.body.savedThemeId : defaultSavedTheme?.id || "";
     const selectedSavedTheme = savedThemeId
       ? (getDb().settings.savedThemes || []).find((entry) => entry.id === savedThemeId)
       : null;

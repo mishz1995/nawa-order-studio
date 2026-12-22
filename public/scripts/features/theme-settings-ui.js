@@ -350,10 +350,10 @@ function shopCustomizationFields(shop = {}) {
       <small>الخط المختار يطبق على صفحات المتجر وشاشة QR وبطاقة العميل، وتبقى ألوان الواجهات قابلة للتخصيص لكل وجهة.</small>
     </details>`;
   const signageControls = `
-    <details class="theme-custom-section"><summary>شاشة البانر وQR — إعدادات البانر والرمز</summary>${modeTabs("signage")}
+    <div><h4>البانر ورمز QR</h4>${modeTabs("signage")}
       <div class="theme-custom-grid">${numberField("components.signage.banner.light.height", "ارتفاع مساحة البانر", overrides.components?.signage?.banner?.light?.height ?? theme?.modes.light.components.banner.height, 120, 1200)}${numberField("components.signage.banner.light.radius", "استدارة البانر", overrides.components?.signage?.banner?.light?.radius ?? theme?.modes.light.components.banner.radius, 0, 32)}${numberField("components.signage.qr.light.size", "حجم رمز QR", overrides.components?.signage?.qr?.light?.size ?? theme?.modes.light.components.qr.size, 80, 600)}${numberField("components.signage.qr.light.padding", "حشو رمز QR", overrides.components?.signage?.qr?.light?.padding ?? theme?.modes.light.components.qr.padding, 0, 56)}${numberField("components.signage.qr.light.radius", "استدارة الرمز", overrides.components?.signage?.qr?.light?.radius ?? theme?.modes.light.components.qr.radius, 0, 32)}${colorField("components.signage.qr.light.background", "خلفية رمز QR النهاري", overrides.components?.signage?.qr?.light?.background ?? theme?.modes.light.components.qr.background)}${colorField("components.signage.qr.dark.background", "خلفية رمز QR الليلي", overrides.components?.signage?.qr?.dark?.background ?? theme?.modes.dark.components.qr.background)}</div>
       <div class="theme-custom-toggles">${toggle("surfaces.signage.light.visibility.banner", "إظهار البانر")}${toggle("surfaces.signage.light.visibility.bannerTitle", "إظهار عنوان البانر")}${toggle("surfaces.signage.light.visibility.bannerCopy", "إظهار وصف البانر")}${toggle("surfaces.signage.light.visibility.screenBannerImage", "إظهار صورة البانر")}${toggle("surfaces.signage.light.visibility.screenBrand", "إظهار هوية المتجر")}${toggle("surfaces.signage.light.visibility.screenFooter", "إظهار التذييل")}</div>
-    </details>`;
+    </div>`;
   const screenElements = {
     label: "عنوان شاشة الطلب",
     number: "رقم الطلب",
@@ -384,10 +384,10 @@ function shopCustomizationFields(shop = {}) {
     })
     .join("");
   const screenOrderControls = `
-    <details class="theme-custom-section"><summary>شاشة الطلبات — ألوان ومقاسات وإظهار وترتيب العناصر</summary><div class="theme-custom-mode">${screenOrderColorFields("light")}${screenOrderColorFields("dark")}</div>
+    <div><h4>لوحة الطلب داخل شاشة العرض</h4><div class="theme-custom-mode">${screenOrderColorFields("light")}${screenOrderColorFields("dark")}</div>
       <div class="theme-custom-grid">${numberField("components.signage.screenOrder.light.radius", "استدارة لوحة الطلبات", overrides.components?.signage?.screenOrder?.light?.radius ?? theme?.modes.light.components.screenOrder.radius, 0, 48)}${numberField("components.signage.screenOrder.light.padding", "حشو لوحة الطلبات", overrides.components?.signage?.screenOrder?.light?.padding ?? theme?.modes.light.components.screenOrder.padding, 0, 56)}</div>
       <div class="theme-custom-elements">${screenOrderElementFields}</div><small>غيّر الألوان لكل وضع، ورتّب العناصر أو أخفِها. رقم الطلب وحالة الطلب ورمز QR تتغير في شاشة المتجر الفعلية.</small>
-    </details>`;
+    </div>`;
   const cardNames = {
     brand: "هوية المتجر",
     orderNumber: "رقم الطلب",
@@ -425,7 +425,7 @@ function shopCustomizationFields(shop = {}) {
       <div class="theme-custom-grid">${numberField("components.customerCard.card.light.customerCardRadius", "استدارة البطاقة", overrides.components?.customerCard?.card?.light?.customerCardRadius ?? theme?.modes.light.components.card.customerCardRadius, 0, 48)}${numberField("components.customerCard.card.light.customerCardPadding", "حشو البطاقة", overrides.components?.customerCard?.card?.light?.customerCardPadding ?? theme?.modes.light.components.card.customerCardPadding, 0, 56)}${numberField("components.customerCard.card.light.radius", "استدارة العناصر", overrides.components?.customerCard?.card?.light?.radius ?? theme?.modes.light.components.card.radius, 0, 32)}</div>
       <div class="theme-custom-elements">${elements}</div><small>حجم العنصر 0 يعني استخدام الحجم الافتراضي. تغييرات الإظهار والترتيب تنعكس على بطاقة العميل الفعلية بعد مسح QR.</small>
     </details>`;
-  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${storeControls}${signageControls}${screenOrderControls}${cardControls}</section>`;
+  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${storeControls}<details class="theme-custom-section"><summary>شاشة العرض — البنر وQR والطلب</summary>${signageControls}${screenOrderControls}</details>${cardControls}</section>`;
 }
 /** يقرأ حقول محرر الواجهات ويبني بنية التخصيص التي يتحقق منها الخادم. */
 function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces = true) {

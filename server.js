@@ -152,6 +152,22 @@ const sessionOptions = {
 if (redisUrl) sessionOptions.store = new EncryptedUpstashSessionStore();
 else if (!config.isProduction) sessionOptions.store = new EncryptedFileSessionStore();
 app.use(session(sessionOptions));
+// لون شاشة التحميل يأتي من الثيم المحفوظ قبل تشغيل JavaScript لمنع وميض اللون القديم.
+app.get("/api/public/boot-theme.css", (req, res) => {
+  const settings = db?.settings || {};
+  const assigned = ThemeSystem.FIXED_THEMES.find((theme) => theme.id === settings.adminTheme)?.config || ThemeSystem.DEFAULT_THEME;
+  const overrides = settings.adminThemeOverrides || {};
+  const surface = req.session?.user?.role === "admin" ? "dashboard" : "login";
+  const css = ["light", "dark"].map((mode) => {
+    const colors = ThemeSystem.resolve(ThemeSystem.DEFAULT_THEME, assigned, overrides, surface, "", mode).colors;
+    const valid = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || "") ? value : fallback;
+    const background = valid(colors.background, "#F5F2E9"), text = valid(colors.text, "#321D20");
+    return `:root{--color-paper:${background};--color-ink:${text}}.boot{background-color:${background};color:${text}}`;
+  });
+  const appearance = overrides.appearance || assigned.appearance || "system";
+  res.setHeader("Cache-Control", "no-store");
+  res.type("text/css").send(appearance === "dark" ? css[1] : appearance === "light" ? css[0] : `${css[0]}\n@media(prefers-color-scheme:dark){${css[1]}}`);
+});
 app.use(
   express.static(path.join(__dirname, "public"), {
     extensions: ["html"],

@@ -223,8 +223,14 @@ async function adminSettingsView(user) {
     }
   };
   const adminThemeForm = document.getElementById("adminThemeForm");
+  let defaultThemeId = settings.defaultSavedThemeId || "stap-default";
+  adminThemeForm.querySelector('button[type="submit"]').insertAdjacentHTML(
+    "beforebegin",
+    `<label class="check-option"><input type="checkbox" name="platformDefault" ${selectedAdminThemeId === defaultThemeId ? "checked" : ""}> استخدام الثيم المحدد افتراضيًا للمتاجر الجديدة</label>`,
+  );
   adminThemeForm.addEventListener("change", (event) => {
     if (event.target.name !== "adminTheme") return;
+    adminThemeForm.elements.platformDefault.checked = event.target.value === defaultThemeId;
     adminThemeForm
       .querySelectorAll(".fixed-theme-choice")
       .forEach((choice) =>
@@ -247,9 +253,13 @@ async function adminSettingsView(user) {
           adminTheme,
           adminSavedThemeId: selectedTheme?.id || "",
           adminThemeOverrides,
+          defaultSavedThemeId: adminThemeForm.elements.platformDefault.checked
+            ? selectedThemeId
+            : defaultThemeId === selectedThemeId ? "stap-default" : defaultThemeId,
         }),
       });
       window.adminThemeId = result.settings.adminTheme;
+      defaultThemeId = result.settings.defaultSavedThemeId || "stap-default";
       window.adminThemeOverrides = result.settings.adminThemeOverrides || {};
       window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
       window.platformTheme =

@@ -1984,6 +1984,9 @@ body.customer-page .customer-ticket-status {
   min-height: 0;
   overflow: auto;
   background: var(--customer-card-panel, var(--color-ticket-wine));
+  /* نص اللوحة يتبع خلفيتها، مع تصحيح التباين إذا تقاربت الألوان. */
+  --color-ticket-cream: var(--customer-card-panel-text, var(--color-board-type));
+  color: var(--color-ticket-cream);
 }
 
 body.customer-page .customer-ticket-info {

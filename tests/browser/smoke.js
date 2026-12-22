@@ -77,6 +77,14 @@ async function main() {
         password,
         subscriptionEndDate: "2099-12-31",
         orderMode: "custom",
+        themeOverrides: {
+          surfaces: {
+            customerCard: {
+              light: { colors: { panel: "#223344", panelText: "#223344" } },
+              dark: { colors: { panel: "#223344", panelText: "#223344" } },
+            },
+          },
+        },
       }),
     });
     assert.equal(created.status, 201);
@@ -228,6 +236,21 @@ async function main() {
         ),
       "حفظ ظل الحدود",
     );
+    const savedTheme = await evaluate(`fetch('/api/admin/themes', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:'ثيم اختبار أساسي',baseTheme:'stap-default',themeOverrides:{surfaces:{dashboard:{light:{colors:{background:'#123456'}}}}},customerCardStyle:'split'})})
+      .then(r=>r.json()).then(d=>d.theme.id)`);
+    const savedSettings = await evaluate(`fetch('/api/admin/settings', {method:'PATCH', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({adminTheme:'stap-default',adminSavedThemeId:${JSON.stringify(savedTheme)},defaultSavedThemeId:${JSON.stringify(savedTheme)},
+      adminThemeOverrides:{surfaces:{dashboard:{light:{colors:{background:'#123456'}}}}}})}).then(r=>r.json())`);
+    assert.equal(savedSettings.settings.defaultSavedThemeId, savedTheme);
+    const bootCss = await evaluate("fetch('/api/public/boot-theme.css').then(r=>r.text())");
+    assert.ok(bootCss.includes("#123456"), "لون التحميل لا يتبع الثيم المحفوظ");
+    await command("Page.reload");
+    await waitFor(() => evaluate("!!document.querySelector('[data-page=settings]')"), "استعادة لوحة الأدمن");
+    await evaluate("document.querySelector('[data-page=settings]').click(); true");
+    await waitFor(() => evaluate(`document.querySelector('#adminThemeForm input[name=adminTheme]:checked')?.value===${JSON.stringify(savedTheme)} &&
+      document.querySelector('#adminThemeForm input[name=platformDefault]')?.checked`), "استعادة الثيم المحفوظ");
+    await evaluate("document.querySelector('[data-page=home]').click(); true");
     await evaluate("document.querySelector('[data-page=home]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('[data-edit]')"), "قائمة المتاجر");
     await evaluate("document.querySelector('[data-edit]').click(); true");
@@ -277,6 +300,11 @@ async function main() {
       () => evaluate("!!document.querySelector('[data-page=\\\"cashier\\\"]')"),
       "لوحة المتجر",
     );
+    await waitFor(() => evaluate(`(() => {
+      const button=document.querySelector('#createOrderBtn'), active=document.querySelector('.nav-item.active');
+      return button && active && getComputedStyle(button).backgroundColor===getComputedStyle(active).backgroundColor
+        && getComputedStyle(button).color===getComputedStyle(active).color;
+    })()`), "لون زر الطلب الجديد");
     await evaluate("document.querySelector('[data-page=\\\"cashier\\\"]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('#cashierEntryForm')"), "شاشة الكاشير");
     await evaluate(`const field = document.querySelector('#cashierEntryForm input');
@@ -306,6 +334,11 @@ async function main() {
         ),
       "بطاقة العميل",
     );
+    assert.equal(
+      await evaluate("getComputedStyle(document.querySelector('#orderStatus')).color"),
+      "rgb(255, 255, 255)",
+      "نص البطاقة غير مقروء فوق خلفية اللوحة",
+    );
     for (const [width, height] of [
       [390, 844],
       [768, 1024],
@@ -328,6 +361,8 @@ async function main() {
       );
       assert.ok(bounds.documentWidth <= bounds.viewport + 1, `تمدد أفقي عند عرض ${width}`);
     }
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.customer-ticket-status')).backgroundColor"),
+      "rgb(34, 51, 68)", "خلفية لوحة البطاقة لا تتبع الثيم");
     for (const status of ["preparing", "ready", "completed"]) {
       const code = await evaluate(`fetch('/api/shop/orders/${order.id}', {
         method: 'PATCH', headers: {'Content-Type':'application/json'},

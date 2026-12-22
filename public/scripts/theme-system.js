@@ -737,6 +737,23 @@
     return resolved;
   }
 
+  /** يحافظ على لون النص المختار ما دام مقروءًا فوق خلفية لوحة البطاقة. */
+  function readablePanelText(background, foreground) {
+    const luminance = (hex) => {
+      if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
+      const channels = [1, 3, 5].map((index) => {
+        const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    };
+    const bg = luminance(background), fg = luminance(foreground);
+    if (bg === null || fg === null) return foreground;
+    const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (contrast(bg, fg) >= 4.5) return foreground;
+    return contrast(bg, 0) >= contrast(bg, 1) ? "#000000" : "#FFFFFF";
+  }
+
   /** يطبق القيم الناتجة كمتغيرات CSS على العنصر المحدد فقط. */
   function setCssVariables(target, values, modeName) {
     const colors = values?.colors || {},
@@ -805,6 +822,7 @@
       "--customer-card-accent": colors.accent,
       "--customer-card-border": "var(--color-rule)",
       "--customer-card-panel": colors.panel,
+      "--customer-card-panel-text": readablePanelText(colors.panel, colors.panelText),
       "--color-success": colors.success,
       "--color-warning": colors.warning,
       "--color-error": colors.error,
