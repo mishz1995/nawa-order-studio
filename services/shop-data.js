@@ -57,7 +57,7 @@ module.exports = function createShopData({ getDb, subscriptionDaysRemaining, val
     active: item.active !== false,
   });
   const safeOrder = (order) => {
-    const { pushSubscriptions, ...visible } = order;
+    const { pushSubscriptions, requestKey, requestHash, ...visible } = order;
     return visible;
   };
   /** ينشئ أو يعدّل أو يحذف صنفًا، مع قصر التغيير على أصناف المتجر المحدد. */

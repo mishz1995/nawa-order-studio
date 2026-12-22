@@ -1,6 +1,15 @@
 /** إنشاء الطلبات ولوحة المتجر والكاشير. يُحمّل قبل ملف التشغيل app.js. */
+// يبقى المعرّف نفسه عند إعادة إرسال البيانات نفسها بعد انقطاع الاتصال.
+function orderSubmission(previous, payload) {
+  const signature = JSON.stringify(payload);
+  if (previous?.signature === signature) return previous;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { signature, key };
+}
 // يجمع اختيار المنتجات أو الإدخال اليدوي ثم يرسل الطلب إلى الخادم.
 async function storeOrderModal(user, adminShop = null) {
+  let pendingSubmission;
   const info = window.storeInfo || {};
   const slug = adminShop?.slug || info.slug || user.slug;
   if (!adminShop && !slug) {
@@ -130,7 +139,8 @@ async function storeOrderModal(user, adminShop = null) {
       const endpoint = adminShop
         ? `/api/admin/shops/${encodeURIComponent(adminShop.id)}/orders`
         : "/api/shop/orders";
-      await api(endpoint, { method: "POST", body: json(payload) });
+      pendingSubmission = orderSubmission(pendingSubmission, payload);
+      await api(endpoint, { method: "POST", body: json({ ...payload, requestKey: pendingSubmission.key }) });
       host.remove();
       toast("تم إنشاء الطلب");
       if (adminShop) await adminShopOrdersView(adminShop, user);
@@ -228,7 +238,10 @@ async function storeCashierView(user, automaticRefresh = false) {
     if (!invoiceNumber) return;
     button.disabled = true;
     try {
-      const created = await api("/api/shop/orders", { method: "POST", body: json({ cashierEntry: true, externalReference: invoiceNumber }) });
+      const payload = { cashierEntry: true, externalReference: invoiceNumber };
+      window.cashierSubmission = orderSubmission(window.cashierSubmission, payload);
+      const created = await api("/api/shop/orders", { method: "POST", body: json({ ...payload, requestKey: window.cashierSubmission.key }) });
+      window.cashierSubmission = null;
       window.cashierEntryDraft = "";
       toast("أُنشئ طلب STEP رقم " + created.order.number);
       storeView("cashier", user);

@@ -103,6 +103,27 @@ app.use((req, res, next) => {
   }
   next();
 });
+// يحد عدد عمليات API المعدلة الجارية قبل قراءة أجسامها الكبيرة أو تعديل البيانات.
+// الطلب المرفوض هنا لم يبدأ تنفيذه، ويمكن للعميل إعادة المحاولة لاحقًا.
+const maxConcurrentWrites = 32;
+let activeWrites = 0;
+app.use("/api", (req, res, next) => {
+  if (!["POST", "PATCH", "DELETE", "PUT"].includes(req.method)) return next();
+  if (activeWrites >= maxConcurrentWrites) {
+    res.setHeader("Retry-After", "2");
+    return res.status(503).json({ error: "الخادم مشغول مؤقتًا، حاول مرة أخرى بعد قليل" });
+  }
+  activeWrites++;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    activeWrites--;
+  };
+  res.once("finish", release);
+  res.once("close", release);
+  next();
+});
 app.use(express.json({ limit: "5mb" }));
 const sessionOptions = {
   // اسم ملف تعريف الجلسة داخلي وموروث؛ إبقاؤه يمنع تسجيل خروج جميع المستخدمين.
@@ -372,7 +393,17 @@ async function start() {
     logEvent("shutdown", { signal });
     const deadline = setTimeout(() => process.exit(1), 15000);
     deadline.unref();
-    httpServer.close(() => { clearTimeout(deadline); process.exitCode = 0; });
+    httpServer.close(async () => {
+      try {
+        await storage.flush();
+        process.exitCode = 0;
+      } catch {
+        logEvent("shutdown_storage_error");
+        process.exitCode = 1;
+      } finally {
+        clearTimeout(deadline);
+      }
+    });
     httpServer.closeIdleConnections?.();
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));

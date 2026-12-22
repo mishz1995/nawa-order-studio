@@ -35,7 +35,11 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
     throw new Error("Set both Upstash REST URL and token, or leave both unset.");
   if (redisUrl && new URL(redisUrl).protocol !== "https:")
     throw new Error("Upstash REST storage must use HTTPS.");
-  let persistQueue = Promise.resolve();
+  // كاتب واحد فقط يحتفظ بلقطة مشفرة واحدة أثناء انتظار الشبكة.
+  // الإصدارات اللاحقة تُجمع في اللقطة التالية، ويظل كل حفظ منتظرًا حتى يشملها.
+  let writing = null;
+  let dirtyVersion = 0;
+  let persistedVersion = 0;
   let remoteVersion = null;
   let healthy = true;
   function encryptDb() {
@@ -101,25 +105,40 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
       throw new Error("Storage conflict or unavailable storage; restart after investigation");
     remoteVersion = encoded;
   }
-  /** يحفظ نسخة مشفرة محليًا، ثم يرسلها إلى التخزين البعيد إن كان مهيأً. */
+  /** يكتب لقطة واحدة في التخزين البعيد والمحلي دون تراكم نسخ في طابور الذاكرة. */
+  async function writeSnapshot() {
+    const encoded = encryptDb();
+    if (redisUrl) await compareAndSet(encoded);
+    const temp = dbFile + ".tmp";
+    const file = await fs.promises.open(temp, "w", 0o600);
+    try {
+      await file.writeFile(encoded);
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    await fs.promises.rename(temp, dbFile);
+  }
+
+  /** ينتظر وصول كل التغييرات المطلوبة إلى التخزين، مع دمج عمليات الحفظ المتقاربة. */
+  async function waitForVersion(version) {
+    while (persistedVersion < version) {
+      if (!healthy) throw new Error("Storage unavailable");
+      if (!writing) {
+        const target = dirtyVersion;
+        writing = writeSnapshot()
+          .then(() => { persistedVersion = target; })
+          .catch((error) => { healthy = false; throw error; })
+          .finally(() => { writing = null; });
+      }
+      await writing;
+    }
+  }
+
+  /** يستدعى بعد تعديل الحالة في الذاكرة، ويؤكد الحفظ فقط بعد اكتماله. */
   async function saveDb() {
     if (!healthy) throw new Error("Storage unavailable");
-    const encoded = encryptDb();
-    const persist = persistQueue.then(async () => {
-      if (!healthy) throw new Error("Storage unavailable");
-      try {
-        if (redisUrl) await compareAndSet(encoded);
-        const temp = dbFile + ".tmp";
-        fs.writeFileSync(temp, encoded, { mode: 0o600 });
-        fs.renameSync(temp, dbFile);
-        decodeDb(fs.readFileSync(dbFile, "utf8"));
-      } catch (error) {
-        healthy = false;
-        throw error;
-      }
-    });
-    persistQueue = persist.catch(() => {});
-    return persist;
+    await waitForVersion(++dirtyVersion);
   }
 
   /** يتحقق من إمكانية قراءة الحالة دون الكتابة إليها أو كشفها. */
@@ -127,7 +146,7 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
     if (!healthy) return false;
     if (!redisUrl) return true;
     try {
-      await persistQueue;
+      await waitForVersion(dirtyVersion);
       const expected = remoteVersion;
       const current = await upstashCommand("GET", ["nawa:state"]);
       return healthy && typeof current === "string" &&
@@ -136,5 +155,6 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
       return false;
     }
   }
-  return { readDb, loadRemoteDb, saveDb, upstashCommand, incrementRateLimit, checkReady, isHealthy: () => healthy };
+  return { readDb, loadRemoteDb, saveDb, upstashCommand, incrementRateLimit, checkReady,
+    flush: () => waitForVersion(dirtyVersion), isHealthy: () => healthy };
 };

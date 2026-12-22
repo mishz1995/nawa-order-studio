@@ -20,6 +20,28 @@ module.exports = function createOrderService({
       prepMinutes = 0;
     const cashierEntry = body?.cashierEntry === true,
       externalReference = cashierEntry ? cleanText(body?.externalReference, 60) : "";
+    // يعيد الطلب نفسه عند إعادة إرسال العملية بعد انقطاع الاتصال.
+    const requestKey = body?.requestKey === undefined ? "" : body.requestKey;
+    if (typeof requestKey !== "string" || (requestKey && !/^[a-zA-Z0-9_-]{16,128}$/.test(requestKey)))
+      return res.status(400).json({ error: "معرّف إعادة المحاولة غير صالح" });
+    if (!cashierEntry && Array.isArray(body?.items) && body.items.length > 20)
+      return res.status(400).json({ error: "الحد الأقصى 20 صنفًا" });
+    const requestHash = requestKey ? crypto.createHash("sha256").update(JSON.stringify({
+      cashierEntry, externalReference, customerName,
+      item: cashierEntry ? "" : cleanText(body?.item, 180),
+      items: cashierEntry || !Array.isArray(body?.items) ? [] : body.items.map((entry) => ({
+        id: typeof entry?.id === "string" ? entry.id : "", quantity: Number(entry?.quantity),
+      })),
+    })).digest("hex") : "";
+    if (requestKey) {
+      const previous = getDb().orders.find((order) => order.shopId === shop.id && order.requestKey === requestKey);
+      if (previous) {
+        if (previous.requestHash !== requestHash)
+          return res.status(409).json({ error: "معرّف الطلب مستخدم لبيانات مختلفة" });
+        await saveDb();
+        return res.json({ order: safeOrder(previous), repeated: true });
+      }
+    }
     if (cashierEntry) {
       if (!/^[0-9٠-٩]{1,20}$/.test(externalReference))
         return res.status(400).json({ error: "أدخل رقم فاتورة صحيحًا من 1 إلى 20 رقمًا" });
@@ -87,6 +109,7 @@ module.exports = function createOrderService({
       customerName: cashierEntry ? "" : customerName,
       externalReference,
       source: cashierEntry ? "cashier" : "workspace",
+      ...(requestKey ? { requestKey, requestHash } : {}),
       item,
       items,
       prepMinutes,

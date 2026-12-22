@@ -68,32 +68,99 @@ async function compressShopImage(file, maxSide) {
   if (data.length > 1_400_000) throw new Error("حجم الصورة بعد الضغط كبير؛ اختر صورة أصغر");
   return data;
 }
+// مجموعات الألوان المشتركة. القسم النشط هنا هو خلفية العنصر المحدد.
+const themeColorGroups = [
+  { id: "identity", label: "لون الهوية والنصوص", representative: "accent",
+    keys: ["text", "textSecondary", "muted", "accent", "sidebarText", "sidebarActive"],
+    description: "النص، النص الثانوي، النص الخافت، اللون الأساسي، نص القائمة، خلفية القسم النشط" },
+  { id: "surfaces", label: "لون الأسطح", representative: "backgroundSubtle",
+    keys: ["backgroundSubtle", "card", "panel", "sidebar"],
+    description: "الخلفية الثانوية، البطاقات، اللوحة، خلفية القائمة" },
+  { id: "contrast", label: "لون الخلفية والتباين", representative: "background",
+    keys: ["background", "accentText", "panelText", "sidebarActiveText"],
+    description: "خلفية الصفحة، نص اللون الأساسي، نص اللوحة، نص القسم النشط" },
+];
+const themeStatusColors = [["border", "الحدود"], ["success", "النجاح"],
+  ["warning", "التحذير"], ["error", "الخطأ"], ["info", "المعلومات"]];
+
+/** يبني ثلاثة حقول مرتبطة مع معاينة صغيرة، ويحفظ قيم الثيم القديمة حتى تعديل المجموعة. */
+function groupedThemeColors(surface, mode, getColor) {
+  const palette = Object.fromEntries([...themeColorGroups.flatMap(group => group.keys),
+    ...themeStatusColors.map(([key]) => key)].map(key => [key, getColor(key)]));
+  const groups = themeColorGroups.map(group => {
+    const value = palette[group.representative];
+    return `<label class="theme-custom-control theme-color-group"><strong>${group.label}</strong><small>${group.description}</small><span class="theme-group-picker"><input type="color" data-color-group="${group.id}" data-color-surface="${surface}" data-color-mode="${mode}" data-color-initial="${esc(value)}" value="${esc(value)}" aria-label="${group.label}"><output>${esc(value)}</output></span></label>`;
+  }).join("");
+  const extra = themeStatusColors.map(([key, label]) => {
+    const value = palette[key];
+    return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="surfaces.${surface}.${mode}.colors.${key}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
+  }).join("");
+  return `<div class="theme-group-editor" data-palette="${esc(JSON.stringify(palette))}"><div class="theme-custom-grid">${groups}</div><div class="theme-group-preview" aria-label="معاينة الألوان"><span class="theme-group-preview-sidebar"><b>القائمة</b><i>القسم النشط</i></span><span class="theme-group-preview-page"><b>خلفية الصفحة</b><i>بطاقة ولوحة</i><em>زر أساسي</em></span></div><small class="theme-group-warning" hidden>قد يكون النص غير واضح. اختر ألوانًا أكثر تباينًا.</small><details class="theme-group-extra"><summary>ألوان الحدود والحالات</summary><div class="theme-custom-grid">${extra}</div></details></div>`;
+}
+
+function themeContrastRatio(first, second) {
+  const luminance = hex => {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
+    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const a = luminance(first), b = luminance(second);
+  return a === null || b === null ? 0 : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+/** يحدّث معاينة المجموعة عند تحريك منتقي اللون دون تغيير ثيم محفوظ. */
+function paintThemeGroupPreview(editor) {
+  if (!editor) return;
+  const palette = JSON.parse(editor.dataset.palette || "{}");
+  for (const [key, value] of Object.entries(palette))
+    if (/^#[0-9a-f]{6}$/i.test(value || "")) editor.style.setProperty(`--group-${key}`, value);
+  const warning = editor.querySelector(".theme-group-warning");
+  if (warning) warning.hidden = ![["text", "background"], ["text", "card"], ["panelText", "panel"],
+    ["sidebarText", "sidebar"], ["sidebarActiveText", "sidebarActive"], ["accentText", "accent"]]
+    .some(([text, background]) => themeContrastRatio(palette[text], palette[background]) < 4.5);
+}
+document.addEventListener("input", (event) => {
+  const input = event.target.closest?.("[data-color-group]");
+  if (!input) return;
+  const editor = input.closest(".theme-group-editor"), group = themeColorGroups.find(entry => entry.id === input.dataset.colorGroup);
+  if (!editor || !group) return;
+  input.dataset.colorTouched = "true";
+  const palette = JSON.parse(editor.dataset.palette || "{}");
+  for (const key of group.keys) palette[key] = input.value;
+  editor.dataset.palette = JSON.stringify(palette);
+  input.parentElement.querySelector("output").textContent = input.value.toUpperCase();
+  paintThemeGroupPreview(editor);
+});
+// تهيئة المعاينات المضافة ديناميكيًا عند فتح المحرر أو عرض إعدادات الأدمن.
+function initializeThemeGroupPreviews(root = document) {
+  root.querySelectorAll(".theme-group-editor").forEach(paintThemeGroupPreview);
+}
+/** يعيد مزامنة الحقول عند تحميل ثيم محفوظ من المكتبة. */
+function refreshThemeGroupPreviews(root, config, overrides = {}) {
+  root.querySelectorAll(".theme-group-editor").forEach(editor => {
+    const inputs = [...editor.querySelectorAll("[data-color-group]")];
+    if (!inputs.length) return;
+    const { colorSurface: surface, colorMode: mode } = inputs[0].dataset;
+    const keys = [...themeColorGroups.flatMap(group => group.keys), ...themeStatusColors.map(([key]) => key)];
+    const palette = Object.fromEntries(keys.map(key => [key,
+      overrides.surfaces?.[surface]?.[mode]?.colors?.[key] ?? config.modes[mode].colors[key]]));
+    editor.dataset.palette = JSON.stringify(palette);
+    inputs.forEach(input => {
+      const group = themeColorGroups.find(entry => entry.id === input.dataset.colorGroup);
+      input.value = palette[group.representative];
+      input.dataset.colorInitial = input.value;
+      delete input.dataset.colorTouched;
+      input.parentElement.querySelector("output").textContent = input.value.toUpperCase();
+    });
+    paintThemeGroupPreview(editor);
+  });
+}
+
 /** يبني حقول تخصيص مستقلة لواجهات المتجر وشاشة QR وبطاقة العميل. */
 function shopCustomizationFields(shop = {}) {
   const config = window.ThemeSystem,
     theme = config?.FIXED_THEMES.find((item) => item.id === shop.theme)?.config || config?.DEFAULT_THEME,
     overrides = shop.themeOverrides || {},
-    colors = [
-      ["background", "الخلفية"],
-      ["backgroundSubtle", "الخلفية الثانوية"],
-      ["text", "النص"],
-      ["textSecondary", "النص الثانوي"],
-      ["muted", "النص الخافت"],
-      ["accent", "اللون الأساسي"],
-      ["accentText", "نص اللون الأساسي"],
-      ["card", "البطاقات"],
-      ["panel", "اللوحة الداكنة"],
-      ["panelText", "نص اللوحة"],
-      ["sidebar", "خلفية القائمة"],
-      ["sidebarText", "نص القائمة"],
-      ["sidebarActive", "القسم النشط"],
-      ["sidebarActiveText", "نص القسم النشط"],
-      ["border", "الحدود"],
-      ["success", "النجاح"],
-      ["warning", "التحذير"],
-      ["error", "الخطأ"],
-      ["info", "المعلومات"],
-    ],
     surfaces = {
       dashboard: ["dashboard", "orders", "menu", "design", "chats", "settings"],
       signage: ["signage"],
@@ -109,13 +176,7 @@ function shopCustomizationFields(shop = {}) {
     return override ?? getDefault(surface, mode, path);
   };
   const colorFields = (surface, mode) =>
-    colors
-      .map(([key, label]) => {
-        const path = `surfaces.${surface}.${mode}.colors.${key}`;
-        const value = valueAt(surface, mode, `colors.${key}`);
-        return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
-      })
-      .join("");
+    groupedThemeColors(surface, mode, key => valueAt(surface, mode, `colors.${key}`));
   const numberField = (path, label, value, min, max) =>
     `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" min="${min}" max="${max}" step="1"></label>`;
   const colorField = (path, label, value) =>
@@ -223,25 +284,20 @@ function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces =
     if (value === initial) return;
     assign(input.dataset.themePath, value);
   });
+  form.querySelectorAll("[data-color-group]").forEach((input) => {
+    const group = themeColorGroups.find(entry => entry.id === input.dataset.colorGroup);
+    if (!group || (input.dataset.colorTouched !== "true" && input.value.toLowerCase() === input.dataset.colorInitial.toLowerCase())) return;
+    for (const key of group.keys)
+      assign(`surfaces.${input.dataset.colorSurface}.${input.dataset.colorMode}.colors.${key}`, input.value);
+  });
   return result;
 }
 /** محرر ألوان ومقاسات وإظهار أقسام لوحة السوبر أدمن. */
 function adminCustomizationFields(settings = {}) {
   const theme = window.ThemeSystem.FIXED_THEMES.find((entry) => entry.id === settings.adminTheme)?.config || window.ThemeSystem.DEFAULT_THEME,
-    overrides = settings.adminThemeOverrides || {},
-    palette = [
-      ["background", "خلفية الصفحة"], ["backgroundSubtle", "الخلفية الثانوية"],
-      ["text", "النص"], ["textSecondary", "النص الثانوي"], ["muted", "النص الخافت"],
-      ["accent", "اللون الأساسي"], ["accentText", "نص اللون الأساسي"], ["card", "البطاقات"],
-      ["panel", "اللوحة"], ["panelText", "نص اللوحة"], ["sidebar", "خلفية القائمة"],
-      ["sidebarText", "نص القائمة"], ["sidebarActive", "القسم النشط"],
-      ["sidebarActiveText", "نص القسم النشط"], ["border", "الحدود"],
-      ["success", "النجاح"], ["warning", "التحذير"], ["error", "الخطأ"], ["info", "المعلومات"],
-    ];
-  const paletteFields = (surface, mode) => palette.map(([key, label]) => {
-    const value = overrides.surfaces?.[surface]?.[mode]?.colors?.[key] ?? theme.modes[mode].colors[key];
-    return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="surfaces.${surface}.${mode}.colors.${key}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
-  }).join("");
+    overrides = settings.adminThemeOverrides || {};
+  const paletteFields = (surface, mode) => groupedThemeColors(surface, mode,
+    key => overrides.surfaces?.[surface]?.[mode]?.colors?.[key] ?? theme.modes[mode].colors[key]);
   const number = (key, label, min, max, fallback) => {
     const value = (key === "layout" ? overrides.surfaces?.dashboard?.light?.layout?.[label] : overrides.components?.dashboard?.[key]?.light?.[label]) ?? fallback;
     const fieldName = key === "layout" ? "عرض القائمة الجانبية" : label === "height" ? "ارتفاع الأزرار" : label === "fontSize" ? "حجم نص الأزرار" : label === "radius" ? (key === "button" ? "استدارة الأزرار" : "استدارة البطاقات") : "حشو البطاقات";
@@ -351,6 +407,7 @@ async function shopModal(shop = null) {
     )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>ستيب كلاسيك هو الثيم الأساسي. أي ثيم تحفظه سيظهر هنا باسمه، ويطبّق على لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
   host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
+  initializeThemeGroupPreviews(host);
   const savedThemeLibrary = await bindSavedThemeLibrary(host, shop, {
     onSaved: (theme) => {
       savedThemeOptions.push(theme);

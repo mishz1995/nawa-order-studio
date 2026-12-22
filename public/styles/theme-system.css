@@ -582,6 +582,23 @@ body.customer-page .ticket-store-logo img {
 .theme-custom-control output { color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
 .theme-custom-control input[type="color"] { width: 100%; min-height: 38px; padding: 3px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); }
 .theme-custom-control .input { min-width: 0; }
+.theme-group-editor { display: grid; gap: 12px; min-width: 0; }
+.theme-color-group { align-content: start; gap: 7px; padding: 10px; border: 1px solid var(--color-rule); border-radius: 10px; }
+.theme-color-group small { color: var(--color-ink-2); line-height: 1.5; }
+.theme-group-picker { display: flex; align-items: center; gap: 8px; }
+.theme-group-picker input[type="color"] { width: 48px; min-height: 34px; }
+.theme-group-picker output { direction: ltr; font-size: 12px; }
+.theme-group-preview { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 3fr); overflow: hidden; border: 1px solid var(--color-rule); border-radius: 10px; }
+.theme-group-preview-sidebar, .theme-group-preview-page { display: grid; align-content: start; gap: 8px; padding: 12px; }
+.theme-group-preview-sidebar { background: var(--group-sidebar); color: var(--group-sidebarText); }
+.theme-group-preview-sidebar i, .theme-group-preview-page i, .theme-group-preview-page em { padding: 7px 10px; border-radius: 7px; font-style: normal; }
+.theme-group-preview-sidebar i { background: var(--group-sidebarActive); color: var(--group-sidebarActiveText); }
+.theme-group-preview-page { background: var(--group-background); color: var(--group-text); }
+.theme-group-preview-page i { background: var(--group-panel); color: var(--group-panelText); }
+.theme-group-preview-page em { background: var(--group-accent); color: var(--group-accentText); justify-self: start; }
+.theme-group-warning { color: var(--color-ink-2); }
+.theme-group-warning[hidden] { display: none; }
+.theme-group-extra summary { cursor: pointer; }
 .theme-custom-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .theme-custom-toggles .check-option,
 .theme-custom-elements .check-option { font-size: 11px; padding: 7px; }

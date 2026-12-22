@@ -109,7 +109,7 @@ async function main() {
     }
     async function evaluate(expression) {
       const result = await command("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-      if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
       return result.result.value;
     }
     await command("Runtime.enable");
@@ -122,6 +122,26 @@ async function main() {
     await waitFor(() => evaluate("!!document.querySelector('[data-page=settings]')"), "لوحة الأدمن");
     await evaluate("document.querySelector('[data-page=settings]').click(); true");
     await waitFor(() => evaluate("document.querySelector('#pageTitle')?.textContent.includes('إعدادات')"), "إعدادات الأدمن");
+    await waitFor(() => evaluate("!!document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]')"), "مجموعات الألوان");
+    await evaluate(`(() => { const input = document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]');
+      input.value = '#123456'; input.dispatchEvent(new Event('input', {bubbles:true}));
+      if (input.closest('.theme-group-editor').style.getPropertyValue('--group-text') !== '#123456') throw Error('Preview mismatch');
+      document.querySelector('#saveAdminCustomization').click(); return true; })()`);
+    await waitFor(() => evaluate(`fetch('/api/admin/settings').then(r=>r.json()).then(d=> {
+      const c=d.settings.adminThemeOverrides?.surfaces?.dashboard?.light?.colors;
+      return c && ['text','textSecondary','muted','accent','sidebarText','sidebarActive'].every(k=>c[k]==='#123456');
+    })`), "حفظ مجموعة الألوان");
+    await evaluate("document.querySelector('[data-page=home]').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('[data-edit]')"), "قائمة المتاجر");
+    await evaluate("document.querySelector('[data-edit]').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]')"), "ألوان شاشة المتجر");
+    await evaluate(`(() => { const input=document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]');
+      input.value='#345678'; input.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#shopForm').requestSubmit(); return true; })()`);
+    await waitFor(() => evaluate(`fetch('/api/admin/shops').then(r=>r.json()).then(d=> {
+      const c=d.shops.find(s=>s.username==='browser-shop')?.themeOverrides?.surfaces?.signage?.dark?.colors;
+      return c && ['backgroundSubtle','card','panel','sidebar'].every(k=>c[k]==='#345678');
+    })`), "حفظ ألوان المتجر المستقلة");
     await evaluate("document.querySelector('[data-page=commerce]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('#commercePlanForm')"), "لوحة الباقات");
     await evaluate(`const planForm = document.querySelector('#commercePlanForm');

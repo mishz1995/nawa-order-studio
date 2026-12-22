@@ -125,6 +125,16 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
     createOrder(firstSession.cookie, "1003"),
   ]);
   assert.deepEqual(simultaneous.map((result) => result.status).sort(), [201, 409]);
+  const retryBody = { cashierEntry: true, externalReference: "1004", requestKey: "test-request-key-1004" };
+  const retried = await Promise.all(Array.from({ length: 10 }, () =>
+    request("/api/shop/orders", "POST", retryBody, firstSession.cookie)));
+  assert.equal(retried.filter(result => result.status === 201).length, 1);
+  assert.ok(retried.every(result => [200, 201].includes(result.status)));
+  assert.equal(new Set(retried.map(result => result.data.order.id)).size, 1);
+  assert.ok(retried.every(result => !('requestKey' in result.data.order) && !('requestHash' in result.data.order)));
+  assert.equal((await request("/api/shop/orders", "POST", {
+    ...retryBody, externalReference: "1005",
+  }, firstSession.cookie)).status, 409);
   const rejected = await request(`/api/admin/shops/${first.data.shop.id}`, "PATCH", {
     name: "اسم مرفوض", theme: "invalid-theme",
   }, admin.cookie);

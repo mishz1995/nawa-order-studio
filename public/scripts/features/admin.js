@@ -86,6 +86,7 @@ async function bindSavedThemeLibrary(host, shop, callbacks = {}) {
       if (input.type === "checkbox") input.checked = value !== false;
       else if (value !== undefined && value !== null) input.value = String(value);
     });
+    refreshThemeGroupPreviews(host, themeConfig, baseOverrides);
     const cardStyle = form.elements.namedItem("customerCardStyle");
     cardStyle.value = saved.customerCardStyle || "split";
     form.querySelector("#cardStylePreview").dataset.style = cardStyle.value;
@@ -165,6 +166,7 @@ async function adminSettingsView(user) {
   }</div></section><form id="adminPasswordForm" class="panel card form-stack"><h2 class="section-title">تغيير كلمة مرور السوبر أدمن</h2><label class="field"><span>كلمة المرور الحالية</span><input class="input" name="currentPassword" type="password" autocomplete="current-password" required></label><label class="field"><span>كلمة المرور الجديدة</span><input class="input" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>${settings.twoFactorEnabled ? '<label class="field"><span>رمز المصادقة</span><input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>' : ""}<button class="button primary">تحديث كلمة المرور</button></form><section class="panel card form-stack"><h2 class="section-title">التحقق بخطوتين</h2><p class="section-sub">طبقة حماية إضافية لحساب السوبر أدمن.</p>${settings.twoFactorEnabled ? '<p class="inline-alert">التحقق بخطوتين مفعّل.</p><button class="button soft" id="disableAdmin2fa" type="button">إيقاف التحقق بخطوتين</button>' : '<button class="button soft" id="enableAdmin2fa" type="button">إعداد التحقق بخطوتين</button>'}<div id="twoFactorSetup" class="form-stack"></div></section></div>`;
   shell(user, "settings", body);
   document.getElementById("adminThemeForm")?.insertAdjacentHTML("afterend", adminCustomizationFields(settings));
+  initializeThemeGroupPreviews(document);
   document.querySelectorAll('.theme-customizer input[type="range"]').forEach((input) => {
     input.addEventListener("input", () => {
       const output = input.closest(".theme-custom-control")?.querySelector("output");
@@ -185,6 +187,7 @@ async function adminSettingsView(user) {
         body: json({ adminThemeOverrides: overrides }),
       });
       window.adminThemeOverrides = result.settings.adminThemeOverrides || {};
+      settings.adminThemeOverrides = window.adminThemeOverrides;
       window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
       applyAdminTheme();
       toast("تم حفظ تخصيص لوحة الأدمن");
