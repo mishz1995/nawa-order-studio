@@ -134,7 +134,7 @@ async function main() {
     await evaluate("document.querySelector('[data-page=home]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('[data-edit]')"), "قائمة المتاجر");
     await evaluate("document.querySelector('[data-edit]').click(); true");
-    await waitFor(() => evaluate("!!document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]')"), "ألوان شاشة المتجر");
+    await waitFor(() => evaluate("!!document.querySelector('#shopForm[data-ready=true] [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]')"), "ألوان شاشة المتجر");
     await evaluate(`(() => { const input=document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]');
       input.value='#345678'; input.dispatchEvent(new Event('input',{bubbles:true}));
       document.querySelector('#shopForm').requestSubmit(); return true; })()`);

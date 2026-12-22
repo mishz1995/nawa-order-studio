@@ -406,6 +406,12 @@ async function shopModal(shop = null) {
       "",
     )}</div><small>يمكن إخفاء أو إظهار كل قسم لكل متجر بشكل مستقل.</small></div><fieldset class="field fixed-theme-field"><legend>ثيم المتجر</legend><div class="fixed-theme-choices">${themeChoices}</div><small>ستيب كلاسيك هو الثيم الأساسي. أي ثيم تحفظه سيظهر هنا باسمه، ويطبّق على لوحة المتجر وشاشة QR وبطاقة العميل.</small></fieldset><div class="field"><label>رابط تقييم Google Maps <span class="subtle">— الأدمن فقط</span></label><input class="input" name="reviewUrl" type="url" value="${esc(shop?.reviewUrl || "")}" placeholder="https://maps.app.goo.gl/…"><small>يظهر للعميل بعد تسليم الطلب.</small></div><div class="modal-actions"><button class="button primary" type="submit" id="shopSaveButton">${editing ? "حفظ التعديلات" : "إنشاء المتجر"}</button><button class="button soft" type="button" data-close>إلغاء</button></div></form>`;
   document.body.append(host);
+  // لا تسمح بإرسال النموذج قبل اكتمال تحميل مكتبة الثيمات وربط الحفظ.
+  const loadingForm = host.querySelector("#shopForm");
+  loadingForm.querySelector("#shopSaveButton").disabled = true;
+  loadingForm.addEventListener("submit", event => {
+    if (loadingForm.dataset.ready !== "true") event.preventDefault();
+  });
   host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
   initializeThemeGroupPreviews(host);
   const savedThemeLibrary = await bindSavedThemeLibrary(host, shop, {
@@ -595,6 +601,8 @@ async function shopModal(shop = null) {
   };
   form.addEventListener("submit", saveShopForm);
   submitButton.addEventListener("click", saveShopForm);
+  form.dataset.ready = "true";
+  submitButton.disabled = false;
 }
 function shopDesignFields(shop = {}) {
   const cardStyle = shop.customerCardStyle || "split";
