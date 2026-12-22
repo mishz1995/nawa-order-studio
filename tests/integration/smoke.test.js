@@ -1,0 +1,204 @@
+/**
+ * اختبار تكامل محلي معزول. ينشئ مجلدًا مؤقتًا وأسرارًا عشوائية
+ * ولا يتصل بتخزين الإنتاج أو خدمات الإشعارات.
+ */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const net = require("node:net");
+const os = require("node:os");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+
+async function availablePort() {
+  const listener = net.createServer();
+  await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
+  const port = listener.address().port;
+  await new Promise((resolve) => listener.close(resolve));
+  return port;
+}
+
+test("رحلة الطلب وعزل المتاجر والثيمات في بيئة مستقلة", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "step-test-"));
+  const port = await availablePort();
+  const base = `http://127.0.0.1:${port}`;
+  const password = crypto.randomBytes(24).toString("hex");
+  const secret = crypto.randomBytes(48).toString("hex");
+  const display = require("../../services/display-tokens.js")(secret);
+  const child = spawn(process.execPath, ["server.js"], {
+    cwd: path.resolve(__dirname, "../.."),
+    env: {
+      ...process.env,
+      NODE_ENV: "development",
+      PORT: String(port),
+      DATA_DIR: directory,
+      BASE_URL: base,
+      SESSION_SECRET: secret,
+      BOOTSTRAP_ADMIN_USERNAME: "test-admin",
+      BOOTSTRAP_ADMIN_PASSWORD: password,
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
+      VAPID_PUBLIC_KEY: "",
+      VAPID_PRIVATE_KEY: "",
+      VAPID_SUBJECT: "",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (chunk) => { output += chunk; });
+  child.stderr.on("data", (chunk) => { output += chunk; });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once("exit", resolve));
+      child.kill();
+      await exited;
+    }
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  async function request(route, method = "GET", body, cookie) {
+    const response = await fetch(base + route, {
+      method,
+      redirect: "manual",
+      headers: {
+        Origin: base,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => null);
+    return { status: response.status, data, cookie: response.headers.get("set-cookie")?.split(";")[0] };
+  }
+  let ready = false;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try {
+      if ((await request("/healthz")).status === 200) { ready = true; break; }
+    } catch {}
+    if (child.exitCode !== null) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(ready, `لم يبدأ الخادم المعزول: ${output}`);
+  const admin = await request("/api/auth/login", "POST", { username: "test-admin", password });
+  assert.equal(admin.status, 200);
+  assert.ok(admin.cookie);
+  const createShop = (name, username) => request("/api/admin/shops", "POST", {
+    name, username, password, subscriptionEndDate: "2099-12-31", orderMode: "custom",
+  }, admin.cookie);
+  const first = await createShop("متجر الاختبار الأول", "test-first");
+  const second = await createShop("متجر الاختبار الثاني", "test-second");
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 201);
+  const login = (username) => request("/api/auth/login", "POST", { username, password });
+  const firstSession = await login("test-first");
+  const secondSession = await login("test-second");
+  assert.equal(firstSession.status, 200);
+  assert.equal(secondSession.status, 200);
+  const createOrder = (cookie, externalReference) => request("/api/shop/orders", "POST", {
+    cashierEntry: true, externalReference,
+  }, cookie);
+  const order = await createOrder(firstSession.cookie, "1001");
+  const other = await createOrder(secondSession.cookie, "1002");
+  assert.equal(order.status, 201);
+  assert.equal(other.status, 201);
+  assert.equal((await createOrder(firstSession.cookie, "1001")).status, 409);
+  const rejected = await request(`/api/admin/shops/${first.data.shop.id}`, "PATCH", {
+    name: "اسم مرفوض", theme: "invalid-theme",
+  }, admin.cookie);
+  assert.equal(rejected.status, 400);
+  const shops = await request("/api/admin/shops", "GET", undefined, admin.cookie);
+  assert.equal(shops.data.shops.find((shop) => shop.id === first.data.shop.id).name, "متجر الاختبار الأول");
+  const list = await request("/api/shop/orders", "GET", undefined, firstSession.cookie);
+  assert.ok(list.data.orders.some((entry) => entry.id === order.data.order.id));
+  assert.ok(!list.data.orders.some((entry) => entry.id === other.data.order.id));
+  assert.equal((await request(`/api/shop/orders/${other.data.order.id}`, "PATCH", {
+    status: "ready",
+  }, firstSession.cookie)).status, 400);
+  assert.equal((await request("/api/admin/shops", "GET", undefined, firstSession.cookie)).status, 403);
+  assert.equal((await request("/api/admin/commerce")).status, 401);
+  assert.equal((await request("/api/admin/commerce", "GET", undefined, firstSession.cookie)).status, 403);
+  const plan = await request("/api/admin/commerce/plans", "POST", {
+    name: "باقة اختبار", amountHalalas: 9900, durationDays: 30, trialDays: 7,
+  }, admin.cookie);
+  assert.equal(plan.status, 201);
+  assert.equal((await request("/api/admin/commerce/plans", "POST", {
+    name: "غير صالح", amountHalalas: -1, durationDays: 30,
+  }, admin.cookie)).status, 400);
+  const endDate = new Date(Date.now() + 3 * 3600000 + 2 * 86400000).toISOString().slice(0, 10);
+  const assignment = { shopId: first.data.shop.id, planId: plan.data.plan.id, endDate };
+  assert.equal((await request("/api/admin/commerce/subscriptions", "POST", {
+    ...assignment, trial: true,
+  }, admin.cookie)).status, 200);
+  assert.equal((await request("/api/admin/commerce/invoices", "POST", {
+    shopId: first.data.shop.id,
+  }, admin.cookie)).status, 400);
+  assert.equal((await request("/api/admin/commerce/subscriptions", "POST", {
+    ...assignment, trial: false,
+  }, admin.cookie)).status, 200);
+  assert.equal((await request("/api/admin/commerce/invoices", "POST", {
+    shopId: first.data.shop.id,
+  }, admin.cookie)).status, 201);
+  assert.equal((await request("/api/admin/commerce/subscriptions", "POST", {
+    ...assignment, trial: false,
+  }, admin.cookie)).status, 200);
+  assert.equal((await request("/api/admin/commerce/invoices", "POST", {
+    shopId: first.data.shop.id,
+  }, admin.cookie)).status, 409);
+  const commerce = await request("/api/admin/commerce", "GET", undefined, admin.cookie);
+  assert.equal(commerce.data.report.issuedHalalas, 9900);
+  assert.equal(commerce.data.paymentsEnabled, false);
+  assert.equal(commerce.data.shops.find((shop) => shop.id === second.data.shop.id).subscription, null);
+  assert.equal((await request(`/api/admin/commerce/plans/${plan.data.plan.id}`, "PATCH", {
+    active: false,
+  }, admin.cookie)).status, 200);
+  assert.equal((await request("/api/admin/commerce/subscriptions", "POST", assignment, admin.cookie)).status, 404);
+  for (const status of ["preparing", "ready", "completed"]) {
+    const updated = await request(`/api/shop/orders/${order.data.order.id}`, "PATCH", {
+      status,
+    }, firstSession.cookie);
+    assert.equal(updated.status, 200);
+    assert.equal(updated.data.order.status, status);
+  }
+  assert.equal((await request(`/api/shop/orders/${order.data.order.id}`, "PATCH", {
+    status: "queued",
+  }, firstSession.cookie)).status, 409);
+  assert.equal((await request(`/api/public/screen/${second.data.shop.slug}`)).status, 403);
+  const screenAccess = new URL(display.screenUrl(second.data.shop), base).search;
+  assert.equal((await request(`/api/public/screen/${second.data.shop.slug}${screenAccess}`)).status, 200);
+  assert.equal((await request(`/scan/${order.data.order.id}`)).status, 403);
+  assert.equal((await request(`/scan/${order.data.order.id}?access=${display.scanToken(order.data.order.id)}`)).status, 302);
+  const card = await request(`/api/public/orders/${order.data.order.id}`);
+  assert.equal(card.status, 200);
+  assert.equal(card.data.order.status, "completed");
+  const themes = await request("/api/admin/store-themes", "GET", undefined, admin.cookie);
+  assert.equal(themes.status, 200);
+  assert.ok(themes.data.themes.length > 0);
+  const settings = await request("/api/admin/settings", "GET", undefined, admin.cookie);
+  assert.equal(settings.status, 200);
+  const savedTheme = await request("/api/admin/themes", "POST", {
+    name: "ثيم اختبار", baseTheme: themes.data.themes[0].id,
+    themeOverrides: {}, customerCardStyle: "split",
+  }, admin.cookie);
+  assert.equal(savedTheme.status, 201);
+  const item = await request("/api/shop/items", "POST", {
+    name: "قهوة", category: "مشروبات", prepMinutes: 4,
+  }, firstSession.cookie);
+  assert.equal(item.status, 201);
+  const items = await request("/api/shop/items", "GET", undefined, firstSession.cookie);
+  assert.ok(items.data.items.some((entry) => entry.id === item.data.item.id));
+  const otherItems = await request("/api/shop/items", "GET", undefined, secondSession.cookie);
+  assert.ok(!otherItems.data.items.some((entry) => entry.id === item.data.item.id));
+  const mode = await request(`/api/admin/shops/${first.data.shop.id}`, "PATCH", {
+    orderMode: "catalog",
+  }, admin.cookie);
+  assert.equal(mode.status, 200);
+  const catalogOrder = await request("/api/shop/orders", "POST", {
+    customerName: "عميل الاختبار", items: [{ id: item.data.item.id, quantity: 2 }],
+  }, firstSession.cookie);
+  assert.equal(catalogOrder.status, 201);
+  assert.equal(catalogOrder.data.order.items[0].quantity, 2);
+  const chat = await request("/api/shop/chat", "POST", { text: "رسالة اختبار" }, firstSession.cookie);
+  assert.equal(chat.status, 201);
+  const otherChat = await request("/api/shop/chat", "GET", undefined, secondSession.cookie);
+  assert.ok(!otherChat.data.messages.some((entry) => entry.text === "رسالة اختبار"));
+});

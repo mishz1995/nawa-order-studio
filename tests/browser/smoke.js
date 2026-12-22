@@ -1,0 +1,173 @@
+/**
+ * اختبار متصفح اختياري عبر Chrome DevTools Protocol.
+ * يحتاج Node 22 أو أحدث ومتصفح Chromium. يستخدم بيانات مؤقتة مستقلة.
+ */
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const net = require("node:net");
+const os = require("node:os");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitFor(check, label) {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch {}
+    await delay(100);
+  }
+  throw new Error(`انتهت مهلة الانتظار: ${label}`);
+}
+async function main() {
+  if (typeof WebSocket !== "function") throw new Error("يتطلب الاختبار Node 22 أو أحدث.");
+  const browserPath = process.env.BROWSER_PATH || [
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  ].find((file) => fs.existsSync(file));
+  if (!browserPath) throw new Error("حدد BROWSER_PATH لمسار متصفح Chromium.");
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "step-browser-"));
+  const listener = net.createServer();
+  await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
+  const port = listener.address().port;
+  await new Promise((resolve) => listener.close(resolve));
+  const base = `http://127.0.0.1:${port}`;
+  const password = crypto.randomBytes(24).toString("hex");
+  const secret = crypto.randomBytes(48).toString("hex");
+  const display = require("../../services/display-tokens.js")(secret);
+  const server = spawn(process.execPath, ["server.js"], {
+    cwd: path.resolve(__dirname, "../.."),
+    env: {
+      ...process.env, NODE_ENV: "development", PORT: String(port),
+      DATA_DIR: path.join(directory, "data"), BASE_URL: base,
+      SESSION_SECRET: secret,
+      BOOTSTRAP_ADMIN_USERNAME: "browser-admin", BOOTSTRAP_ADMIN_PASSWORD: password,
+      UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "",
+      VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "", VAPID_SUBJECT: "",
+    },
+    stdio: "ignore",
+  });
+  let browser, socket;
+  try {
+    await waitFor(async () => (await fetch(base + "/healthz")).ok, "الخادم");
+    const login = await fetch(base + "/api/auth/login", {
+      method: "POST", headers: { Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "browser-admin", password }),
+    });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const created = await fetch(base + "/api/admin/shops", {
+      method: "POST", headers: { Origin: base, Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "متجر المتصفح", username: "browser-shop", password,
+        subscriptionEndDate: "2099-12-31", orderMode: "custom",
+      }),
+    });
+    assert.equal(created.status, 201);
+    const profile = path.join(directory, "profile");
+    browser = spawn(browserPath, [
+      "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+      "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
+    ], { stdio: "ignore", windowsHide: true });
+    browser.on("error", (error) => console.error("تعذر تشغيل المتصفح:", error.message));
+    const activePortFile = path.join(profile, "DevToolsActivePort");
+    await waitFor(() => fs.existsSync(activePortFile), "المتصفح");
+    const debugPort = Number(fs.readFileSync(activePortFile, "utf8").split("\n")[0]);
+    const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
+    socket = new WebSocket(targets.find((target) => target.type === "page").webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      socket.addEventListener("open", resolve, { once: true });
+      socket.addEventListener("error", reject, { once: true });
+    });
+    let sequence = 0;
+    const pending = new Map(), errors = [];
+    socket.addEventListener("message", (event) => {
+      const message = JSON.parse(event.data);
+      if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.text);
+      if (!message.id) return;
+      const entry = pending.get(message.id);
+      if (!entry) return;
+      pending.delete(message.id);
+      if (message.error) entry.reject(new Error(message.error.message));
+      else entry.resolve(message.result);
+    });
+    function command(method, params = {}) {
+      return new Promise((resolve, reject) => {
+        const id = ++sequence;
+        const timeout = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`انتهت مهلة المتصفح عند ${method}`));
+        }, 10000);
+        pending.set(id, {
+          resolve: (value) => { clearTimeout(timeout); resolve(value); },
+          reject: (error) => { clearTimeout(timeout); reject(error); },
+        });
+        socket.send(JSON.stringify({ id, method, params }));
+      });
+    }
+    async function evaluate(expression) {
+      const result = await command("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+      return result.result.value;
+    }
+    await command("Runtime.enable");
+    await command("Page.enable");
+    await command("Page.navigate", { url: base });
+    await waitFor(() => evaluate("!!document.querySelector('#loginForm')"), "صفحة الدخول");
+    await evaluate(`document.querySelector('#username').value = 'browser-admin';
+      document.querySelector('#password').value = ${JSON.stringify(password)};
+      document.querySelector('#loginForm').requestSubmit(); true`);
+    await waitFor(() => evaluate("!!document.querySelector('[data-page=settings]')"), "لوحة الأدمن");
+    await evaluate("document.querySelector('[data-page=settings]').click(); true");
+    await waitFor(() => evaluate("document.querySelector('#pageTitle')?.textContent.includes('إعدادات')"), "إعدادات الأدمن");
+    await evaluate("document.querySelector('[data-page=commerce]').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('#commercePlanForm')"), "لوحة الباقات");
+    await evaluate(`const planForm = document.querySelector('#commercePlanForm');
+      planForm.elements.name.value = 'باقة المتصفح';
+      planForm.elements.price.value = '99.50';
+      planForm.requestSubmit(); true`);
+    await waitFor(() => evaluate("document.querySelector('#view')?.textContent.includes('باقة المتصفح')"), "حفظ الباقة");
+    await evaluate("document.querySelector('#logoutBtn').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('#loginForm')"), "الخروج");
+    await evaluate(`document.querySelector('#username').value = ${JSON.stringify("browser-shop")};
+      document.querySelector('#password').value = ${JSON.stringify(password)};
+      document.querySelector('#loginForm').requestSubmit(); true`);
+    await waitFor(() => evaluate("!!document.querySelector('[data-page=\\\"cashier\\\"]')"), "لوحة المتجر");
+    await evaluate("document.querySelector('[data-page=\\\"cashier\\\"]').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('#cashierEntryForm')"), "شاشة الكاشير");
+    await evaluate(`const field = document.querySelector('#cashierEntryForm input');
+      field.value = '12345'; field.dispatchEvent(new Event('input', {bubbles:true}));
+      document.querySelector('#cashierEntryForm').requestSubmit(); true`);
+    const order = await waitFor(() => evaluate(`fetch('/api/shop/orders').then(r=>r.json())
+      .then(d=>d.orders.find(o=>o.number==='12345') || null)`), "إنشاء الطلب");
+    const screenUrl = await evaluate("fetch('/api/shop/config').then(r=>r.json()).then(d=>d.shop.screenUrl)");
+    await command("Page.navigate", { url: base + screenUrl });
+    await waitFor(() => evaluate("!!document.querySelector('#screenQr')?.src.startsWith('data:image/')"), "شاشة QR المحمية");
+    await command("Page.navigate", { url: `${base}/scan/${order.id}?access=${display.scanToken(order.id)}` });
+    await waitFor(() => evaluate("document.querySelector('#orderPage') && document.querySelector('#orderNumber')?.textContent === '12345'"), "بطاقة العميل");
+    for (const status of ["preparing", "ready", "completed"]) {
+      const code = await evaluate(`fetch('/api/shop/orders/${order.id}', {
+        method: 'PATCH', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({status: '${status}'})
+      }).then(r => r.status)`);
+      assert.equal(code, 200);
+      await waitFor(() => evaluate(status === "completed"
+        ? "!!document.querySelector('.customer-ticket.is-completed')"
+        : `!!document.querySelector('[data-progress="${status}"].current')`), status);
+    }
+    assert.deepEqual(errors, [], "ظهرت أخطاء JavaScript في المتصفح");
+    console.log("نجح اختبار المتصفح للأدمن وإعداداته والدخول والكاشير وإنشاء الطلب وبطاقة العميل.");
+  } finally {
+    socket?.close();
+    await Promise.all([browser, server].filter(Boolean).map(async (process) => {
+      if (process.exitCode !== null || process.signalCode !== null) return;
+      const exited = new Promise((resolve) => process.once("exit", resolve));
+      process.kill();
+      await Promise.race([exited, delay(2000)]);
+    }));
+    try { fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+  }
+}
+main().catch((error) => { console.error(error.message); process.exitCode = 1; });

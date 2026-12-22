@@ -19,7 +19,7 @@
       applyStoreTheme,
       swapStatusText,
     } = window.StepCore;
-    if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
+    window.customerOrderPoll?.stop();
     document.body.className = "customer-page";
     window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork`;
     app.innerHTML = `<main class="customer-shell" id="orderPage"><div class="customer-order-loading" id="orderLoading" role="status" aria-live="polite"><span class="customer-order-loading-mark" aria-hidden="true"></span><strong id="orderLoadingMessage">جارٍ تجهيز بطاقة طلبك…</strong><button class="button soft hidden" id="retryOrderLoad" type="button">إعادة المحاولة</button></div><article class="customer-ticket customer-card customer-card--09 hidden" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" id="enableNotify" type="button">${window.StepIcons.svg("bell", 18)} فعّل تنبيه الجاهزية</button><p class="notification-hint" data-card-element="notificationHint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" id="enableSound" type="button" aria-pressed="false">${window.StepIcons.svg("volume", 18)} فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark" aria-hidden="true">${window.StepIcons.svg("check", 22)}</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt" id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" data-card-element="reviewButton" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ${window.StepIcons.svg("arrow-up-right", 16)}</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
@@ -124,21 +124,21 @@
         orderCardReady = true;
         ticket.classList.remove("hidden");
         document.getElementById("orderLoading").classList.add("hidden");
+        return true;
       } catch (e) {
         if (!orderCardReady) {
           document.getElementById("orderLoadingMessage").textContent =
             e.message || "تعذر تحميل الطلب. تحقق من الاتصال ثم أعد المحاولة.";
           document.getElementById("retryOrderLoad").classList.remove("hidden");
         }
+        return false;
       } finally {
         orderUpdateInFlight = false;
       }
     };
     document.getElementById("retryOrderLoad").onclick = () => update();
     setupPush(id);
-    update();
-    if (window.customerOrderPoll) clearInterval(window.customerOrderPoll);
-    window.customerOrderPoll = setInterval(update, 3500);
+    window.customerOrderPoll = window.StepPolling.start(update, 3500, { pauseHidden: false });
   }
   function decodeVapidKey(base64) {
     const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -148,6 +148,13 @@
   function playReadySound() {
     const audio = document.getElementById("readySoundAudio");
     if (!audio) return Promise.reject(new Error("Audio unavailable"));
+    // يعلن أن هذا الصوت تابع لتشغيل الوسائط، كي يختار Safari سياسة صوت مناسبة.
+    // الواجهة تجريبية في بعض المتصفحات؛ لذلك نستخدمها فقط عند توفرها.
+    if ("audioSession" in navigator) {
+      try {
+        navigator.audioSession.type = "playback";
+      } catch {}
+    }
     if ("mediaSession" in navigator && "MediaMetadata" in window) {
       const artworkUrl = window.customerMediaArtworkUrl || "/assets/stap/app-icon-light.svg";
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -280,7 +287,7 @@
     const update = async () => {
       try {
         const response = await api(
-            `/api/public/screen/${encodeURIComponent(slug)}${screenDesignLoaded ? "" : "?design=1"}`,
+            `/api/public/screen/${encodeURIComponent(slug)}?${new URLSearchParams({ access: new URLSearchParams(location.search).get("access") || "", ...(!screenDesignLoaded ? { design: "1" } : {}) })}`,
           ),
           { activeOrder } = response;
         let shop = response.shop;
@@ -328,14 +335,16 @@
           document.getElementById("screenStatus").textContent = activeOrder.statusLabel;
           document.getElementById("screenQr").src = activeOrder.qr;
         }
+        return true;
       } catch (e) {
         document.getElementById("bannerTitle").textContent = "المتجر غير متاح";
         document.getElementById("banner").classList.remove("hidden");
         document.getElementById("screenOrder").classList.remove("active");
+        return false;
       }
     };
-    update();
-    setInterval(update, 3000);
+    window.screenPoll?.stop();
+    window.screenPoll = window.StepPolling.start(update, 3000);
   }
 
   window.StepCustomer = Object.freeze({ orderPage, screenPage });
