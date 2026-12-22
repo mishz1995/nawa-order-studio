@@ -28,8 +28,12 @@
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --dur-long: 420ms;
-  --color-error: #321d20;
-  --color-success: #63363d;
+  --color-error: #b42335;
+  --color-success: #237a45;
+  --color-warning: #a65300;
+  --color-info: #245da8;
+  --color-selection: #63363d;
+  --color-selection-text: #f5f2e9;
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 32px;

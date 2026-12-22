@@ -26,10 +26,10 @@
     sidebarActive: "#63363D",
     sidebarActiveText: "#F5F2E9",
     border: "#E0D2AF",
-    success: "#63363D",
-    warning: "#656064",
-    error: "#321D20",
-    info: "#42252B",
+    success: "#237A45",
+    warning: "#A65300",
+    error: "#B42335",
+    info: "#245DA8",
   };
   const darkColors = {
     background: "#191416",
@@ -47,10 +47,10 @@
     sidebarActive: "#63363D",
     sidebarActiveText: "#F5F2E9",
     border: "#656064",
-    success: "#63363D",
-    warning: "#E0D2AF",
-    error: "#321D20",
-    info: "#42252B",
+    success: "#75D99B",
+    warning: "#FFB454",
+    error: "#FF8290",
+    info: "#8EC5FF",
   };
   // إعداد أساسي لكل عنصر في بطاقة العميل؛ القيم الجديدة لا تغيّر شكل النموذج 09 حتى يخصصها الأدمن.
   const customerCardElement = (zone, order, xPercent, yPercent) => ({
@@ -82,7 +82,12 @@
     backgroundColor: "transparent",
   });
   const mode = (palette) => ({
-    colors: { ...palette },
+    colors: {
+      ...palette,
+      selection: palette.accent,
+      selectionText: palette.accentText,
+      selectionShadow: palette.accent,
+    },
     typography: {
       bodyFont: "thmanyah-sans",
       headingFont: "thmanyah-serif-display",
@@ -156,7 +161,13 @@
         },
       },
       input: { radius: 9, height: 44, borderWidth: 1, fontSize: 14 },
-      sidebar: { itemRadius: 9, itemHeight: 42, padding: 18 },
+      sidebar: {
+        itemRadius: 9,
+        itemHeight: 42,
+        padding: 18,
+        selectionShadowBlur: 0,
+        selectionShadowOpacity: 25,
+      },
       table: { rowHeight: 48, borderWidth: 1, density: "normal" },
       modal: {
         radius: 18,
@@ -398,6 +409,17 @@
       info: "#9BC59D",
     },
   );
+  // تضيف الثيمات الجاهزة ألوان التحديد الموافقة للونها الأساسي.
+  for (const theme of [creamWineTheme, navyTheme, sageTheme]) {
+    for (const [modeName, appearance] of Object.entries(theme.modes)) {
+      const palette = appearance.colors;
+      for (const key of ["success", "warning", "error", "info"])
+        palette[key] = (modeName === "dark" ? darkColors : colors)[key];
+      palette.selection ??= palette.accent;
+      palette.selectionText ??= palette.accentText;
+      palette.selectionShadow ??= palette.accent;
+    }
+  }
   const deepFreeze = (value) => {
     if (value && typeof value === "object" && !Object.isFrozen(value)) {
       Object.values(value).forEach(deepFreeze);
@@ -494,6 +516,8 @@
     paddingXDesktop: [0, 64],
     widthPercent: [0, 100],
     marginTop: [0, 64],
+    selectionShadowBlur: [0, 40],
+    selectionShadowOpacity: [0, 100],
   };
   const fonts = [
     "system",
@@ -750,6 +774,9 @@
       "--color-accent-ink": colors.accentText,
       "--color-accent-2": colors.accent,
       "--color-focus": colors.accent,
+      "--color-selection": colors.selection || colors.accent,
+      "--color-selection-text": colors.selectionText || colors.accentText,
+      "--selection-shadow": `0 0 ${sidebar.selectionShadowBlur || 0}px color-mix(in srgb, ${colors.selectionShadow || colors.accent} ${sidebar.selectionShadowOpacity ?? 25}%, transparent)`,
       "--color-cotton": colors.card,
       "--color-desk": colors.backgroundSubtle,
       "--color-board": colors.panel,

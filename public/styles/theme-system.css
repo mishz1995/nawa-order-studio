@@ -411,6 +411,9 @@ body[data-theme-motion="false"] *::after {
   background: var(--color-sidebar-active, var(--color-ref-292b24));
   color: var(--color-sidebar-active-text, var(--color-ref-fff));
 }
+.nav-item.active {
+  box-shadow: var(--selection-shadow, none);
+}
 body.customer-page .customer-ticket--09,
 body.customer-page .customer-card--09 {
   background-image: var(--customer-card-art, none);
@@ -680,6 +683,7 @@ body.customer-page .ticket-store-logo img {
 .theme-group-preview-sidebar i {
   background: var(--group-sidebarActive);
   color: var(--group-sidebarActiveText);
+  box-shadow: var(--group-selection-shadow, none);
 }
 .theme-group-preview-page {
   background: var(--group-background);

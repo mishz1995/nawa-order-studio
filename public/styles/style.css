@@ -1,6 +1,6 @@
 /* التصميم العام للوحات STEP: يستورد tokens.css للألوان وbase.css للقواعد المشتركة. */
-@import url("./tokens.css?v=20261204-admin-contrast1");
-@import url("./base.css");
+@import url("./tokens.css?v=20261222-selection1");
+@import url("./base.css?v=20261222-selection1");
 :root {
   --font-display: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
   --font-body: var(--font-display);
@@ -553,12 +553,12 @@ a {
   white-space: nowrap;
 }
 .order-status.ready {
-  background: var(--color-ref-edf5df);
-  color: var(--color-ref-48672d);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
 }
 .order-status.preparing {
-  background: var(--color-ref-fff2df);
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
 }
 .status-actions {
   display: flex;
@@ -675,7 +675,7 @@ a {
   padding: 14px;
 }
 .error {
-  color: var(--color-ref-b3372b);
+  color: var(--color-error);
   font-size: 11px;
   min-height: 16px;
 }

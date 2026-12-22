@@ -3,10 +3,10 @@
 const themeColorGroups = [
   {
     id: "identity",
-    label: "لون الهوية والنصوص",
+    label: "لون الهوية",
     representative: "accent",
-    keys: ["text", "textSecondary", "muted", "accent", "sidebarText", "sidebarActive"],
-    description: "النص، النص الثانوي، النص الخافت، اللون الأساسي، نص القائمة، خلفية القسم النشط",
+    keys: ["accent", "sidebarText"],
+    description: "اللون الأساسي ونص القائمة الجانبية",
   },
   {
     id: "surfaces",
@@ -19,8 +19,8 @@ const themeColorGroups = [
     id: "contrast",
     label: "لون الخلفية والتباين",
     representative: "background",
-    keys: ["background", "accentText", "panelText", "sidebarActiveText"],
-    description: "خلفية الصفحة، نص اللون الأساسي، نص اللوحة، نص القسم النشط",
+    keys: ["background", "accentText", "panelText"],
+    description: "خلفية الصفحة، نص اللون الأساسي، نص اللوحة",
   },
 ];
 const themeStatusColors = [
@@ -30,13 +30,24 @@ const themeStatusColors = [
   ["error", "الخطأ"],
   ["info", "المعلومات"],
 ];
+const themeTextAndSelectionColors = [
+  ["text", "النص الأساسي"],
+  ["textSecondary", "النص الثانوي"],
+  ["muted", "النص الخافت"],
+  ["sidebarActive", "خلفية القسم المحدد في القائمة"],
+  ["sidebarActiveText", "نص القسم المحدد"],
+  ["selection", "لون تحديد النص"],
+  ["selectionText", "لون النص المحدد"],
+  ["selectionShadow", "لون ظل التحديد"],
+];
 
 /** يبني ثلاثة حقول مرتبطة مع معاينة صغيرة، ويحفظ قيم الثيم القديمة حتى تعديل المجموعة. */
-function groupedThemeColors(surface, mode, getColor) {
+function groupedThemeColors(surface, mode, getColor, getSidebar = () => undefined) {
   const palette = Object.fromEntries(
     [
       ...themeColorGroups.flatMap((group) => group.keys),
       ...themeStatusColors.map(([key]) => key),
+      ...themeTextAndSelectionColors.map(([key]) => key),
     ].map((key) => [key, getColor(key)]),
   );
   const groups = themeColorGroups
@@ -45,13 +56,33 @@ function groupedThemeColors(surface, mode, getColor) {
       return `<label class="theme-custom-control theme-color-group"><strong>${group.label}</strong><small>${group.description}</small><span class="theme-group-picker"><input type="color" data-color-group="${group.id}" data-color-surface="${surface}" data-color-mode="${mode}" data-color-initial="${esc(value)}" value="${esc(value)}" aria-label="${group.label}"><output>${esc(value)}</output></span></label>`;
     })
     .join("");
-  const extra = themeStatusColors
-    .map(([key, label]) => {
-      const value = palette[key];
-      return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="surfaces.${surface}.${mode}.colors.${key}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
+  const colorFields = (fields) =>
+    fields
+      .map(([key, label]) => {
+        const value = palette[key];
+        return `<label class="theme-custom-control"><span>${label}</span><input type="color" data-theme-path="surfaces.${surface}.${mode}.colors.${key}" data-theme-initial="${esc(value)}" value="${esc(value)}" aria-label="${label}"></label>`;
+      })
+      .join("");
+  const shadowFields = [
+    ["selectionShadowBlur", "تمويه ظل القسم المحدد (px)", 0, 40],
+    ["selectionShadowOpacity", "عتامة ظل القسم المحدد (%)", 0, 100],
+  ]
+    .map(([key, label, min, max]) => {
+      const value = getSidebar(key) ?? (key === "selectionShadowBlur" ? 0 : 25);
+      return `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" min="${min}" max="${max}" step="1" data-theme-path="surfaces.${surface}.${mode}.components.sidebar.${key}" data-theme-initial="${value}" value="${value}"></label>`;
     })
     .join("");
-  return `<div class="theme-group-editor" data-palette="${esc(JSON.stringify(palette))}"><div class="theme-custom-grid">${groups}</div><div class="theme-group-preview" aria-label="معاينة الألوان"><span class="theme-group-preview-sidebar"><b>القائمة</b><i>القسم النشط</i></span><span class="theme-group-preview-page"><b>خلفية الصفحة</b><i>بطاقة ولوحة</i><em>زر أساسي</em></span></div><small class="theme-group-warning" hidden>قد يكون النص غير واضح. اختر ألوانًا أكثر تباينًا.</small><details class="theme-group-extra"><summary>ألوان الحدود والحالات</summary><div class="theme-custom-grid">${extra}</div></details></div>`;
+  return `<div class="theme-group-editor" data-palette="${esc(JSON.stringify(palette))}">
+    <div class="theme-custom-grid">${groups}</div>
+    <div class="theme-group-preview" aria-label="معاينة الألوان"><span class="theme-group-preview-sidebar"><b>القائمة</b><i>القسم النشط</i></span><span class="theme-group-preview-page"><b>خلفية الصفحة</b><i>بطاقة ولوحة</i><em>زر أساسي</em></span></div>
+    <small class="theme-group-warning" hidden>قد يكون النص غير واضح. اختر ألوانًا أكثر تباينًا.</small>
+    <details class="theme-group-extra" open><summary>النصوص والتحديد والظل</summary>
+      <div class="theme-custom-grid">${colorFields(themeTextAndSelectionColors)}${shadowFields}</div>
+    </details>
+    <details class="theme-group-extra" open><summary>ألوان الحدود والحالات</summary>
+      <div class="theme-custom-grid">${colorFields(themeStatusColors)}</div>
+    </details>
+  </div>`;
 }
 
 function themeContrastRatio(first, second) {
@@ -72,6 +103,12 @@ function paintThemeGroupPreview(editor) {
   const palette = JSON.parse(editor.dataset.palette || "{}");
   for (const [key, value] of Object.entries(palette))
     if (/^#[0-9a-f]{6}$/i.test(value || "")) editor.style.setProperty(`--group-${key}`, value);
+  const blur = editor.querySelector('[data-theme-path$=".selectionShadowBlur"]')?.value || 0;
+  const opacity = editor.querySelector('[data-theme-path$=".selectionShadowOpacity"]')?.value ?? 25;
+  editor.style.setProperty(
+    "--group-selection-shadow",
+    `0 0 ${Number(blur)}px color-mix(in srgb, ${palette.selectionShadow} ${Number(opacity)}%, transparent)`,
+  );
   const warning = editor.querySelector(".theme-group-warning");
   if (warning)
     warning.hidden = ![
@@ -84,6 +121,18 @@ function paintThemeGroupPreview(editor) {
     ].some(([text, background]) => themeContrastRatio(palette[text], palette[background]) < 4.5);
 }
 document.addEventListener("input", (event) => {
+  const field = event.target.closest?.("[data-theme-path]");
+  const fieldEditor = field?.closest(".theme-group-editor");
+  if (fieldEditor) {
+    const key = field.dataset.themePath.split(".").at(-1);
+    if (field.type === "color") {
+      const palette = JSON.parse(fieldEditor.dataset.palette || "{}");
+      palette[key] = field.value;
+      fieldEditor.dataset.palette = JSON.stringify(palette);
+    }
+    paintThemeGroupPreview(fieldEditor);
+    return;
+  }
   const input = event.target.closest?.("[data-color-group]");
   if (!input) return;
   const editor = input.closest(".theme-group-editor"),
@@ -109,6 +158,7 @@ function refreshThemeGroupPreviews(root, config, overrides = {}) {
     const keys = [
       ...themeColorGroups.flatMap((group) => group.keys),
       ...themeStatusColors.map(([key]) => key),
+      ...themeTextAndSelectionColors.map(([key]) => key),
     ];
     const palette = Object.fromEntries(
       keys.map((key) => [
@@ -123,6 +173,18 @@ function refreshThemeGroupPreviews(root, config, overrides = {}) {
       input.dataset.colorInitial = input.value;
       delete input.dataset.colorTouched;
       input.parentElement.querySelector("output").textContent = input.value.toUpperCase();
+    });
+    editor.querySelectorAll("[data-theme-path]").forEach((input) => {
+      const key = input.dataset.themePath.split(".").at(-1);
+      const value =
+        input.type === "color"
+          ? palette[key]
+          : (overrides.surfaces?.[surface]?.[mode]?.components?.sidebar?.[key] ??
+            overrides.components?.[surface]?.sidebar?.[mode]?.[key] ??
+            config.modes[mode].components.sidebar[key]);
+      if (value === undefined) return;
+      input.value = value;
+      input.dataset.themeInitial = String(value);
     });
     paintThemeGroupPreview(editor);
   });
@@ -149,7 +211,15 @@ function shopCustomizationFields(shop = {}) {
     return override ?? getDefault(surface, mode, path);
   };
   const colorFields = (surface, mode) =>
-    groupedThemeColors(surface, mode, (key) => valueAt(surface, mode, `colors.${key}`));
+    groupedThemeColors(
+      surface,
+      mode,
+      (key) => valueAt(surface, mode, `colors.${key}`),
+      (key) =>
+        overrides.surfaces?.[surface]?.[mode]?.components?.sidebar?.[key] ??
+        overrides.components?.[surface]?.sidebar?.[mode]?.[key] ??
+        theme?.modes?.[mode]?.components?.sidebar?.[key],
+    );
   const numberField = (path, label, value, min, max) =>
     `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" min="${min}" max="${max}" step="1"></label>`;
   const colorField = (path, label, value) =>
@@ -282,11 +352,12 @@ function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces =
         node[keys.at(-1)] = targetValue;
       };
       write(current.join("."), value);
-      const isColor =
+      const isModeSpecific =
         current.includes("colors") ||
         ["textColor", "backgroundColor"].includes(current.at(-1)) ||
+        ["selectionShadowBlur", "selectionShadowOpacity"].includes(current.at(-1)) ||
         (current.includes("qr") && current.at(-1) === "background");
-      if (lightIndex >= 0 && !isColor) {
+      if (lightIndex >= 0 && !isModeSpecific) {
         const dark = [...current];
         dark[lightIndex] = "dark";
         write(dark.join("."), value);
@@ -335,6 +406,10 @@ function adminCustomizationFields(settings = {}) {
       mode,
       (key) =>
         overrides.surfaces?.[surface]?.[mode]?.colors?.[key] ?? theme.modes[mode].colors[key],
+      (key) =>
+        overrides.surfaces?.[surface]?.[mode]?.components?.sidebar?.[key] ??
+        overrides.components?.[surface]?.sidebar?.[mode]?.[key] ??
+        theme.modes[mode].components.sidebar[key],
     );
   const number = (key, label, min, max, fallback) => {
     const value =

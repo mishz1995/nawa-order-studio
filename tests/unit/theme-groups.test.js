@@ -34,11 +34,13 @@ test("المجموعات الثلاث تكتب الحقول الصحيحة لك�
     ]),
   );
   for (const surface of ["dashboard", "orders", "menu", "design", "chats", "settings"])
-    for (const key of ["text", "textSecondary", "muted", "accent", "sidebarText", "sidebarActive"])
+    for (const key of ["accent", "sidebarText"])
       assert.equal(result.surfaces[surface].light.colors[key], "#123456");
+  assert.equal(result.surfaces.dashboard.light.colors.text, undefined);
+  assert.equal(result.surfaces.dashboard.light.colors.sidebarActive, undefined);
   for (const key of ["backgroundSubtle", "card", "panel", "sidebar"])
     assert.equal(result.surfaces.signage.dark.colors[key], "#234567");
-  for (const key of ["background", "accentText", "panelText", "sidebarActiveText"])
+  for (const key of ["background", "accentText", "panelText"])
     assert.equal(result.surfaces.customerCard.light.colors[key], "#abcdef");
 });
 test("القيم القديمة تبقى عند عدم لمس المجموعة", () => {
@@ -53,6 +55,40 @@ test("القيم القديمة تبقى عند عدم لمس المجموعة",
   assert.equal(result.surfaces.dashboard.light.colors.text, "#112233");
   assert.equal(result.surfaces.dashboard.light.colors.accent, "#445566");
   assert.equal(result.surfaces.dashboard.light.colors.muted, undefined);
+});
+
+test("النص والتحديد والظل تحفظ بصورة مستقلة حسب الوضع", () => {
+  const fields = [
+    {
+      type: "color",
+      value: "#123456",
+      dataset: { themePath: "surfaces.dashboard.light.colors.text", themeInitial: "#000000" },
+    },
+    {
+      type: "color",
+      value: "#abcdef",
+      dataset: { themePath: "surfaces.dashboard.dark.colors.selection", themeInitial: "#000000" },
+    },
+    {
+      type: "number",
+      value: "12",
+      dataset: {
+        themePath: "surfaces.dashboard.light.components.sidebar.selectionShadowBlur",
+        themeInitial: "0",
+      },
+    },
+  ];
+  const result = context.collectShopThemeOverrides(
+    {
+      querySelectorAll: (selector) => (selector === "[data-theme-path]" ? fields : []),
+    },
+    {},
+    false,
+  );
+  assert.equal(result.surfaces.dashboard.light.colors.text, "#123456");
+  assert.equal(result.surfaces.dashboard.dark.colors.selection, "#abcdef");
+  assert.equal(result.surfaces.dashboard.light.components.sidebar.selectionShadowBlur, 12);
+  assert.equal(result.surfaces.dashboard.dark.components, undefined);
 });
 test("تحذير التباين يميز الألوان المتطابقة والمتباعدة", () => {
   assert.equal(context.themeContrastRatio("#ffffff", "#ffffff"), 1);

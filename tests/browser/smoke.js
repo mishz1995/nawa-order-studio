@@ -175,13 +175,13 @@ async function main() {
     );
     await evaluate(`(() => { const input = document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]');
       input.value = '#123456'; input.dispatchEvent(new Event('input', {bubbles:true}));
-      if (input.closest('.theme-group-editor').style.getPropertyValue('--group-text') !== '#123456') throw Error('Preview mismatch');
+      if (input.closest('.theme-group-editor').style.getPropertyValue('--group-accent') !== '#123456') throw Error('Preview mismatch');
       document.querySelector('#saveAdminCustomization').click(); return true; })()`);
     await waitFor(
       () =>
         evaluate(`fetch('/api/admin/settings').then(r=>r.json()).then(d=> {
       const c=d.settings.adminThemeOverrides?.surfaces?.dashboard?.light?.colors;
-      return c && ['text','textSecondary','muted','accent','sidebarText','sidebarActive'].every(k=>c[k]==='#123456');
+      return c && ['accent','sidebarText'].every(k=>c[k]==='#123456');
     })`),
       "حفظ مجموعة الألوان",
     );

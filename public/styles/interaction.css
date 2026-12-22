@@ -309,10 +309,12 @@ body[data-store-page="cashier"] .cashier-home-button .ui-icon {
   font-size: 12px;
 }
 .cashier-status-pill.preparing {
-  background: color-mix(in srgb, #e2b143 22%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
 }
 .cashier-status-pill.ready {
-  background: color-mix(in srgb, #57a66c 24%, transparent);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
 }
 .cashier-next-status {
   min-height: 38px;
