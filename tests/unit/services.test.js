@@ -8,8 +8,13 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { hashPassword, verifyPassword, validPassword, base32Encode, verifyTotp } =
-  require("../../services/credentials.js");
+const {
+  hashPassword,
+  verifyPassword,
+  validPassword,
+  base32Encode,
+  verifyTotp,
+} = require("../../services/credentials.js");
 const createEncryptedStorage = require("../../services/encrypted-storage.js");
 const createSessionStores = require("../../services/session-stores.js");
 const { verifyBackup } = require("../../scripts/encrypted-backup.js");
@@ -34,8 +39,10 @@ test("حفظ الحالة المشفرة واستعادتها والجلسة ا�
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "step-services-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const config = {
-    dataDir: directory, sessionSecret: crypto.randomBytes(48).toString("hex"),
-    redisUrl: "", redisToken: "",
+    dataDir: directory,
+    sessionSecret: crypto.randomBytes(48).toString("hex"),
+    redisUrl: "",
+    redisToken: "",
   };
   let db = { users: [], shops: [{ id: "test-shop" }], orders: [] };
   const storage = createEncryptedStorage({ config, getDb: () => db });
@@ -44,20 +51,30 @@ test("حفظ الحالة المشفرة واستعادتها والجلسة ا�
   const backup = fs.readFileSync(path.join(directory, "nawa.enc"), "utf8");
   const { checkRestore } = require("../../scripts/restore-check.js");
   assert.deepEqual(checkRestore(backup, config.sessionSecret), {
-    users: db.users.length, shops: db.shops.length, orders: db.orders.length,
+    users: db.users.length,
+    shops: db.shops.length,
+    orders: db.orders.length,
   });
   assert.throws(() => checkRestore(backup, "incorrect-secret"));
   assert.ok(verifyBackup(backup, config.sessionSecret));
   assert.throws(() => verifyBackup(backup, "wrong-secret".repeat(4)));
-  const backupFile = await backupUpstash({
-    url: "https://example.invalid", token: "test", secret: config.sessionSecret,
-    directory: path.join(directory, "backups"),
-  }, async () => ({ ok: true, json: async () => ({ result: backup }) }));
+  const backupFile = await backupUpstash(
+    {
+      url: "https://example.invalid",
+      token: "test",
+      secret: config.sessionSecret,
+      directory: path.join(directory, "backups"),
+    },
+    async () => ({ ok: true, json: async () => ({ result: backup }) }),
+  );
   assert.equal(fs.readFileSync(backupFile, "utf8"), backup);
   const restoreDir = path.join(directory, "restore-test");
   fs.mkdirSync(restoreDir);
   fs.copyFileSync(path.join(directory, "nawa.enc"), path.join(restoreDir, "nawa.enc"));
-  const restoredStorage = createEncryptedStorage({ config: { ...config, dataDir: restoreDir }, getDb: () => db });
+  const restoredStorage = createEncryptedStorage({
+    config: { ...config, dataDir: restoreDir },
+    getDb: () => db,
+  });
   assert.deepEqual(restoredStorage.readDb(), db);
   assert.ok(!fs.readFileSync(path.join(directory, "nawa.enc"), "utf8").includes("test-shop"));
   db = { ...db, orders: [{ id: "test-order" }] };
@@ -69,12 +86,19 @@ test("حفظ الحالة المشفرة واستعادتها والجلسة ا�
   });
   assert.throws(() => wrongKey.readDb());
   const { EncryptedFileSessionStore } = createSessionStores({
-    config, upstashCommand: () => { throw new Error("Unexpected remote access"); },
+    config,
+    upstashCommand: () => {
+      throw new Error("Unexpected remote access");
+    },
   });
   const sessions = new EncryptedFileSessionStore();
   const session = { user: { id: "test-user" }, cookie: { expires: new Date(Date.now() + 60000) } };
-  await new Promise((resolve, reject) => sessions.set("test-session", session, (error) => error ? reject(error) : resolve()));
-  const restored = await new Promise((resolve, reject) => sessions.get("test-session", (error, value) => error ? reject(error) : resolve(value)));
+  await new Promise((resolve, reject) =>
+    sessions.set("test-session", session, (error) => (error ? reject(error) : resolve())),
+  );
+  const restored = await new Promise((resolve, reject) =>
+    sessions.get("test-session", (error, value) => (error ? reject(error) : resolve(value))),
+  );
   assert.equal(restored.user.id, "test-user");
 });
 
@@ -86,18 +110,25 @@ test("مخزن جلسات Upstash يستخدم الإعدادات ويشفر ا�
   });
   const config = {
     sessionSecret: crypto.randomBytes(48).toString("hex"),
-    redisUrl: "https://example.invalid", redisToken: "local-test-token",
+    redisUrl: "https://example.invalid",
+    redisToken: "local-test-token",
   };
   const { EncryptedUpstashSessionStore } = createSessionStores({
     config,
     upstashCommand: async () => written.options.body,
   });
   const store = new EncryptedUpstashSessionStore();
-  await new Promise((resolve, reject) => store.set("test", { user: { id: "test-user" } }, (error) => error ? reject(error) : resolve()));
+  await new Promise((resolve, reject) =>
+    store.set("test", { user: { id: "test-user" } }, (error) =>
+      error ? reject(error) : resolve(),
+    ),
+  );
   assert.ok(written.url.startsWith(config.redisUrl + "/set/"));
   assert.equal(written.options.headers.Authorization, "Bearer " + config.redisToken);
   assert.ok(!written.options.body.includes("test-user"));
-  const value = await new Promise((resolve, reject) => store.get("test", (error, result) => error ? reject(error) : resolve(result)));
+  const value = await new Promise((resolve, reject) =>
+    store.get("test", (error, result) => (error ? reject(error) : resolve(result))),
+  );
   assert.equal(value.user.id, "test-user");
 });
 
@@ -117,11 +148,19 @@ test("الكتابة المتزامنة ترفض النسخة القديمة و�
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const config = {
     sessionSecret: crypto.randomBytes(48).toString("hex"),
-    redisUrl: "https://example.invalid", redisToken: "test",
+    redisUrl: "https://example.invalid",
+    redisToken: "test",
   };
-  let a = { users: [], shops: [], orders: [] }, b;
-  const first = createEncryptedStorage({ config: { ...config, dataDir: path.join(root, "a") }, getDb: () => a });
-  const second = createEncryptedStorage({ config: { ...config, dataDir: path.join(root, "b") }, getDb: () => b });
+  let a = { users: [], shops: [], orders: [] },
+    b;
+  const first = createEncryptedStorage({
+    config: { ...config, dataDir: path.join(root, "a") },
+    getDb: () => a,
+  });
+  const second = createEncryptedStorage({
+    config: { ...config, dataDir: path.join(root, "b") },
+    getDb: () => b,
+  });
   await first.loadRemoteDb();
   await first.saveDb();
   assert.equal(await first.checkReady(), true);
@@ -148,8 +187,12 @@ test("عداد الحماية يستخدم عملية ذرية ويرفض فشل
     return { ok: true, json: async () => ({ result: 2 }) };
   });
   const storage = createEncryptedStorage({
-    config: { dataDir: root, sessionSecret: crypto.randomBytes(48).toString("hex"),
-      redisUrl: "https://example.invalid", redisToken: "test" },
+    config: {
+      dataDir: root,
+      sessionSecret: crypto.randomBytes(48).toString("hex"),
+      redisUrl: "https://example.invalid",
+      redisToken: "test",
+    },
     getDb: () => ({}),
   });
   assert.equal(await storage.incrementRateLimit("test-key", 60), 2);

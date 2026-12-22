@@ -10,7 +10,10 @@ function checkRestore(encoded, secret) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "step-restore-check-"));
   try {
     fs.writeFileSync(path.join(directory, "nawa.enc"), encoded, { flag: "wx", mode: 0o600 });
-    const storage = createStorage({ config: { dataDir: directory, sessionSecret: secret }, getDb: () => null });
+    const storage = createStorage({
+      config: { dataDir: directory, sessionSecret: secret },
+      getDb: () => null,
+    });
     const data = storage.readDb();
     return { users: data.users.length, shops: data.shops.length, orders: data.orders.length };
   } finally {
@@ -20,7 +23,10 @@ function checkRestore(encoded, secret) {
 if (require.main === module) {
   try {
     if (!process.argv[2]) throw new Error("Usage: node scripts/restore-check.js BACKUP_FILE");
-    const counts = checkRestore(fs.readFileSync(process.argv[2], "utf8"), process.env.SESSION_SECRET);
+    const counts = checkRestore(
+      fs.readFileSync(process.argv[2], "utf8"),
+      process.env.SESSION_SECRET,
+    );
     console.log("Isolated restore verified.", JSON.stringify(counts));
   } catch {
     console.error("Isolated restore verification failed.");

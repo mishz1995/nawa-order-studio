@@ -63,7 +63,9 @@ function platformLogoFor(mode, assets = {}) {
   const selected = isDark ? brandCopy.appLogoDark : brandCopy.appLogoLight;
   const alternate = isDark ? brandCopy.appLogoLight : brandCopy.appLogoDark;
   const key = isDark ? "logoDark" : "logoLight";
-  return selected || alternate || assets?.[key] || `/assets/stap/logo-${isDark ? "dark" : "light"}.svg`;
+  return (
+    selected || alternate || assets?.[key] || `/assets/stap/logo-${isDark ? "dark" : "light"}.svg`
+  );
 }
 // -----------------------------------------------------------------------------
 // الهوية والثيم: تحويل إعدادات الخادم إلى أسماء CSS وربط كل متجر بثيمه
@@ -90,7 +92,10 @@ function applyTextOverrides(root = document.body) {
     const next = rewriteValue(node.nodeValue);
     if (next !== node.nodeValue) node.nodeValue = next;
   }
-  root.querySelectorAll?.("[aria-label],[title],[placeholder],[alt]").forEach((el) => {
+  const selector = "[aria-label],[title],[placeholder],[alt]";
+  const elements = [...(root.querySelectorAll?.(selector) || [])];
+  if (root.matches?.(selector)) elements.unshift(root);
+  elements.forEach((el) => {
     for (const attr of ["aria-label", "title", "placeholder", "alt"])
       if (el.hasAttribute(attr)) {
         const next = rewriteValue(el.getAttribute(attr));
@@ -184,7 +189,14 @@ function applyCentralTheme(data, surface = "dashboard") {
   const mode = dark ? "dark" : "light";
   const baseTheme = data.defaultTheme || window.ThemeSystem.DEFAULT_THEME,
     resolvedOverrides = overrides;
-  const resolved = window.ThemeSystem.resolve(baseTheme, assigned, resolvedOverrides, surface, "", mode);
+  const resolved = window.ThemeSystem.resolve(
+    baseTheme,
+    assigned,
+    resolvedOverrides,
+    surface,
+    "",
+    mode,
+  );
   for (const [component] of window.ThemeSystem.COMPONENTS) {
     const layer = window.ThemeSystem.resolve(
       baseTheme,

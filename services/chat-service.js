@@ -38,7 +38,9 @@ module.exports = function createChatService({ getDb, saveDb, cleanText }) {
       id: crypto.randomUUID(),
       sender: role,
       senderName:
-        role === "admin" ? getDb().settings.adminDisplayName || req.session.user.username : shop.name,
+        role === "admin"
+          ? getDb().settings.adminDisplayName || req.session.user.username
+          : shop.name,
       text,
       createdAt: new Date().toISOString(),
     };
@@ -64,10 +66,6 @@ module.exports = function createChatService({ getDb, saveDb, cleanText }) {
     if (changed) saveDb().catch(() => {});
   }, 30_000);
   chatExpiryTimer.unref();
-
-
-
-
 
   return { chatForShop };
 };

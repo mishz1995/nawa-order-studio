@@ -59,12 +59,16 @@ module.exports = function registerAdminRoutes({
       baseTheme = req.body?.baseTheme,
       themeOverrides = sanitizeThemeOverride(req.body?.themeOverrides || {}),
       customerCardStyle = req.body?.customerCardStyle;
-    if (name.length < 2) return res.status(400).json({ error: "اسم الثيم يجب أن يتكون من حرفين على الأقل" });
-    if (!fixedThemeById(baseTheme)) return res.status(400).json({ error: "اختر ثيمًا أساسيًا صالحًا" });
+    if (name.length < 2)
+      return res.status(400).json({ error: "اسم الثيم يجب أن يتكون من حرفين على الأقل" });
+    if (!fixedThemeById(baseTheme))
+      return res.status(400).json({ error: "اختر ثيمًا أساسيًا صالحًا" });
     if (!themeOverrides) return res.status(400).json({ error: "إعدادات الثيم غير صالحة" });
-    if (!customerCardStyles.includes(customerCardStyle)) return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
+    if (!customerCardStyles.includes(customerCardStyle))
+      return res.status(400).json({ error: "تصميم البطاقة غير صالح" });
     const themes = getDb().settings.savedThemes || (getDb().settings.savedThemes = []);
-    if (themes.length >= 40) return res.status(409).json({ error: "وصلت إلى الحد الأقصى، احذف ثيمًا قبل إضافة آخر" });
+    if (themes.length >= 40)
+      return res.status(409).json({ error: "وصلت إلى الحد الأقصى، احذف ثيمًا قبل إضافة آخر" });
     if (themes.some((theme) => theme.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
       return res.status(409).json({ error: "يوجد ثيم محفوظ بهذا الاسم" });
     const theme = {
@@ -105,18 +109,23 @@ module.exports = function registerAdminRoutes({
   );
 
   app.get("/api/admin/settings", requireLogin, requireAdmin, (req, res) => {
-    const admin = getDb().users.find((user) => user.id === req.session.user.id && user.role === "admin");
+    const admin = getDb().users.find(
+      (user) => user.id === req.session.user.id && user.role === "admin",
+    );
     res.json({
       settings: {
         appName: getDb().settings.appName || "STEP",
         adminDisplayName: getDb().settings.adminDisplayName || "",
         adminTheme: resolveFixedThemeId(getDb().settings.adminTheme),
         adminSavedThemeId: (getDb().settings.savedThemes || []).some(
-          (theme) => theme.id === getDb().settings.adminSavedThemeId && theme.baseTheme === getDb().settings.adminTheme,
+          (theme) =>
+            theme.id === getDb().settings.adminSavedThemeId &&
+            theme.baseTheme === getDb().settings.adminTheme,
         )
           ? getDb().settings.adminSavedThemeId
           : "",
-        adminThemeOverrides: sanitizeThemeOverride(getDb().settings.adminThemeOverrides || {}) || {},
+        adminThemeOverrides:
+          sanitizeThemeOverride(getDb().settings.adminThemeOverrides || {}) || {},
         customThemes: [],
         customFonts: [],
         branding: publicBranding(),
@@ -129,7 +138,9 @@ module.exports = function registerAdminRoutes({
   });
 
   app.post("/api/admin/password", requireLogin, requireAdmin, async (req, res) => {
-    const admin = getDb().users.find((user) => user.id === req.session.user.id && user.role === "admin");
+    const admin = getDb().users.find(
+      (user) => user.id === req.session.user.id && user.role === "admin",
+    );
     if (
       !admin ||
       !verifyPassword(String(req.body?.currentPassword || "").slice(0, 128), admin.passwordHash)
@@ -155,7 +166,9 @@ module.exports = function registerAdminRoutes({
   });
 
   app.post("/api/admin/2fa/setup", requireLogin, requireAdmin, async (req, res) => {
-    const admin = getDb().users.find((user) => user.id === req.session.user.id && user.role === "admin");
+    const admin = getDb().users.find(
+      (user) => user.id === req.session.user.id && user.role === "admin",
+    );
     if (
       !admin ||
       !verifyPassword(String(req.body?.currentPassword || "").slice(0, 128), admin.passwordHash)
@@ -175,10 +188,17 @@ module.exports = function registerAdminRoutes({
   });
 
   app.post("/api/admin/2fa/enable", requireLogin, requireAdmin, async (req, res) => {
-    const admin = getDb().users.find((user) => user.id === req.session.user.id && user.role === "admin");
+    const admin = getDb().users.find(
+      (user) => user.id === req.session.user.id && user.role === "admin",
+    );
     const secret = req.session.pendingTotpSecret;
-    if (!admin || !secret || !req.session.pendingTotpUntil ||
-      Date.now() >= req.session.pendingTotpUntil || !verifyTotp(secret, req.body?.code))
+    if (
+      !admin ||
+      !secret ||
+      !req.session.pendingTotpUntil ||
+      Date.now() >= req.session.pendingTotpUntil ||
+      !verifyTotp(secret, req.body?.code)
+    )
       return res.status(400).json({ error: "تحقق من الرمز وحاول مجددًا" });
     admin.totpSecret = secret;
     admin.authVersion = (admin.authVersion || 0) + 1;
@@ -190,7 +210,9 @@ module.exports = function registerAdminRoutes({
   });
 
   app.post("/api/admin/2fa/disable", requireLogin, requireAdmin, async (req, res) => {
-    const admin = getDb().users.find((user) => user.id === req.session.user.id && user.role === "admin");
+    const admin = getDb().users.find(
+      (user) => user.id === req.session.user.id && user.role === "admin",
+    );
     if (
       !admin?.totpSecret ||
       !verifyPassword(String(req.body?.currentPassword || "").slice(0, 128), admin.passwordHash) ||
@@ -224,9 +246,10 @@ module.exports = function registerAdminRoutes({
         (!selectedAdminSavedTheme || selectedAdminSavedTheme.baseTheme !== nextAdminTheme))
     )
       return res.status(400).json({ error: "الثيم المحفوظ لا يطابق الثيم الأساسي المحدد" });
-    const adminThemeOverrides = req.body?.adminThemeOverrides === undefined
-      ? undefined
-      : sanitizeThemeOverride(req.body.adminThemeOverrides);
+    const adminThemeOverrides =
+      req.body?.adminThemeOverrides === undefined
+        ? undefined
+        : sanitizeThemeOverride(req.body.adminThemeOverrides);
     if (req.body?.adminThemeOverrides !== undefined && !adminThemeOverrides)
       return res.status(400).json({ error: "إعدادات تخصيص لوحة الأدمن غير صالحة" });
     const appName =
@@ -235,7 +258,8 @@ module.exports = function registerAdminRoutes({
       return res.status(400).json({ error: "اسم الموقع يجب أن يكون حرفين على الأقل" });
     settings.appName = appName;
     if (req.body?.adminTheme !== undefined) settings.adminTheme = req.body.adminTheme;
-    if (adminSavedThemeId !== undefined) settings.adminSavedThemeId = selectedAdminSavedTheme?.id || "";
+    if (adminSavedThemeId !== undefined)
+      settings.adminSavedThemeId = selectedAdminSavedTheme?.id || "";
     else if (req.body?.adminTheme !== undefined) settings.adminSavedThemeId = "";
     if (adminThemeOverrides !== undefined) settings.adminThemeOverrides = adminThemeOverrides;
     if (req.body?.adminDisplayName !== undefined)
@@ -592,22 +616,27 @@ module.exports = function registerAdminRoutes({
     const shop = getDb().shops.find((entry) => entry.id === req.params.id);
     return shop
       ? res.json({
-          orders: getDb().orders
-            .filter((order) => order.shopId === shop.id)
+          orders: getDb()
+            .orders.filter((order) => order.shopId === shop.id)
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .map(safeOrder),
         })
       : res.status(404).json({ error: "المتجر غير موجود" });
   });
 
-  app.patch("/api/admin/shops/:id/orders/:orderId", requireLogin, requireAdmin, async (req, res) => {
-    const shop = getDb().shops.find((entry) => entry.id === req.params.id);
-    const order = getDb().orders.find(
-      (entry) => entry.id === req.params.orderId && entry.shopId === req.params.id,
-    );
-    if (!shop || !order) return res.status(404).json({ error: "الطلب غير موجود" });
-    return updateOrderStatus(order, req.body?.status, shop, res);
-  });
+  app.patch(
+    "/api/admin/shops/:id/orders/:orderId",
+    requireLogin,
+    requireAdmin,
+    async (req, res) => {
+      const shop = getDb().shops.find((entry) => entry.id === req.params.id);
+      const order = getDb().orders.find(
+        (entry) => entry.id === req.params.orderId && entry.shopId === req.params.id,
+      );
+      if (!shop || !order) return res.status(404).json({ error: "الطلب غير موجود" });
+      return updateOrderStatus(order, req.body?.status, shop, res);
+    },
+  );
 
   app.delete(
     "/api/admin/shops/:id/orders/completed",

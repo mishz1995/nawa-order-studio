@@ -39,8 +39,8 @@ module.exports = function registerShopRoutes({
 
   app.get("/api/shop/orders", requireLogin, requireShop, (req, res) =>
     res.json({
-      orders: getDb().orders
-        .filter((o) => o.shopId === req.shop.id)
+      orders: getDb()
+        .orders.filter((o) => o.shopId === req.shop.id)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map(safeOrder),
     }),
@@ -50,7 +50,7 @@ module.exports = function registerShopRoutes({
     res.json({
       shop: {
         slug: req.shop.slug,
-      screenUrl: screenUrl(req.shop),
+        screenUrl: screenUrl(req.shop),
         name: req.shop.name,
         theme: resolveFixedThemeId(req.shop.theme),
         themeData: resolveThemeData(req.shop),

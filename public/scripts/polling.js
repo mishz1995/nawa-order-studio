@@ -1,7 +1,10 @@
 /** تحديث دوري دون تداخل الطلبات مع إعادة المحاولة عند انقطاع الاتصال. */
 window.StepPolling = {
   start(update, interval, { pauseHidden = true } = {}) {
-    let timer, stopped = false, running = false, failures = 0;
+    let timer,
+      stopped = false,
+      running = false,
+      failures = 0;
     const schedule = (delay) => {
       clearTimeout(timer);
       if (!stopped) timer = setTimeout(run, delay);

@@ -140,7 +140,10 @@ async function storeOrderModal(user, adminShop = null) {
         ? `/api/admin/shops/${encodeURIComponent(adminShop.id)}/orders`
         : "/api/shop/orders";
       pendingSubmission = orderSubmission(pendingSubmission, payload);
-      await api(endpoint, { method: "POST", body: json({ ...payload, requestKey: pendingSubmission.key }) });
+      await api(endpoint, {
+        method: "POST",
+        body: json({ ...payload, requestKey: pendingSubmission.key }),
+      });
       host.remove();
       toast("تم إنشاء الطلب");
       if (adminShop) await adminShopOrdersView(adminShop, user);
@@ -208,7 +211,13 @@ async function storeCashierView(user, automaticRefresh = false) {
   const activeOrders = orders.filter((order) => order.status !== "completed");
   const completedOrders = orders.filter((order) => order.status === "completed");
   const nextStates = { queued: "preparing", preparing: "ready", ready: "completed" };
-  const statusLabel = (status) => ({ queued: "تم الاستلام", preparing: "جاري التحضير", ready: "جاهز للاستلام", completed: "تم التسليم" })[status] || "—";
+  const statusLabel = (status) =>
+    ({
+      queued: "تم الاستلام",
+      preparing: "جاري التحضير",
+      ready: "جاهز للاستلام",
+      completed: "تم التسليم",
+    })[status] || "—";
   const row = (order) => {
     const next = nextStates[order.status];
     const nextLabel =
@@ -220,17 +229,65 @@ async function storeCashierView(user, automaticRefresh = false) {
             ? "تأكيد التسليم"
             : "";
     const statusControl = next
-      ? '<button type="button" class="button soft cashier-next-status" data-order-id="' + esc(order.id) + '" data-next="' + next + '" aria-label="' + nextLabel + '">' + nextLabel + '</button>'
+      ? '<button type="button" class="button soft cashier-next-status" data-order-id="' +
+        esc(order.id) +
+        '" data-next="' +
+        next +
+        '" aria-label="' +
+        nextLabel +
+        '">' +
+        nextLabel +
+        "</button>"
       : '<span class="cashier-done">مكتمل</span>';
-    return '<article class="cashier-order-row"><strong class="cashier-order-number">#' + esc(order.number) + '</strong><span class="cashier-status-pill ' + esc(order.status) + '">' + statusLabel(order.status) + '</span><time>' + new Date(order.createdAt).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" }) + '</time>' + statusControl + '</article>';
+    return (
+      '<article class="cashier-order-row"><strong class="cashier-order-number">#' +
+      esc(order.number) +
+      '</strong><span class="cashier-status-pill ' +
+      esc(order.status) +
+      '">' +
+      statusLabel(order.status) +
+      "</span><time>" +
+      new Date(order.createdAt).toLocaleTimeString(uiLocale(), {
+        hour: "2-digit",
+        minute: "2-digit",
+      }) +
+      "</time>" +
+      statusControl +
+      "</article>"
+    );
   };
-  const table = (list) => '<div class="cashier-table" role="table" aria-label="طلبات المتجر"><div class="cashier-table-head" role="row"><span role="columnheader">رقم الطلب</span><span role="columnheader">الحالة</span><span role="columnheader">وقت الإنشاء</span><span role="columnheader">تحديث الحالة</span></div><div class="cashier-table-body">' + (list.length ? list.map(row).join("") : '<div class="empty cashier-empty">لا توجد طلبات في هذه القائمة.</div>') + '</div></div>';
-  const body = '<div class="cashier-workspace"><section class="panel card cashier-entry-card"><div class="cashier-panel-heading">' + window.StepIcons.svg("plus", 21) + '<h2>طلب جديد</h2></div><form id="cashierEntryForm" class="form-stack"><label class="field"><span>رقم الفاتورة</span><input class="input" name="invoiceNumber" type="text" inputmode="numeric" pattern="[0-9٠-٩]{1,20}" maxlength="20" autocomplete="off" placeholder="مثال: 1542" required></label><small class="cashier-entry-hint">يظهر رقم الفاتورة نفسه للعميل كرقم الطلب.</small><button class="button primary cashier-create-button" type="submit">' + window.StepIcons.svg("plus", 18) + ' إنشاء الطلب</button></form></section><section class="panel card cashier-orders-card"><div class="cashier-panel-heading">' + window.StepIcons.svg("package", 21) + '<h2>الطلبات الحالية</h2><span class="pill">' + activeOrders.length + ' نشط</span></div>' + table(activeOrders) + (completedOrders.length ? '<details class="cashier-completed"><summary>الطلبات المكتملة (' + completedOrders.length + ')</summary>' + table(completedOrders) + '<button class="mini-button del cashier-clear-completed" type="button">تصفير المكتمل</button></details>' : '') + '</section></div>';
+  const table = (list) =>
+    '<div class="cashier-table" role="table" aria-label="طلبات المتجر"><div class="cashier-table-head" role="row"><span role="columnheader">رقم الطلب</span><span role="columnheader">الحالة</span><span role="columnheader">وقت الإنشاء</span><span role="columnheader">تحديث الحالة</span></div><div class="cashier-table-body">' +
+    (list.length
+      ? list.map(row).join("")
+      : '<div class="empty cashier-empty">لا توجد طلبات في هذه القائمة.</div>') +
+    "</div></div>";
+  const body =
+    '<div class="cashier-workspace"><section class="panel card cashier-entry-card"><div class="cashier-panel-heading">' +
+    window.StepIcons.svg("plus", 21) +
+    '<h2>طلب جديد</h2></div><form id="cashierEntryForm" class="form-stack"><label class="field"><span>رقم الفاتورة</span><input class="input" name="invoiceNumber" type="text" inputmode="numeric" pattern="[0-9٠-٩]{1,20}" maxlength="20" autocomplete="off" placeholder="مثال: 1542" required></label><small class="cashier-entry-hint">يظهر رقم الفاتورة نفسه للعميل كرقم الطلب.</small><button class="button primary cashier-create-button" type="submit">' +
+    window.StepIcons.svg("plus", 18) +
+    ' إنشاء الطلب</button></form></section><section class="panel card cashier-orders-card"><div class="cashier-panel-heading">' +
+    window.StepIcons.svg("package", 21) +
+    '<h2>الطلبات الحالية</h2><span class="pill">' +
+    activeOrders.length +
+    " نشط</span></div>" +
+    table(activeOrders) +
+    (completedOrders.length
+      ? '<details class="cashier-completed"><summary>الطلبات المكتملة (' +
+        completedOrders.length +
+        ")</summary>" +
+        table(completedOrders) +
+        '<button class="mini-button del cashier-clear-completed" type="button">تصفير المكتمل</button></details>'
+      : "") +
+    "</section></div>";
   shell(user, "cashier", body);
   document.getElementById("pageTitle").textContent = "إدارة الطلبات";
   const entryForm = document.getElementById("cashierEntryForm");
   entryForm.elements.invoiceNumber.value = window.cashierEntryDraft || "";
-  entryForm.elements.invoiceNumber.addEventListener("input", (event) => { window.cashierEntryDraft = event.currentTarget.value; });
+  entryForm.elements.invoiceNumber.addEventListener("input", (event) => {
+    window.cashierEntryDraft = event.currentTarget.value;
+  });
   entryForm.onsubmit = async (event) => {
     event.preventDefault();
     const button = entryForm.querySelector('button[type="submit"]');
@@ -240,7 +297,10 @@ async function storeCashierView(user, automaticRefresh = false) {
     try {
       const payload = { cashierEntry: true, externalReference: invoiceNumber };
       window.cashierSubmission = orderSubmission(window.cashierSubmission, payload);
-      const created = await api("/api/shop/orders", { method: "POST", body: json({ ...payload, requestKey: window.cashierSubmission.key }) });
+      const created = await api("/api/shop/orders", {
+        method: "POST",
+        body: json({ ...payload, requestKey: window.cashierSubmission.key }),
+      });
       window.cashierSubmission = null;
       window.cashierEntryDraft = "";
       toast("أُنشئ طلب STEP رقم " + created.order.number);
@@ -254,8 +314,13 @@ async function storeCashierView(user, automaticRefresh = false) {
     button.onclick = async () => {
       button.disabled = true;
       try {
-        await api("/api/shop/orders/" + encodeURIComponent(button.dataset.orderId), { method: "PATCH", body: json({ status: button.dataset.next }) });
-        toast(button.dataset.next === "ready" ? "تم إشعار العميل أن طلبه جاهز" : "تم تحديث حالة الطلب");
+        await api("/api/shop/orders/" + encodeURIComponent(button.dataset.orderId), {
+          method: "PATCH",
+          body: json({ status: button.dataset.next }),
+        });
+        toast(
+          button.dataset.next === "ready" ? "تم إشعار العميل أن طلبه جاهز" : "تم تحديث حالة الطلب",
+        );
         storeView("cashier", user);
       } catch (error) {
         button.disabled = false;
@@ -264,7 +329,11 @@ async function storeCashierView(user, automaticRefresh = false) {
     };
   });
   document.querySelector(".cashier-clear-completed")?.addEventListener("click", async (event) => {
-    if (!completedOrders.length || !confirm("سيتم حذف " + completedOrders.length + " طلبًا مكتملًا. هل تريد المتابعة؟")) return;
+    if (
+      !completedOrders.length ||
+      !confirm("سيتم حذف " + completedOrders.length + " طلبًا مكتملًا. هل تريد المتابعة؟")
+    )
+      return;
     event.currentTarget.disabled = true;
     try {
       const cleared = await api("/api/shop/orders/completed", { method: "DELETE" });

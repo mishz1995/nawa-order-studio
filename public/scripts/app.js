@@ -23,15 +23,39 @@ async function boot() {
     .querySelectorAll('#customStyleLink,link[href*="/api/public/custom-style.css"]')
     .forEach((link) => link.remove());
   applyTextOverrides();
-  if (!window.__stepCopyObserver) {
-    window.__stepCopyObserver = new MutationObserver(() => applyTextOverrides());
-    window.__stepCopyObserver.observe(document.body, {
+  if (Object.keys(textOverrides).length && !window.__stepCopyObserver) {
+    const options = {
       childList: true,
       subtree: true,
       characterData: true,
       attributes: true,
       attributeFilter: ["aria-label", "title", "placeholder", "alt"],
+    };
+    window.__stepCopyObserver = new MutationObserver((records) => {
+      const changedElements = new Set();
+      for (const record of records) {
+        if (record.type === "attributes") changedElements.add(record.target);
+        else if (record.type === "characterData") {
+          if (record.target.parentElement) changedElements.add(record.target.parentElement);
+        } else {
+          for (const node of record.addedNodes) {
+            if (node.nodeType === Node.ELEMENT_NODE) changedElements.add(node);
+            else if (node.nodeType === Node.TEXT_NODE && node.parentElement)
+              changedElements.add(node.parentElement);
+          }
+        }
+      }
+      // لا نراقب التعديلات التي يجريها هذا المحول بنفسه.
+      window.__stepCopyObserver.disconnect();
+      try {
+        for (const element of changedElements) {
+          if (element.isConnected) applyTextOverrides(element);
+        }
+      } finally {
+        window.__stepCopyObserver.observe(document.body, options);
+      }
     });
+    window.__stepCopyObserver.observe(document.body, options);
   }
   const p = location.pathname.split("/").filter(Boolean);
   try {

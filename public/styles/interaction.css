@@ -267,7 +267,10 @@ body[data-store-page="cashier"] .cashier-home-button .ui-icon {
 .cashier-table-head,
 .cashier-order-row {
   display: grid;
-  grid-template-columns: minmax(72px, 0.55fr) minmax(105px, 0.8fr) minmax(90px, 0.6fr) minmax(132px, 1fr);
+  grid-template-columns: minmax(72px, 0.55fr) minmax(105px, 0.8fr) minmax(90px, 0.6fr) minmax(
+      132px,
+      1fr
+    );
   align-items: center;
   gap: var(--space-sm);
   padding: 10px 14px;

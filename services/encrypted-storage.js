@@ -78,7 +78,8 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
   }
   /** يزيد عداد الحماية ويحدد انتهاءه في عملية Redis ذرية واحدة. */
   async function incrementRateLimit(key, seconds) {
-    const script = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n";
+    const script =
+      "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n";
     const response = await fetch(redisUrl, {
       method: "POST",
       headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
@@ -93,7 +94,8 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
   }
   // يقارن القيمة المشفرة السابقة داخل Redis قبل استبدالها ذريًا.
   async function compareAndSet(encoded) {
-    const script = "local old=redis.call('GET',KEYS[1]); if (old or '') ~= ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); return 1";
+    const script =
+      "local old=redis.call('GET',KEYS[1]); if (old or '') ~= ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); return 1";
     const response = await fetch(redisUrl, {
       method: "POST",
       headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
@@ -127,9 +129,16 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
       if (!writing) {
         const target = dirtyVersion;
         writing = writeSnapshot()
-          .then(() => { persistedVersion = target; })
-          .catch((error) => { healthy = false; throw error; })
-          .finally(() => { writing = null; });
+          .then(() => {
+            persistedVersion = target;
+          })
+          .catch((error) => {
+            healthy = false;
+            throw error;
+          })
+          .finally(() => {
+            writing = null;
+          });
       }
       await writing;
     }
@@ -149,12 +158,23 @@ module.exports = function createEncryptedStorage({ config, getDb }) {
       await waitForVersion(dirtyVersion);
       const expected = remoteVersion;
       const current = await upstashCommand("GET", ["nawa:state"]);
-      return healthy && typeof current === "string" &&
-        (current === expected || current === remoteVersion);
+      return (
+        healthy &&
+        typeof current === "string" &&
+        (current === expected || current === remoteVersion)
+      );
     } catch {
       return false;
     }
   }
-  return { readDb, loadRemoteDb, saveDb, upstashCommand, incrementRateLimit, checkReady,
-    flush: () => waitForVersion(dirtyVersion), isHealthy: () => healthy };
+  return {
+    readDb,
+    loadRemoteDb,
+    saveDb,
+    upstashCommand,
+    incrementRateLimit,
+    checkReady,
+    flush: () => waitForVersion(dirtyVersion),
+    isHealthy: () => healthy,
+  };
 };

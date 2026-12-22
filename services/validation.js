@@ -58,4 +58,14 @@ const googleUrl = (value) => {
   }
 };
 
-module.exports = { allShopSections, safeImage, shopSections, validSubscriptionDate, subscriptionExpiresAt, subscriptionDaysRemaining, subscriptionExpired, cleanText, googleUrl };
+module.exports = {
+  allShopSections,
+  safeImage,
+  shopSections,
+  validSubscriptionDate,
+  subscriptionExpiresAt,
+  subscriptionDaysRemaining,
+  subscriptionExpired,
+  cleanText,
+  googleUrl,
+};

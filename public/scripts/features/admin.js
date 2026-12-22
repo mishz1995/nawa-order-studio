@@ -11,7 +11,10 @@ function savedThemeDefaultValue(config, path) {
     if (modeIndex < 0) return undefined;
     return parts
       .slice(modeIndex + 1)
-      .reduce((value, key) => value?.[key], config?.modes?.[parts[modeIndex]]?.components?.[parts[2]]);
+      .reduce(
+        (value, key) => value?.[key],
+        config?.modes?.[parts[modeIndex]]?.components?.[parts[2]],
+      );
   }
   return undefined;
 }
@@ -43,7 +46,8 @@ async function bindSavedThemeLibrary(host, shop, callbacks = {}) {
   panel.querySelector("#saveNamedTheme").addEventListener("click", async () => {
     const name = nameInput.value.trim(),
       selectedThemeId = form.querySelector('input[name="theme"]:checked')?.value,
-      baseTheme = themes.find((theme) => theme.id === selectedThemeId)?.baseTheme || selectedThemeId,
+      baseTheme =
+        themes.find((theme) => theme.id === selectedThemeId)?.baseTheme || selectedThemeId,
       themeOverrides = collectShopThemeOverrides(
         host.querySelector(".theme-customizer"),
         baseOverrides,
@@ -66,15 +70,19 @@ async function bindSavedThemeLibrary(host, shop, callbacks = {}) {
   });
   const applySavedTheme = (saved) => {
     if (!saved) return;
-    const themeConfig = window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === saved.baseTheme)?.config;
+    const themeConfig = window.ThemeSystem.FIXED_THEMES.find(
+      (theme) => theme.id === saved.baseTheme,
+    )?.config;
     if (!themeConfig) return toast("الثيم الأساسي لهذا الحفظ لم يعد متاحًا");
     const isSavedTheme = themes.some((theme) => theme.id === saved.id),
       selectedId = isSavedTheme ? saved.id : saved.baseTheme,
       themeRadio = form.querySelector(`input[name="theme"][value="${CSS.escape(selectedId)}"]`);
     if (themeRadio) themeRadio.checked = true;
-    form.querySelectorAll('input[name="theme"]').forEach((input) =>
-      input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked),
-    );
+    form
+      .querySelectorAll('input[name="theme"]')
+      .forEach((input) =>
+        input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked),
+      );
     baseOverrides = saved.themeOverrides || {};
     host.querySelectorAll(".theme-customizer [data-theme-path]").forEach((input) => {
       const path = input.dataset.themePath,
@@ -143,19 +151,20 @@ async function adminSettingsView(user) {
       (window.themeCatalog || []).find((theme) => theme.id === "stap-default"),
       ...savedThemes,
     ]
-    .filter(Boolean)
-    .map(
-      (theme) => {
-        const colors = theme.previewColors || (() => {
-          const palette = window.ThemeSystem.FIXED_THEMES.find(
-            (entry) => entry.id === (theme.baseTheme || theme.id),
-          )?.config?.modes.light.colors || {};
-          return [palette.background, palette.accent, palette.panel, palette.text];
-        })();
+      .filter(Boolean)
+      .map((theme) => {
+        const colors =
+          theme.previewColors ||
+          (() => {
+            const palette =
+              window.ThemeSystem.FIXED_THEMES.find(
+                (entry) => entry.id === (theme.baseTheme || theme.id),
+              )?.config?.modes.light.colors || {};
+            return [palette.background, palette.accent, palette.panel, palette.text];
+          })();
         return `<label class="fixed-theme-choice ${theme.id === selectedAdminThemeId ? "selected" : ""}"><input type="radio" name="adminTheme" value="${esc(theme.id)}" ${theme.id === selectedAdminThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${colors.map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`).join("")}</span><strong>${esc(theme.name)}</strong></label>`;
-      },
-    )
-    .join("");
+      })
+      .join("");
   const body = `${sectionHead("إعدادات النظام", "إعدادات المنصة وحساب السوبر أدمن.")}<div class="admin-settings form-stack"><form id="adminThemeForm" class="panel card form-stack"><h2 class="section-title">ثيم لوحة الأدمن</h2><p class="section-sub">اختر ستيب كلاسيك أو ثيمًا محفوظًا. يتغير مظهر لوحة الأدمن فقط.</p><fieldset class="field fixed-theme-field"><legend>ثيم لوحة الأدمن</legend><div class="fixed-theme-choices">${adminThemeChoices}</div></fieldset><button class="button primary" type="submit">حفظ ثيم لوحة الأدمن</button></form><form id="platformIdentityForm" class="panel card form-stack"><h2 class="section-title">هوية الموقع</h2><label class="field"><span>اسم الموقع</span><input class="input" name="appName" maxlength="40" minlength="2" value="${esc(settings.appName || "STEP")}" required></label><label class="field"><span>أيقونة التطبيق (اختياري)</span><input class="input" name="icon" type="file" accept="image/jpeg,image/png,image/webp"></label><img class="app-icon-preview" src="${esc(siteIcon || "/assets/stap/app-icon-light.svg")}" alt="أيقونة التطبيق"><div class="form-grid"><div class="field"><label>شعار الوضع النهاري</label><input class="input" name="logoLight" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="light" src="${esc(brandCopy.appLogoLight || "/assets/stap/logo-light.svg")}" alt="شعار الوضع النهاري"></div><div class="field"><label>شعار الوضع الليلي</label><input class="input" name="logoDark" type="file" accept="image/jpeg,image/png,image/webp"><img class="app-icon-preview app-logo-preview" data-logo-preview="dark" src="${esc(brandCopy.appLogoDark || "/assets/stap/logo-dark.svg")}" alt="شعار الوضع الليلي"></div></div><small>يبدّل الموقع الشعار تلقائيًا حسب الوضع الفاتح أو الداكن.</small><label class="field"><span>اسم السوبر أدمن الظاهر</span><input class="input" name="adminDisplayName" maxlength="60" value="${esc(settings.adminDisplayName || "")}"></label><button class="button primary">حفظ الهوية</button></form><section class="panel card form-stack"><h2 class="section-title">تعديل النصوص</h2><form id="textOverrideForm" class="brand-copy-grid"><label class="field"><span>النص الحالي</span><input class="input" name="source" maxlength="120" required></label><label class="field"><span>النص البديل</span><input class="input" name="replacement" maxlength="120" required></label><button class="button primary">حفظ النص</button></form><div class="style-preset-list">${
     Object.entries(settings.textOverrides || {})
       .map(
@@ -165,12 +174,15 @@ async function adminSettingsView(user) {
       .join("") || '<p class="completed-empty">لا توجد تعديلات نصية.</p>'
   }</div></section><form id="adminPasswordForm" class="panel card form-stack"><h2 class="section-title">تغيير كلمة مرور السوبر أدمن</h2><label class="field"><span>كلمة المرور الحالية</span><input class="input" name="currentPassword" type="password" autocomplete="current-password" required></label><label class="field"><span>كلمة المرور الجديدة</span><input class="input" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>${settings.twoFactorEnabled ? '<label class="field"><span>رمز المصادقة</span><input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>' : ""}<button class="button primary">تحديث كلمة المرور</button></form><section class="panel card form-stack"><h2 class="section-title">التحقق بخطوتين</h2><p class="section-sub">طبقة حماية إضافية لحساب السوبر أدمن.</p>${settings.twoFactorEnabled ? '<p class="inline-alert">التحقق بخطوتين مفعّل.</p><button class="button soft" id="disableAdmin2fa" type="button">إيقاف التحقق بخطوتين</button>' : '<button class="button soft" id="enableAdmin2fa" type="button">إعداد التحقق بخطوتين</button>'}<div id="twoFactorSetup" class="form-stack"></div></section></div>`;
   shell(user, "settings", body);
-  document.getElementById("adminThemeForm")?.insertAdjacentHTML("afterend", adminCustomizationFields(settings));
+  document
+    .getElementById("adminThemeForm")
+    ?.insertAdjacentHTML("afterend", adminCustomizationFields(settings));
   initializeThemeGroupPreviews(document);
   document.querySelectorAll('.theme-customizer input[type="range"]').forEach((input) => {
     input.addEventListener("input", () => {
       const output = input.closest(".theme-custom-control")?.querySelector("output");
-      if (output) output.textContent = `${input.value}${input.dataset.themePath.endsWith("Blur") ? "px" : "%"}`;
+      if (output)
+        output.textContent = `${input.value}${input.dataset.themePath.endsWith("Blur") ? "px" : "%"}`;
     });
   });
   document.getElementById("pageTitle").textContent = "إعدادات النظام";

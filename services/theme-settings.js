@@ -22,7 +22,8 @@ module.exports = function createThemeSettings({ ThemeSystem, cleanText, safeImag
       ? { id: raw.id, name, format: "woff2", bytes: bytes.length, data: raw.data }
       : null;
   };
-  const customFontById = (id) => getDb().settings?.customFonts?.find((font) => font.id === id) || null;
+  const customFontById = (id) =>
+    getDb().settings?.customFonts?.find((font) => font.id === id) || null;
   const makeThemeRecord = (config) => ({
     draft: ThemeSystem.clone(config),
     published: ThemeSystem.clone(config),
@@ -121,5 +122,19 @@ module.exports = function createThemeSettings({ ThemeSystem, cleanText, safeImag
   // -----------------------------------------------------------------------------
   const isKnownTheme = (id) => Boolean(fixedThemeById(id));
 
-  return { safeCustomFont, customFontById, makeThemeRecord, makeThemeSystem, validThemeId, fixedThemeById, resolveFixedThemeId, publicThemeCatalog, safeThemeConfig, sanitizeThemeOverride, sanitizeShopThemeState, resolveThemeData, isKnownTheme };
+  return {
+    safeCustomFont,
+    customFontById,
+    makeThemeRecord,
+    makeThemeSystem,
+    validThemeId,
+    fixedThemeById,
+    resolveFixedThemeId,
+    publicThemeCatalog,
+    safeThemeConfig,
+    sanitizeThemeOverride,
+    sanitizeShopThemeState,
+    resolveThemeData,
+    isKnownTheme,
+  };
 };

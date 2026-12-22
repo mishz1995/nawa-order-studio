@@ -46,8 +46,17 @@ function normalizeAndSeedDb({
         customerCardStyle = customerCardStyles.includes(entry?.customerCardStyle)
           ? entry.customerCardStyle
           : "split";
-      return /^saved-[a-f0-9]{12}$/.test(String(entry?.id || "")) && name.length >= 2 && themeOverrides
-        ? { id: entry.id, name, baseTheme, themeOverrides, customerCardStyle, createdAt: Number(entry.createdAt) || Date.now() }
+      return /^saved-[a-f0-9]{12}$/.test(String(entry?.id || "")) &&
+        name.length >= 2 &&
+        themeOverrides
+        ? {
+            id: entry.id,
+            name,
+            baseTheme,
+            themeOverrides,
+            customerCardStyle,
+            createdAt: Number(entry.createdAt) || Date.now(),
+          }
         : null;
     })
     .filter(Boolean);
@@ -196,12 +205,16 @@ function normalizeAndSeedDb({
     changed = true;
   }
   const adminThemeOverrides = sanitizeThemeOverride(db.settings.adminThemeOverrides || {});
-  if (!adminThemeOverrides || JSON.stringify(adminThemeOverrides) !== JSON.stringify(db.settings.adminThemeOverrides || {})) {
+  if (
+    !adminThemeOverrides ||
+    JSON.stringify(adminThemeOverrides) !== JSON.stringify(db.settings.adminThemeOverrides || {})
+  ) {
     db.settings.adminThemeOverrides = adminThemeOverrides || {};
     changed = true;
   }
   const savedAdminTheme = (db.settings.savedThemes || []).find(
-    (theme) => theme.id === db.settings.adminSavedThemeId && theme.baseTheme === db.settings.adminTheme,
+    (theme) =>
+      theme.id === db.settings.adminSavedThemeId && theme.baseTheme === db.settings.adminTheme,
   );
   const normalizedAdminSavedThemeId = savedAdminTheme?.id || "";
   if (db.settings.adminSavedThemeId !== normalizedAdminSavedThemeId) {

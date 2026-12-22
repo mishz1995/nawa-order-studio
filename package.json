@@ -9,7 +9,9 @@
     "dev": "node --watch server.js",
     "test": "node --test tests/unit/services.test.js tests/unit/storage-pressure.test.js tests/unit/theme-groups.test.js tests/unit/polling.test.js tests/integration/smoke.test.js tests/integration/storage-burst.test.js",
     "test:browser": "node tests/browser/smoke.js",
-    "test:load": "node tests/load/local.js"
+    "test:load": "node tests/load/local.js",
+    "format": "prettier --write \"server.js\" \"{config,routes,services,scripts,tests}/**/*.js\" \"public/**/*.{js,css,html}\"",
+    "format:check": "prettier --check \"server.js\" \"{config,routes,services,scripts,tests}/**/*.js\" \"public/**/*.{js,css,html}\""
   },
   "engines": {
     "node": ">=20"
@@ -20,5 +22,8 @@
     "express-session": "^1.18.2",
     "qrcode": "^1.5.4",
     "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
   }
 }

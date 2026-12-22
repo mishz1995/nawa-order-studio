@@ -14,7 +14,10 @@ module.exports = function createSessionStores({ config, upstashCommand }) {
   function encryptSession(sessionData) {
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv("aes-256-gcm", sessionKey, iv);
-    const body = Buffer.concat([cipher.update(JSON.stringify(sessionData), "utf8"), cipher.final()]);
+    const body = Buffer.concat([
+      cipher.update(JSON.stringify(sessionData), "utf8"),
+      cipher.final(),
+    ]);
     return [iv.toString("hex"), cipher.getAuthTag().toString("hex"), body.toString("base64")].join(
       ":",
     );

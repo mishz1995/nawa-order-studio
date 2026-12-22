@@ -7,18 +7,24 @@ async function commerceView(user) {
     toast(error.message);
     return;
   }
-  const money = (halalas) => (halalas / 100).toLocaleString("ar-SA", {
-    style: "currency", currency: "SAR",
-  });
+  const money = (halalas) =>
+    (halalas / 100).toLocaleString("ar-SA", {
+      style: "currency",
+      currency: "SAR",
+    });
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
   const activePlans = data.plans.filter((plan) => plan.active);
   const paidShops = data.shops.filter((shop) => shop.subscription && !shop.subscription.trial);
-  const options = (entries, label) => entries.map((entry) =>
-    `<option value="${esc(entry.id)}">${esc(label(entry))}</option>`).join("");
+  const options = (entries, label) =>
+    entries
+      .map((entry) => `<option value="${esc(entry.id)}">${esc(label(entry))}</option>`)
+      .join("");
   const body = `
-    ${stats([["المتاجر", data.report.shops, "إجمالي الحسابات"],
+    ${stats([
+      ["المتاجر", data.report.shops, "إجمالي الحسابات"],
       ["اشتراكات منتهية", data.report.expired, "حسب تاريخ الانتهاء"],
-      ["قيمة السجلات الصادرة", money(data.report.issuedHalalas), "إجمالي الفواتير الداخلية"]])}
+      ["قيمة السجلات الصادرة", money(data.report.issuedHalalas), "إجمالي الفواتير الداخلية"],
+    ])}
     <div class="inline-alert">الدفع الإلكتروني غير مفعّل. السجلات هنا داخلية وتتطلب نظام فوترة معتمدًا قبل الاستخدام التجاري.</div>
     <section class="panel" style="margin-top:16px;padding:20px">
       <h2>إنشاء باقة</h2>
@@ -30,10 +36,18 @@ async function commerceView(user) {
         <button class="button primary" type="submit">حفظ الباقة</button>
       </form>
       <h2>الباقات</h2>
-      ${data.plans.length ? data.plans.map((plan) => `<div class="row-actions" style="padding:10px 0">
+      ${
+        data.plans.length
+          ? data.plans
+              .map(
+                (plan) => `<div class="row-actions" style="padding:10px 0">
         <strong>${esc(plan.name)}</strong><span>${esc(money(plan.amountHalalas))} · ${plan.durationDays} يوم</span>
         <span>تجربة ${plan.trialDays} يوم</span><button class="mini-button" data-plan="${esc(plan.id)}">${plan.active ? "إيقاف" : "تفعيل"}</button>
-      </div>`).join("") : "<p>لا توجد باقات بعد.</p>"}
+      </div>`,
+              )
+              .join("")
+          : "<p>لا توجد باقات بعد.</p>"
+      }
     </section>
     <section class="panel" style="margin-top:16px;padding:20px">
       <h2>تعيين اشتراك لمتجر</h2>
@@ -60,22 +74,28 @@ async function commerceView(user) {
     try {
       await api(url, { method, body: json(payload) });
       await commerceView(user);
-    } catch (error) { toast(error.message); }
+    } catch (error) {
+      toast(error.message);
+    }
   };
   document.getElementById("commercePlanForm").onsubmit = (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     run("/api/admin/commerce/plans", {
-      name: form.get("name"), amountHalalas: Math.round(Number(form.get("price")) * 100),
-      durationDays: Number(form.get("duration")), trialDays: Number(form.get("trial")),
+      name: form.get("name"),
+      amountHalalas: Math.round(Number(form.get("price")) * 100),
+      durationDays: Number(form.get("duration")),
+      trialDays: Number(form.get("trial")),
     });
   };
   document.getElementById("commerceSubscriptionForm").onsubmit = (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     run("/api/admin/commerce/subscriptions", {
-      shopId: form.get("shop"), planId: form.get("plan"),
-      endDate: form.get("endDate"), trial: form.has("trial"),
+      shopId: form.get("shop"),
+      planId: form.get("plan"),
+      endDate: form.get("endDate"),
+      trial: form.has("trial"),
     });
   };
   document.getElementById("commerceInvoiceForm").onsubmit = (event) => {
@@ -85,7 +105,11 @@ async function commerceView(user) {
   document.querySelectorAll("[data-plan]").forEach((button) => {
     button.onclick = () => {
       const plan = data.plans.find((entry) => entry.id === button.dataset.plan);
-      run(`/api/admin/commerce/plans/${encodeURIComponent(plan.id)}`, { active: !plan.active }, "PATCH");
+      run(
+        `/api/admin/commerce/plans/${encodeURIComponent(plan.id)}`,
+        { active: !plan.active },
+        "PATCH",
+      );
     };
   });
 }

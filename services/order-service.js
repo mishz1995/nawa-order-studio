@@ -22,19 +22,37 @@ module.exports = function createOrderService({
       externalReference = cashierEntry ? cleanText(body?.externalReference, 60) : "";
     // يعيد الطلب نفسه عند إعادة إرسال العملية بعد انقطاع الاتصال.
     const requestKey = body?.requestKey === undefined ? "" : body.requestKey;
-    if (typeof requestKey !== "string" || (requestKey && !/^[a-zA-Z0-9_-]{16,128}$/.test(requestKey)))
+    if (
+      typeof requestKey !== "string" ||
+      (requestKey && !/^[a-zA-Z0-9_-]{16,128}$/.test(requestKey))
+    )
       return res.status(400).json({ error: "معرّف إعادة المحاولة غير صالح" });
     if (!cashierEntry && Array.isArray(body?.items) && body.items.length > 20)
       return res.status(400).json({ error: "الحد الأقصى 20 صنفًا" });
-    const requestHash = requestKey ? crypto.createHash("sha256").update(JSON.stringify({
-      cashierEntry, externalReference, customerName,
-      item: cashierEntry ? "" : cleanText(body?.item, 180),
-      items: cashierEntry || !Array.isArray(body?.items) ? [] : body.items.map((entry) => ({
-        id: typeof entry?.id === "string" ? entry.id : "", quantity: Number(entry?.quantity),
-      })),
-    })).digest("hex") : "";
+    const requestHash = requestKey
+      ? crypto
+          .createHash("sha256")
+          .update(
+            JSON.stringify({
+              cashierEntry,
+              externalReference,
+              customerName,
+              item: cashierEntry ? "" : cleanText(body?.item, 180),
+              items:
+                cashierEntry || !Array.isArray(body?.items)
+                  ? []
+                  : body.items.map((entry) => ({
+                      id: typeof entry?.id === "string" ? entry.id : "",
+                      quantity: Number(entry?.quantity),
+                    })),
+            }),
+          )
+          .digest("hex")
+      : "";
     if (requestKey) {
-      const previous = getDb().orders.find((order) => order.shopId === shop.id && order.requestKey === requestKey);
+      const previous = getDb().orders.find(
+        (order) => order.shopId === shop.id && order.requestKey === requestKey,
+      );
       if (previous) {
         if (previous.requestHash !== requestHash)
           return res.status(409).json({ error: "معرّف الطلب مستخدم لبيانات مختلفة" });
@@ -45,10 +63,15 @@ module.exports = function createOrderService({
     if (cashierEntry) {
       if (!/^[0-9٠-٩]{1,20}$/.test(externalReference))
         return res.status(400).json({ error: "أدخل رقم فاتورة صحيحًا من 1 إلى 20 رقمًا" });
-      if (getDb().orders.some((order) =>
-        order.shopId === shop.id && order.source === "cashier" &&
-        order.externalReference === externalReference && order.status !== "completed"
-      ))
+      if (
+        getDb().orders.some(
+          (order) =>
+            order.shopId === shop.id &&
+            order.source === "cashier" &&
+            order.externalReference === externalReference &&
+            order.status !== "completed",
+        )
+      )
         return res.status(409).json({ error: "توجد فاتورة بهذا الرقم قيد المتابعة" });
       item = "طلب عبر الكاشير";
     } else if (shop.orderMode === "custom") {
@@ -57,7 +80,12 @@ module.exports = function createOrderService({
         return res.status(400).json({ error: "أدخل اسم العميل وتفاصيل الطلب" });
     } else {
       const selections = Array.isArray(body?.items) ? body.items : [];
-      if (!customerName || customerName.length < 2 || selections.length < 1 || selections.length > 20)
+      if (
+        !customerName ||
+        customerName.length < 2 ||
+        selections.length < 1 ||
+        selections.length > 20
+      )
         return res.status(400).json({ error: "أدخل اسم العميل واختر صنفًا واحدًا على الأقل" });
       const quantities = new Map();
       for (const selection of selections) {
@@ -93,9 +121,7 @@ module.exports = function createOrderService({
           : null;
       });
       if (items.some((entry) => !entry))
-        return res
-          .status(400)
-          .json({ error: "أحد الأصناف لم يعد متاحًا، حدّث القائمة وحاول مجددًا" });
+        return res.status(400).json({ error: "أحد الأصناف لم يعد متاحًا، حدّث القائمة وحاول مجددًا" });
       prepMinutes = Math.min(
         180,
         items.reduce((sum, entry) => sum + entry.prepMinutes * entry.quantity, 0),
@@ -123,9 +149,6 @@ module.exports = function createOrderService({
     await saveDb();
     res.status(201).json({ order: safeOrder(order) });
   }
-
-
-
 
   /** يحاول إرسال تنبيه الجاهزية للاشتراكات المحفوظة ويحذف الاشتراك المنتهي. */
   async function sendReadyPush(order, shop) {
@@ -173,15 +196,6 @@ module.exports = function createOrderService({
       );
     return res.json({ order: safeOrder(order), pushConfigured: pushReady });
   }
-
-
-
-
-
-
-
-
-
 
   return { createOrderForShop, updateOrderStatus };
 };

@@ -1,6 +1,21 @@
 /** تشكيل بيانات المتجر والطلب وإدارة أصناف المتجر. */
 const crypto = require("node:crypto");
-module.exports = function createShopData({ getDb, subscriptionDaysRemaining, validSubscriptionDate, resolveFixedThemeId, sanitizeThemeOverride, safeImage, customerCardStyles, shopSections, resolveThemeData, catalogImages, productImage, cleanText, saveDb, screenUrl }) {
+module.exports = function createShopData({
+  getDb,
+  subscriptionDaysRemaining,
+  validSubscriptionDate,
+  resolveFixedThemeId,
+  sanitizeThemeOverride,
+  safeImage,
+  customerCardStyles,
+  shopSections,
+  resolveThemeData,
+  catalogImages,
+  productImage,
+  cleanText,
+  saveDb,
+  screenUrl,
+}) {
   const safeShop = (shop) => {
     const remaining = subscriptionDaysRemaining(shop);
     const expired = remaining === 0;
@@ -18,7 +33,9 @@ module.exports = function createShopData({ getDb, subscriptionDaysRemaining, val
       subscriptionExpired: expired,
       reviewUrl: shop.reviewUrl,
       theme: resolveFixedThemeId(shop.theme),
-      savedThemeId: (getDb().settings.savedThemes || []).some((theme) => theme.id === shop.savedThemeId)
+      savedThemeId: (getDb().settings.savedThemes || []).some(
+        (theme) => theme.id === shop.savedThemeId,
+      )
         ? shop.savedThemeId
         : "",
       themeOverrides: sanitizeThemeOverride(shop.themeOverrides || {}) || {},

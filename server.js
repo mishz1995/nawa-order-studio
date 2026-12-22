@@ -13,8 +13,9 @@ const config = require("./config/runtime.js"); // إعدادات البيئة و
 const ThemeSystem = require("./public/scripts/theme-system.js"); // التحقق من إعدادات الثيم وتطبيقها.
 
 const app = express();
-const { screenUrl, validScreen, scanToken, validScan } =
-  require("./services/display-tokens.js")(config.sessionSecret);
+const { screenUrl, validScreen, scanToken, validScan } = require("./services/display-tokens.js")(
+  config.sessionSecret,
+);
 let httpServer;
 let db;
 const storage = require("./services/encrypted-storage.js")({ config, getDb: () => db });
@@ -26,8 +27,13 @@ const logEvent = (event, fields = {}) =>
 const redisUrl = config.redisUrl;
 const { EncryptedUpstashSessionStore, EncryptedFileSessionStore } =
   require("./services/session-stores.js")({ config, upstashCommand });
-const { hashPassword, validPassword, base32Encode, verifyTotp, verifyPassword } =
-  require("./services/credentials.js");
+const {
+  hashPassword,
+  validPassword,
+  base32Encode,
+  verifyTotp,
+  verifyPassword,
+} = require("./services/credentials.js");
 // يستبدل اسم الهوية السابق داخل النصوص مع إبقاء القيم غير النصية كما هي.
 const renameLegacyBrand = (value) =>
   typeof value === "string"
@@ -50,7 +56,11 @@ app.use((req, res, next) => {
   res.setHeader("X-Request-Id", requestId);
   res.on("finish", () => {
     if (res.statusCode >= 500)
-      logEvent("http_error", { requestId, status: res.statusCode, durationMs: Date.now() - started });
+      logEvent("http_error", {
+        requestId,
+        status: res.statusCode,
+        durationMs: Date.now() - started,
+      });
   });
   next();
 });
@@ -78,7 +88,8 @@ app.get("/readyz", async (req, res) => {
   res.status(ready && storage.isHealthy() ? 200 : 503).json({
     ready: ready && storage.isHealthy(),
     version: /^[a-f0-9]{40}$/i.test(process.env.RENDER_GIT_COMMIT || "")
-      ? process.env.RENDER_GIT_COMMIT : "local",
+      ? process.env.RENDER_GIT_COMMIT
+      : "local",
   });
 });
 app.disable("x-powered-by");
@@ -202,11 +213,10 @@ const {
   googleUrl,
 } = require("./services/validation.js");
 
-const {
-  requireLogin,
-  requireAdmin,
-  requireShop,
-} = require("./services/access-control.js")({ getDb: () => db, subscriptionExpired });
+const { requireLogin, requireAdmin, requireShop } = require("./services/access-control.js")({
+  getDb: () => db,
+  subscriptionExpired,
+});
 
 const {
   safeCustomFont,
@@ -235,27 +245,49 @@ const catalogImages = ["/assets/stap/product-placeholder.svg"];
 const productImage = () => catalogImages[0];
 const { safeShop, publicScreenShop, sanitizeItem, safeOrder, manageShopItems } =
   require("./services/shop-data.js")({
-    getDb: () => db, subscriptionDaysRemaining, validSubscriptionDate, resolveFixedThemeId,
-    sanitizeThemeOverride, safeImage, customerCardStyles, shopSections, resolveThemeData,
-    catalogImages, productImage, cleanText, saveDb, screenUrl,
+    getDb: () => db,
+    subscriptionDaysRemaining,
+    validSubscriptionDate,
+    resolveFixedThemeId,
+    sanitizeThemeOverride,
+    safeImage,
+    customerCardStyles,
+    shopSections,
+    resolveThemeData,
+    catalogImages,
+    productImage,
+    cleanText,
+    saveDb,
+    screenUrl,
   });
-const {
-  defaultBranding,
-  publicBranding,
-} = require("./services/branding.js")({ getDb: () => db, safeImage });
+const { defaultBranding, publicBranding } = require("./services/branding.js")({
+  getDb: () => db,
+  safeImage,
+});
 
 const { chatForShop } = require("./services/chat-service.js")({
-  getDb: () => db, saveDb, cleanText,
+  getDb: () => db,
+  saveDb,
+  cleanText,
 });
 
 // واجهات المتجر: المحادثة، الطلبات، الأصناف، والإعدادات الخاصة به
 
 const { createOrderForShop, updateOrderStatus } = require("./services/order-service.js")({
-  getDb: () => db, saveDb, cleanText, catalogImages, productImage, statuses, safeOrder, pushReady, webPush, appBaseUrl,
+  getDb: () => db,
+  saveDb,
+  cleanText,
+  catalogImages,
+  productImage,
+  statuses,
+  safeOrder,
+  pushReady,
+  webPush,
+  appBaseUrl,
 });
 
 // تسجيل المسارات بعد تهيئة الخدمات، مع إبقاء ترتيبها داخل كل مجموعة.
-require('./routes/auth.js')({
+require("./routes/auth.js")({
   app,
   cleanText,
   requireLogin,
@@ -265,7 +297,7 @@ require('./routes/auth.js')({
   getDb: () => db,
 });
 
-require('./routes/admin.js')({
+require("./routes/admin.js")({
   QRCode,
   allShopSections,
   app,
@@ -302,7 +334,7 @@ require('./routes/admin.js')({
   getDb: () => db,
 });
 
-require('./routes/shop.js')({
+require("./routes/shop.js")({
   screenUrl,
   app,
   chatForShop,
@@ -326,7 +358,7 @@ require('./routes/shop.js')({
   getDb: () => db,
 });
 
-require('./routes/public.js')({
+require("./routes/public.js")({
   validScreen,
   scanToken,
   validScan,

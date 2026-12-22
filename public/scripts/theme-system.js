@@ -553,11 +553,15 @@
         field = path.split(".").at(-1),
         limits = /(?:^|\.)components\.(?:[^.]+\.)?banner\.(?:light\.|dark\.)?height$/.test(path)
           ? [120, 1200]
-          : /(?:^|\.)components\.(?:[^.]+\.)?card\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(path)
+          : /(?:^|\.)components\.(?:[^.]+\.)?card\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(
+                path,
+              )
             ? [0, 48]
-            : /(?:^|\.)components\.[^.]+\.screenOrder\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(path)
+            : /(?:^|\.)components\.[^.]+\.screenOrder\.(?:light\.|dark\.)?elements\.[^.]+\.fontSize$/.test(
+                  path,
+                )
               ? [0, 96]
-            : numericLimits[field] || [0, 100];
+              : numericLimits[field] || [0, 100];
       return Number.isFinite(value) && value >= limits[0] && value <= limits[1] ? value : null;
     }
     if (typeof reference === "string") {
@@ -565,8 +569,12 @@
       if (
         path.includes(".colors.") ||
         /(?:^|\.)components\.(?:[^.]+\.)?qr\.(?:light\.|dark\.)?background$/.test(path) ||
-        /(?:^|\.)components\.(?:[^.]+\.)?(?:card|screenOrder)\.(?:light\.|dark\.)?elements\.[^.]+\.(textColor|backgroundColor)$/.test(path) ||
-        /(?:^|\.)components\.[^.]+\.screenOrder\.(?:light\.|dark\.)?(backgroundColor|textColor)$/.test(path)
+        /(?:^|\.)components\.(?:[^.]+\.)?(?:card|screenOrder)\.(?:light\.|dark\.)?elements\.[^.]+\.(textColor|backgroundColor)$/.test(
+          path,
+        ) ||
+        /(?:^|\.)components\.[^.]+\.screenOrder\.(?:light\.|dark\.)?(backgroundColor|textColor)$/.test(
+          path,
+        )
       )
         if (raw === "inherit" || raw === "transparent") return raw;
         else
@@ -1002,13 +1010,18 @@
       node.style.marginTop = settings.marginTop ? `${settings.marginTop}px` : "";
       node.style.padding = settings.padding ? `${settings.padding}px` : "";
       node.style.borderRadius = settings.radius ? `${settings.radius}px` : "";
-      node.style.color = settings.textColor && settings.textColor !== "inherit" ? settings.textColor : "";
-      node.style.backgroundColor = settings.backgroundColor && settings.backgroundColor !== "transparent" ? settings.backgroundColor : "";
+      node.style.color =
+        settings.textColor && settings.textColor !== "inherit" ? settings.textColor : "";
+      node.style.backgroundColor =
+        settings.backgroundColor && settings.backgroundColor !== "transparent"
+          ? settings.backgroundColor
+          : "";
       if (id !== "qr") firstContentOrder = Math.min(firstContentOrder, Number(settings.order ?? 1));
     }
     const content = panel.querySelector(".screen-order-content"),
       qr = panel.querySelector('[data-screen-order-element="qr"]');
-    if (content && Number.isFinite(firstContentOrder)) content.style.order = String(firstContentOrder);
+    if (content && Number.isFinite(firstContentOrder))
+      content.style.order = String(firstContentOrder);
     if (qr) qr.style.order = String(elements.qr?.order ?? 5);
   }
 

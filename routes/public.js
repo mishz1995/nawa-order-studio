@@ -166,7 +166,8 @@ module.exports = function registerPublicRoutes({
     res.setHeader("Cache-Control", "no-store");
     const order = getDb().orders.find((o) => o.id === req.params.id);
     if (!order) return res.status(404).send("الطلب غير موجود");
-    if (!validScan(order.id, req.query.access)) return res.status(403).send("رمز المسح غير صالح أو منتهي");
+    if (!validScan(order.id, req.query.access))
+      return res.status(403).send("رمز المسح غير صالح أو منتهي");
     const shop = getDb().shops.find((s) => s.id === order.shopId);
     order.scanned = true;
     if (shop) shop.screenBannerUntil = Date.now() + 4500;
@@ -178,7 +179,8 @@ module.exports = function registerPublicRoutes({
     const order = getDb().orders.find((o) => o.id === req.params.id);
     if (!order || !order.scanned) return res.status(403).json({ error: "امسح رمز الطلب أولاً" });
     const sub = req.body?.subscription;
-    if (!pushReady) return res.status(503).json({ error: "إشعارات الويب غير مهيأة على الخادم بعد" });
+    if (!pushReady)
+      return res.status(503).json({ error: "إشعارات الويب غير مهيأة على الخادم بعد" });
     let endpoint;
     try {
       endpoint = new URL(sub?.endpoint);
@@ -218,11 +220,14 @@ module.exports = function registerPublicRoutes({
       (s) => s.slug === req.params.slug && s.active && !subscriptionExpired(s),
     );
     if (!shop) return res.status(404).json({ error: "المتجر غير متاح" });
-    if (!validScreen(shop, req.query.access)) return res.status(403).json({ error: "رابط الشاشة غير صالح" });
+    if (!validScreen(shop, req.query.access))
+      return res.status(403).json({ error: "رابط الشاشة غير صالح" });
     const active =
       Date.now() < (shop.screenBannerUntil || 0)
         ? null
-        : getDb().orders.find((o) => o.shopId === shop.id && o.status !== "completed" && !o.scanned);
+        : getDb().orders.find(
+            (o) => o.shopId === shop.id && o.status !== "completed" && !o.scanned,
+          );
     const screenShop = publicScreenShop(shop);
     if (req.query.design !== "1") {
       delete screenShop.bannerImage;
@@ -237,10 +242,13 @@ module.exports = function registerPublicRoutes({
             number: active.number,
             status: active.status,
             statusLabel: statusLabels[active.status],
-            qr: await QRCode.toDataURL(`${appBaseUrl()}/scan/${active.id}?access=${scanToken(active.id)}`, {
-              width: 240,
-              margin: 1,
-            }),
+            qr: await QRCode.toDataURL(
+              `${appBaseUrl()}/scan/${active.id}?access=${scanToken(active.id)}`,
+              {
+                width: 240,
+                margin: 1,
+              },
+            ),
           }
         : null,
     });
