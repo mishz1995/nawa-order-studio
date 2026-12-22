@@ -162,7 +162,8 @@ async function main() {
       "لوحة الأدمن",
     );
     await waitFor(
-      () => evaluate(`(() => {
+      () =>
+        evaluate(`(() => {
         const button = document.querySelector('#addShopBtn');
         const active = document.querySelector('.nav-item.active');
         return button && active && getComputedStyle(button).backgroundColor === getComputedStyle(active).backgroundColor
@@ -193,12 +194,23 @@ async function main() {
         const shadow = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.colors.borderShadow"]');
         shadow.value = '#123456'; shadow.dispatchEvent(new Event('input', {bubbles:true}));
       }
+      const editor = input.closest('.theme-group-editor');
+      const bulk = editor.querySelector('.theme-bulk-colors');
+      for (const key of ['text', 'muted', 'error'])
+        bulk.querySelector('[data-bulk-color-key="' + key + '"]').click();
+      bulk.querySelector('[data-bulk-color]').value = '#6789ab';
+      bulk.querySelector('[data-bulk-apply]').click();
+      if (!['text', 'muted', 'error'].every(key => editor.querySelector('[data-theme-path$=".colors.' + key + '"]').value === '#6789ab'))
+        throw Error('Bulk colors did not apply');
+      if (editor.querySelector('[data-theme-path$=".colors.textSecondary"]').value !== '#2468ac')
+        throw Error('Unselected color changed');
       document.querySelector('#saveAdminCustomization').click(); return true; })()`);
     await waitFor(
       () =>
         evaluate(`fetch('/api/admin/settings').then(r=>r.json()).then(d=> {
       const c=d.settings.adminThemeOverrides?.surfaces?.dashboard?.light?.colors;
-      return c && ['accent','sidebarText'].every(k=>c[k]==='#123456');
+      return c && ['accent','sidebarText'].every(k=>c[k]==='#123456')
+        && ['text','muted','error'].every(k=>c[k]==='#6789ab') && c.textSecondary === '#2468ac';
     })`),
       "حفظ مجموعة الألوان",
     );
@@ -227,7 +239,8 @@ async function main() {
       "ألوان شاشة المتجر",
     );
     await waitFor(
-      () => evaluate("document.querySelector('#shopForm')?.textContent.includes('شكل بطاقة العميل')"),
+      () =>
+        evaluate("document.querySelector('#shopForm')?.textContent.includes('شكل بطاقة العميل')"),
       "وضوح نصوص إعدادات المتجر",
     );
     await evaluate(`(() => { const input=document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]');

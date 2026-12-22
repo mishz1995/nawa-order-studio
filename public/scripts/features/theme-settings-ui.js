@@ -42,6 +42,29 @@ const themeTextAndSelectionColors = [
   ["selectionShadow", "لون ظل التحديد"],
 ];
 
+/** يتيح اختيار الألوان المستقلة وتطبيق لون واحد عليها داخل الوجهة والوضع الحاليين. */
+function bulkColorControls(palette) {
+  const fields = [...themeTextAndSelectionColors, ...themeStatusColors];
+  return `<details class="theme-group-extra theme-bulk-colors">
+    <summary>تعديل عدة ألوان معًا</summary>
+    <p>حدد الحقول المطلوبة، ثم اختر اللون واضغط تطبيق. تبقى بقية الحقول كما هي.</p>
+    <div class="theme-custom-grid">
+      ${fields
+        .map(
+          ([key, label]) => `<label class="check-option">
+        <input type="checkbox" data-bulk-color-key="${key}"> ${label}</label>`,
+        )
+        .join("")}
+    </div>
+    <div class="theme-bulk-actions">
+      <label class="theme-custom-control"><span>اللون المشترك</span>
+        <input type="color" data-bulk-color value="${esc(palette.text || "#000000")}"></label>
+      <button class="button soft" type="button" data-bulk-apply disabled>تطبيق على المحدد</button>
+      <output data-bulk-count aria-live="polite">0 محدد</output>
+    </div>
+  </details>`;
+}
+
 /** يبني ثلاثة حقول مرتبطة مع معاينة صغيرة، ويحفظ قيم الثيم القديمة حتى تعديل المجموعة. */
 function groupedThemeColors(
   surface,
@@ -113,6 +136,7 @@ function groupedThemeColors(
     <div class="theme-custom-grid">${groups}</div>
     <div class="theme-group-preview" aria-label="معاينة الألوان"><span class="theme-group-preview-sidebar"><b>القائمة</b><i>القسم النشط</i></span><span class="theme-group-preview-page"><b>خلفية الصفحة</b><i>بطاقة ولوحة</i><em>زر أساسي</em></span></div>
     <small class="theme-group-warning" hidden>قد يكون النص غير واضح. اختر ألوانًا أكثر تباينًا.</small>
+    ${bulkColorControls(palette)}
     <details class="theme-group-extra" open><summary>النصوص والتحديد والظل</summary>
       <div class="theme-custom-grid">${colorFields(themeTextAndSelectionColors)}${shadowFields}</div>
     </details>
@@ -121,6 +145,29 @@ function groupedThemeColors(
     </details>
   </div>`;
 }
+
+document.addEventListener("change", (event) => {
+  if (!event.target.matches?.("[data-bulk-color-key]")) return;
+  const bulk = event.target.closest(".theme-bulk-colors");
+  const count = bulk.querySelectorAll("[data-bulk-color-key]:checked").length;
+  bulk.querySelector("[data-bulk-apply]").disabled = count === 0;
+  bulk.querySelector("[data-bulk-count]").textContent = `${count} محدد`;
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-bulk-apply]");
+  if (!button) return;
+  const bulk = button.closest(".theme-bulk-colors");
+  const editor = bulk.closest(".theme-group-editor");
+  const color = bulk.querySelector("[data-bulk-color]").value;
+  for (const checkbox of bulk.querySelectorAll("[data-bulk-color-key]:checked")) {
+    const key = checkbox.dataset.bulkColorKey;
+    const field = editor.querySelector(`[data-theme-path$=".colors.${key}"]`);
+    if (!field) continue;
+    field.value = color;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+});
 
 function themeContrastRatio(first, second) {
   const luminance = (hex) => {

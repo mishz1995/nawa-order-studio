@@ -763,6 +763,20 @@ body.customer-page .ticket-store-logo img {
 .theme-group-extra summary {
   cursor: pointer;
 }
+.theme-bulk-colors > p {
+  color: var(--color-ink-2);
+  font-size: 13px;
+}
+.theme-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.theme-bulk-actions input[type="color"] {
+  width: 64px;
+}
 .theme-custom-toggles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
