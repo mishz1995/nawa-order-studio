@@ -217,6 +217,10 @@ async function main() {
         ),
       "ألوان شاشة المتجر",
     );
+    await waitFor(
+      () => evaluate("document.querySelector('#shopForm')?.textContent.includes('شكل بطاقة العميل')"),
+      "وضوح نصوص إعدادات المتجر",
+    );
     await evaluate(`(() => { const input=document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]');
       input.value='#345678'; input.dispatchEvent(new Event('input',{bubbles:true}));
       document.querySelector('#shopForm').requestSubmit(); return true; })()`);
