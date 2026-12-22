@@ -25,6 +25,7 @@ const themeColorGroups = [
 ];
 const themeStatusColors = [
   ["border", "الحدود"],
+  ["borderShadow", "لون ظل الحدود"],
   ["success", "النجاح"],
   ["warning", "التحذير"],
   ["error", "الخطأ"],
@@ -42,7 +43,13 @@ const themeTextAndSelectionColors = [
 ];
 
 /** يبني ثلاثة حقول مرتبطة مع معاينة صغيرة، ويحفظ قيم الثيم القديمة حتى تعديل المجموعة. */
-function groupedThemeColors(surface, mode, getColor, getSidebar = () => undefined) {
+function groupedThemeColors(
+  surface,
+  mode,
+  getColor,
+  getSidebar = () => undefined,
+  getBorders = () => undefined,
+) {
   const palette = Object.fromEntries(
     [
       ...themeColorGroups.flatMap((group) => group.keys),
@@ -72,6 +79,36 @@ function groupedThemeColors(surface, mode, getColor, getSidebar = () => undefine
       return `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" min="${min}" max="${max}" step="1" data-theme-path="surfaces.${surface}.${mode}.components.sidebar.${key}" data-theme-initial="${value}" value="${value}"></label>`;
     })
     .join("");
+  const borderPath = `surfaces.${surface}.${mode}.components.borders`;
+  const borderMode = getBorders("borderMode") ?? "line";
+  const borderFields =
+    `<label class="theme-custom-control"><span>طريقة الحدود</span>
+    <select class="input" data-theme-path="${borderPath}.borderMode" data-theme-initial="${borderMode}">
+      ${[
+        ["line", "خط"],
+        ["shadow", "ظل"],
+        ["both", "خط وظل"],
+      ]
+        .map(
+          ([value, label]) =>
+            `<option value="${value}" ${value === borderMode ? "selected" : ""}>${label}</option>`,
+        )
+        .join("")}
+    </select></label>` +
+    [
+      ["borderOpacity", "عتامة لون الحدود (%)", 0, 100],
+      ["borderShadowBlur", "تمويه ظل الحدود (px)", 0, 40],
+      ["borderShadowOpacity", "عتامة ظل الحدود (%)", 0, 100],
+    ]
+      .map(([key, label, min, max]) => {
+        const value =
+          getBorders(key) ??
+          { borderOpacity: 100, borderShadowBlur: 12, borderShadowOpacity: 20 }[key];
+        return `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number"
+        min="${min}" max="${max}" step="1" data-theme-path="${borderPath}.${key}"
+        data-theme-initial="${value}" value="${value}"></label>`;
+      })
+      .join("");
   return `<div class="theme-group-editor" data-palette="${esc(JSON.stringify(palette))}">
     <div class="theme-custom-grid">${groups}</div>
     <div class="theme-group-preview" aria-label="معاينة الألوان"><span class="theme-group-preview-sidebar"><b>القائمة</b><i>القسم النشط</i></span><span class="theme-group-preview-page"><b>خلفية الصفحة</b><i>بطاقة ولوحة</i><em>زر أساسي</em></span></div>
@@ -80,7 +117,7 @@ function groupedThemeColors(surface, mode, getColor, getSidebar = () => undefine
       <div class="theme-custom-grid">${colorFields(themeTextAndSelectionColors)}${shadowFields}</div>
     </details>
     <details class="theme-group-extra" open><summary>ألوان الحدود والحالات</summary>
-      <div class="theme-custom-grid">${colorFields(themeStatusColors)}</div>
+      <div class="theme-custom-grid">${colorFields(themeStatusColors)}${borderFields}</div>
     </details>
   </div>`;
 }
@@ -108,6 +145,17 @@ function paintThemeGroupPreview(editor) {
   editor.style.setProperty(
     "--group-selection-shadow",
     `0 0 ${Number(blur)}px color-mix(in srgb, ${palette.selectionShadow} ${Number(opacity)}%, transparent)`,
+  );
+  const borderValue = (key, fallback) =>
+    editor.querySelector(`[data-theme-path$=".${key}"]`)?.value ?? fallback;
+  const borderMode = borderValue("borderMode", "line");
+  editor.style.setProperty(
+    "--group-border",
+    `color-mix(in srgb, ${palette.border} ${borderMode === "shadow" ? 0 : Number(borderValue("borderOpacity", 100))}%, transparent)`,
+  );
+  editor.style.setProperty(
+    "--group-border-shadow",
+    `0 0 ${Number(borderValue("borderShadowBlur", 12))}px color-mix(in srgb, ${palette.borderShadow} ${borderMode === "line" ? 0 : Number(borderValue("borderShadowOpacity", 20))}%, transparent)`,
   );
   const warning = editor.querySelector(".theme-group-warning");
   if (warning)
@@ -176,12 +224,15 @@ function refreshThemeGroupPreviews(root, config, overrides = {}) {
     });
     editor.querySelectorAll("[data-theme-path]").forEach((input) => {
       const key = input.dataset.themePath.split(".").at(-1);
+      const component = input.dataset.themePath.includes(".components.borders.")
+        ? "borders"
+        : "sidebar";
       const value =
         input.type === "color"
           ? palette[key]
-          : (overrides.surfaces?.[surface]?.[mode]?.components?.sidebar?.[key] ??
-            overrides.components?.[surface]?.sidebar?.[mode]?.[key] ??
-            config.modes[mode].components.sidebar[key]);
+          : (overrides.surfaces?.[surface]?.[mode]?.components?.[component]?.[key] ??
+            overrides.components?.[surface]?.[component]?.[mode]?.[key] ??
+            config.modes[mode].components[component][key]);
       if (value === undefined) return;
       input.value = value;
       input.dataset.themeInitial = String(value);
@@ -219,6 +270,10 @@ function shopCustomizationFields(shop = {}) {
         overrides.surfaces?.[surface]?.[mode]?.components?.sidebar?.[key] ??
         overrides.components?.[surface]?.sidebar?.[mode]?.[key] ??
         theme?.modes?.[mode]?.components?.sidebar?.[key],
+      (key) =>
+        overrides.surfaces?.[surface]?.[mode]?.components?.borders?.[key] ??
+        overrides.components?.[surface]?.borders?.[mode]?.[key] ??
+        theme?.modes?.[mode]?.components?.borders?.[key],
     );
   const numberField = (path, label, value, min, max) =>
     `<label class="theme-custom-control"><span>${label}</span><input class="input" type="number" data-theme-path="${path}" data-theme-initial="${esc(value)}" value="${esc(value)}" min="${min}" max="${max}" step="1"></label>`;
@@ -355,7 +410,14 @@ function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces =
       const isModeSpecific =
         current.includes("colors") ||
         ["textColor", "backgroundColor"].includes(current.at(-1)) ||
-        ["selectionShadowBlur", "selectionShadowOpacity"].includes(current.at(-1)) ||
+        [
+          "selectionShadowBlur",
+          "selectionShadowOpacity",
+          "borderMode",
+          "borderOpacity",
+          "borderShadowBlur",
+          "borderShadowOpacity",
+        ].includes(current.at(-1)) ||
         (current.includes("qr") && current.at(-1) === "background");
       if (lightIndex >= 0 && !isModeSpecific) {
         const dark = [...current];
@@ -410,6 +472,10 @@ function adminCustomizationFields(settings = {}) {
         overrides.surfaces?.[surface]?.[mode]?.components?.sidebar?.[key] ??
         overrides.components?.[surface]?.sidebar?.[mode]?.[key] ??
         theme.modes[mode].components.sidebar[key],
+      (key) =>
+        overrides.surfaces?.[surface]?.[mode]?.components?.borders?.[key] ??
+        overrides.components?.[surface]?.borders?.[mode]?.[key] ??
+        theme.modes[mode].components.borders[key],
     );
   const number = (key, label, min, max, fallback) => {
     const value =

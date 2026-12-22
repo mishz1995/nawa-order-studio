@@ -87,6 +87,7 @@
       selection: palette.accent,
       selectionText: palette.accentText,
       selectionShadow: palette.accent,
+      borderShadow: palette.text,
     },
     typography: {
       bodyFont: "thmanyah-sans",
@@ -167,6 +168,12 @@
         padding: 18,
         selectionShadowBlur: 0,
         selectionShadowOpacity: 25,
+      },
+      borders: {
+        borderMode: "line",
+        borderOpacity: 100,
+        borderShadowBlur: 12,
+        borderShadowOpacity: 20,
       },
       table: { rowHeight: 48, borderWidth: 1, density: "normal" },
       modal: {
@@ -418,6 +425,7 @@
       palette.selection ??= palette.accent;
       palette.selectionText ??= palette.accentText;
       palette.selectionShadow ??= palette.accent;
+      palette.borderShadow ??= palette.text;
     }
   }
   const deepFreeze = (value) => {
@@ -449,6 +457,7 @@
     ["card", "البطاقات"],
     ["input", "حقول الإدخال"],
     ["sidebar", "القائمة الجانبية"],
+    ["borders", "حدود العناصر وظلالها"],
     ["table", "الجداول"],
     ["modal", "النوافذ"],
     ["notification", "التنبيهات"],
@@ -466,6 +475,7 @@
     order: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"],
     align: ["start", "center", "end"],
     shadow: ["none", "soft", "medium"],
+    borderMode: ["line", "shadow", "both"],
     density: ["compact", "normal", "comfortable"],
     entry: ["none", "fade", "fade-up", "slide"],
     status: ["none", "fade", "slide"],
@@ -518,6 +528,9 @@
     marginTop: [0, 64],
     selectionShadowBlur: [0, 40],
     selectionShadowOpacity: [0, 100],
+    borderOpacity: [0, 100],
+    borderShadowBlur: [0, 40],
+    borderShadowOpacity: [0, 100],
   };
   const fonts = [
     "system",
@@ -741,7 +754,8 @@
       status = components.orderStatus || {},
       progress = components.progress || {},
       banner = components.banner || {},
-      qr = components.qr || {};
+      qr = components.qr || {},
+      borders = components.borders || {};
     const fontStack = (id) => {
       if (id === "thmanyah-sans") return '"Thmanyah Sans", system-ui, sans-serif';
       if (id === "thmanyah-serif-display") return '"Thmanyah Serif Display", Georgia, serif';
@@ -764,7 +778,8 @@
       "--color-ink-2": colors.textSecondary,
       "--color-text": colors.text,
       "--color-muted": colors.muted,
-      "--color-rule": colors.border,
+      "--color-rule": `color-mix(in srgb, ${colors.border} ${borders.borderMode === "shadow" ? 0 : (borders.borderOpacity ?? 100)}%, transparent)`,
+      "--theme-border-shadow": `0 0 ${borders.borderShadowBlur ?? 12}px color-mix(in srgb, ${colors.borderShadow || colors.text} ${borders.borderMode === "line" ? 0 : (borders.borderShadowOpacity ?? 20)}%, transparent)`,
       "--color-rule-2": colors.border,
       "--color-accent": colors.accent,
       "--color-sidebar-active": colors.sidebarActive || colors.accent,
@@ -788,7 +803,7 @@
       "--customer-card-surface": colors.card,
       "--customer-card-text": colors.text,
       "--customer-card-accent": colors.accent,
-      "--customer-card-border": colors.border,
+      "--customer-card-border": "var(--color-rule)",
       "--customer-card-panel": colors.panel,
       "--color-success": colors.success,
       "--color-warning": colors.warning,
@@ -992,6 +1007,12 @@
           : card.shadow === "medium"
             ? "0 12px 28px rgb(20 24 18 / .12)"
             : "0 4px 14px rgb(20 24 18 / .07)",
+      "--theme-card-shadow-layer":
+        card.shadow === "none"
+          ? "0 0 0 transparent"
+          : card.shadow === "medium"
+            ? "0 12px 28px rgb(20 24 18 / .12)"
+            : "0 4px 14px rgb(20 24 18 / .07)",
       "--theme-background-image": assets.background ? `url("${assets.background}")` : "none",
       "--theme-banner-image": assets.banner ? `url("${assets.banner}")` : "none",
       "--theme-card-background": assets.cardBackground ? `url("${assets.cardBackground}")` : "none",
@@ -1000,6 +1021,7 @@
     variables["--theme-logo-dark"] = assets.logoDark ? `url("${assets.logoDark}")` : "none";
     variables["--theme-store-icon"] = assets.storeIcon ? `url("${assets.storeIcon}")` : "none";
     target.dataset.themeMode = modeName;
+    target.dataset.borderMode = borders.borderMode || "line";
     target.dataset.sidebarPosition = layout.sidebarPosition;
     target.dataset.showLogo = String(layout.showLogo);
     target.dataset.showStoreName = String(layout.showStoreName);

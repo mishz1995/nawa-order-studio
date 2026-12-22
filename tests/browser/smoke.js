@@ -176,6 +176,14 @@ async function main() {
     await evaluate(`(() => { const input = document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]');
       input.value = '#123456'; input.dispatchEvent(new Event('input', {bubbles:true}));
       if (input.closest('.theme-group-editor').style.getPropertyValue('--group-accent') !== '#123456') throw Error('Preview mismatch');
+      for (const mode of ['light','dark']) {
+        const secondary = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.colors.textSecondary"]');
+        secondary.value = '#2468ac'; secondary.dispatchEvent(new Event('input', {bubbles:true}));
+        const border = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.components.borders.borderMode"]');
+        border.value = 'shadow'; border.dispatchEvent(new Event('input', {bubbles:true}));
+        const shadow = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.colors.borderShadow"]');
+        shadow.value = '#123456'; shadow.dispatchEvent(new Event('input', {bubbles:true}));
+      }
       document.querySelector('#saveAdminCustomization').click(); return true; })()`);
     await waitFor(
       () =>
@@ -184,6 +192,20 @@ async function main() {
       return c && ['accent','sidebarText'].every(k=>c[k]==='#123456');
     })`),
       "حفظ مجموعة الألوان",
+    );
+    await waitFor(
+      () =>
+        evaluate(
+          `getComputedStyle(document.querySelector('.topline .eyebrow')).color === 'rgb(36, 104, 172)'`,
+        ),
+      "لون مساحة الأدمن يتبع النص الثانوي",
+    );
+    await waitFor(
+      () =>
+        evaluate(
+          "document.documentElement.dataset.borderMode === 'shadow' && getComputedStyle(document.documentElement).getPropertyValue('--theme-border-shadow').includes('#123456')",
+        ),
+      "حفظ ظل الحدود",
     );
     await evaluate("document.querySelector('[data-page=home]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('[data-edit]')"), "قائمة المتاجر");
@@ -205,6 +227,10 @@ async function main() {
       return c && ['backgroundSubtle','card','panel','sidebar'].every(k=>c[k]==='#345678');
     })`),
       "حفظ ألوان المتجر المستقلة",
+    );
+    await waitFor(
+      () => evaluate("!document.querySelector('#shopForm')"),
+      "إغلاق نموذج المتجر بعد الحفظ",
     );
     await evaluate("document.querySelector('[data-page=commerce]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('#commercePlanForm')"), "لوحة الباقات");

@@ -414,6 +414,53 @@ body[data-theme-motion="false"] *::after {
 .nav-item.active {
   box-shadow: var(--selection-shadow, none);
 }
+
+/* يمكن تحويل حدود عناصر الواجهة المشتركة إلى ظلال من إعدادات الثيم. */
+[data-border-mode="shadow"]
+  :is(
+    .panel,
+    .stat,
+    .card,
+    .input,
+    .button,
+    .mini-button,
+    .icon-button,
+    .order-card,
+    .customer-ticket
+  ),
+[data-border-mode="both"]
+  :is(
+    .panel,
+    .stat,
+    .card,
+    .input,
+    .button,
+    .mini-button,
+    .icon-button,
+    .order-card,
+    .customer-ticket
+  ) {
+  box-shadow: var(--theme-border-shadow, 0 0 0 transparent);
+}
+[data-border-mode="shadow"]
+  :is(
+    .panel,
+    .stat,
+    .card,
+    .input,
+    .button,
+    .mini-button,
+    .icon-button,
+    .order-card,
+    .customer-ticket
+  ) {
+  border-color: transparent;
+}
+[data-border-mode="shadow"] :is(.panel, .stat, .card, .customer-ticket),
+[data-border-mode="both"] :is(.panel, .stat, .card, .customer-ticket) {
+  box-shadow:
+    var(--theme-border-shadow, 0 0 0 transparent), var(--theme-card-shadow-layer, 0 0 0 transparent);
+}
 body.customer-page .customer-ticket--09,
 body.customer-page .customer-card--09 {
   background-image: var(--customer-card-art, none);
@@ -659,8 +706,9 @@ body.customer-page .ticket-store-logo img {
   display: grid;
   grid-template-columns: minmax(80px, 1fr) minmax(0, 3fr);
   overflow: hidden;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--group-border, var(--color-rule));
   border-radius: 10px;
+  box-shadow: var(--group-border-shadow, none);
 }
 .theme-group-preview-sidebar,
 .theme-group-preview-page {

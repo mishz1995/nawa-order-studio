@@ -158,7 +158,7 @@ a {
   font-size: 10px;
   letter-spacing: 0;
   font-weight: 700;
-  color: var(--color-cotton);
+  color: var(--color-ink-2, var(--color-ink));
   text-transform: none;
 }
 .page-title {
