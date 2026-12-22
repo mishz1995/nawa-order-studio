@@ -415,6 +415,14 @@ body[data-theme-motion="false"] *::after {
   box-shadow: var(--selection-shadow, none);
 }
 
+/* يتبع زر إضافة متجر ألوان القسم المحدد في القائمة الجانبية. */
+#addShopBtn,
+#addShopBtn:hover,
+#addShopBtn:active {
+  background: var(--color-sidebar-active, var(--color-accent));
+  color: var(--color-sidebar-active-text, var(--color-accent-ink));
+}
+
 /* يمكن تحويل حدود عناصر الواجهة المشتركة إلى ظلال من إعدادات الثيم. */
 [data-border-mode="shadow"]
   :is(

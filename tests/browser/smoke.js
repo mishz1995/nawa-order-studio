@@ -161,6 +161,15 @@ async function main() {
       () => evaluate("!!document.querySelector('[data-page=settings]')"),
       "لوحة الأدمن",
     );
+    await waitFor(
+      () => evaluate(`(() => {
+        const button = document.querySelector('#addShopBtn');
+        const active = document.querySelector('.nav-item.active');
+        return button && active && getComputedStyle(button).backgroundColor === getComputedStyle(active).backgroundColor
+          && getComputedStyle(button).color === getComputedStyle(active).color;
+      })()`),
+      "ألوان زر إضافة متجر تتبع القسم المحدد",
+    );
     await evaluate("document.querySelector('[data-page=settings]').click(); true");
     await waitFor(
       () => evaluate("document.querySelector('#pageTitle')?.textContent.includes('إعدادات')"),
