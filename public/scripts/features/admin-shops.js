@@ -116,7 +116,8 @@ async function shopModal(shop = null) {
         (theme) =>
           `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}" data-theme-choice-id="${esc(theme.id)}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${themeSwatches(theme)}</span><strong>${esc(theme.name)}</strong></label>`,
       )
-      .join(""),
+      .join("") + (editing && !currentSavedTheme && !baseThemeChoice
+        ? '<input type="radio" name="theme" value="stap-default" checked hidden><small>المظهر السابق محفوظ لهذا المتجر.</small>' : ""),
     sections = shop?.visibleSections || ["home", "cashier", "menu", "design"],
     defaultExpiry = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
     subscriptionEndDate = shop?.subscriptionEndDate || (!editing ? defaultExpiry : "");

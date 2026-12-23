@@ -96,19 +96,40 @@ module.exports = function registerAdminRoutes({
   });
 
   app.delete("/api/admin/themes/:id", requireLogin, requireAdmin, async (req, res) => {
+    const settings = getDb().settings;
+    if (req.params.id === "stap-default") {
+      const themes = settings.savedThemes || [];
+      if (settings.classicThemeRemoved) return res.status(404).json({ error: "الثيم غير موجود في القائمة" });
+      const fallback = themes.find((theme) => theme.id === settings.defaultSavedThemeId) || themes[0];
+      if (!fallback) return res.status(409).json({ error: "أنشئ ثيمًا بديلًا أولًا" });
+      settings.classicThemeRemoved = true;
+      if (!settings.defaultSavedThemeId || settings.defaultSavedThemeId === "stap-default")
+        settings.defaultSavedThemeId = fallback.id;
+      if (!settings.adminSavedThemeId && settings.adminTheme === "stap-default") {
+        settings.adminTheme = fallback.baseTheme;
+        settings.adminSavedThemeId = fallback.id;
+        settings.adminThemeOverrides = structuredClone(fallback.themeOverrides || {});
+      }
+      // يبقى الأساس الداخلي لتوافق الثيمات والمتاجر القديمة مع إعداداتها.
+      await saveDb();
+      return res.json({ ok: true, deletedId: "stap-default", themes });
+    }
     const themes = getDb().settings.savedThemes || [],
       index = themes.findIndex((theme) => theme.id === req.params.id);
     if (index < 0) return res.status(404).json({ error: "الثيم المحفوظ غير موجود" });
+    if (settings.classicThemeRemoved && themes.length <= 1)
+      return res.status(409).json({ error: "احتفظ بثيم واحد على الأقل أو أنشئ بديلًا أولًا" });
     const [deleted] = themes.splice(index, 1);
     // المتاجر تحتفظ بنسخة من إعداداتها؛ نحذف فقط ارتباطها بالقالب المحفوظ.
     for (const shop of getDb().shops) if (shop.savedThemeId === deleted.id) shop.savedThemeId = "";
     if (getDb().settings.adminSavedThemeId === deleted.id) {
-      getDb().settings.adminSavedThemeId = "";
-      getDb().settings.adminTheme = "stap-default";
-      getDb().settings.adminThemeOverrides = {};
+      const replacement = settings.classicThemeRemoved ? themes[0] : null;
+      settings.adminSavedThemeId = replacement?.id || "";
+      settings.adminTheme = replacement?.baseTheme || "stap-default";
+      settings.adminThemeOverrides = structuredClone(replacement?.themeOverrides || {});
     }
     if (getDb().settings.defaultSavedThemeId === deleted.id)
-      getDb().settings.defaultSavedThemeId = "stap-default";
+      getDb().settings.defaultSavedThemeId = settings.classicThemeRemoved ? themes[0].id : "stap-default";
     await saveDb();
     res.json({ ok: true, deletedId: deleted.id, themes });
   });

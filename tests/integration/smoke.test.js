@@ -490,6 +490,17 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
     username: "test-admin",
     password,
   });
+  const replacementTheme = await request("/api/admin/themes", "POST", {
+    name: "ثيم بديل", baseTheme: "stap-default", themeOverrides: {}, customerCardStyle: "split",
+  }, admin.cookie);
+  assert.equal(replacementTheme.status, 201);
+  const removeClassic = await request("/api/admin/themes/stap-default", "DELETE", undefined, admin.cookie);
+  assert.equal(removeClassic.status, 200);
+  const catalog = await request("/api/admin/store-themes", "GET", undefined, admin.cookie);
+  assert.ok(!catalog.data.themes.some((theme) => theme.id === "stap-default"));
+  const afterClassic = await request("/api/admin/settings", "GET", undefined, admin.cookie);
+  assert.equal(afterClassic.data.settings.defaultSavedThemeId, replacementTheme.data.theme.id);
+  assert.equal((await request(`/api/admin/themes/${replacementTheme.data.theme.id}`, "DELETE", undefined, admin.cookie)).status, 409);
   const setup = await request(
     "/api/admin/2fa/setup",
     "POST",

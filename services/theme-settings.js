@@ -49,7 +49,9 @@ module.exports = function createThemeSettings({ ThemeSystem, cleanText, safeImag
   const fixedThemeById = (id) => ThemeSystem.FIXED_THEMES.find((theme) => theme.id === id) || null;
   const resolveFixedThemeId = (id) => (fixedThemeById(id) ? id : "stap-default");
   const publicThemeCatalog = () =>
-    ThemeSystem.FIXED_THEMES.map(({ id, name, config }) => ({
+    ThemeSystem.FIXED_THEMES.filter(({ id }) =>
+      id !== "stap-default" || !getDb().settings.classicThemeRemoved,
+    ).map(({ id, name, config }) => ({
       id,
       name,
       protected: true,

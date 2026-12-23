@@ -195,19 +195,17 @@ async function adminSettingsView(user) {
     const name = document.getElementById("unifiedThemeName").value.trim();
     if (name.length < 2) return toast("اكتب اسمًا للثيم من حرفين على الأقل");
     const overrides = collectShopThemeOverrides(customization, settings.adminThemeOverrides || {}, false);
+    applyUnifiedThemeFields(customization, overrides, true);
+    const button = document.getElementById("saveUnifiedTheme");
+    button.disabled = true;
     try {
-      const saved = await api("/api/admin/themes", {
+      await api("/api/admin/themes", {
         method: "POST", body: json({ name, baseTheme: settings.adminTheme, themeOverrides: overrides, customerCardStyle: "split" }),
       });
-      await api("/api/admin/settings", {
-        method: "PATCH", body: json({ adminTheme: settings.adminTheme, adminSavedThemeId: saved.theme.id, adminThemeOverrides: overrides }),
-      });
-      window.adminThemeOverrides = overrides;
-      window.globalModalOverrides = overrides.components?.dashboard?.modal || {};
-      applyAdminTheme();
-      toast("تم حفظ الثيم وتطبيقه على لوحة الأدمن");
+      toast("تم إنشاء الثيم. يمكنك اختياره من قائمة الثيمات المحفوظة.");
       await adminSettingsView(user);
     } catch (error) { toast(error.message); }
+    finally { button.disabled = false; }
   };
   initializeThemeGroupPreviews(document);
   document.querySelectorAll('.theme-customizer input[type="range"]').forEach((input) => {
@@ -263,16 +261,19 @@ async function adminSettingsView(user) {
   );
   adminThemeForm.querySelector('button[type="submit"]').insertAdjacentHTML(
     "afterend",
-    `<button class="button soft del" type="button" id="deleteAdminSavedTheme" ${currentSavedTheme ? "" : "disabled"}>حذف الثيم المحدد نهائيًا</button>`,
+    `<button class="button soft del" type="button" id="deleteAdminSavedTheme" ${currentSavedTheme || savedThemes.length ? "" : "disabled"}>حذف الثيم المحدد نهائيًا</button>`,
   );
   const deleteThemeButton = document.getElementById("deleteAdminSavedTheme");
   deleteThemeButton.onclick = async () => {
     const id = adminThemeForm.elements.namedItem("adminTheme").value;
-    const theme = savedThemes.find((entry) => entry.id === id);
+    const theme = savedThemes.find((entry) => entry.id === id) ||
+      (id === "stap-default" && savedThemes.length ? { id, name: "ستيب كلاسيك" } : null);
     if (!theme || !confirm(`حذف ثيم «${theme.name}» نهائيًا؟ لا يمكن استعادته. تبقى إعدادات المتاجر المطبقة عليها محفوظة.`)) return;
     deleteThemeButton.disabled = true;
     try {
       await api(`/api/admin/themes/${encodeURIComponent(theme.id)}`, { method: "DELETE" });
+      const catalog = await api("/api/admin/store-themes");
+      setThemeCatalog(catalog.themes);
       toast("تم حذف الثيم نهائيًا");
       await adminSettingsView(user);
     } catch (error) {
@@ -282,7 +283,8 @@ async function adminSettingsView(user) {
   };
   adminThemeForm.addEventListener("change", (event) => {
     if (event.target.name !== "adminTheme") return;
-    deleteThemeButton.disabled = !savedThemes.some((theme) => theme.id === event.target.value);
+    deleteThemeButton.disabled = !(savedThemes.some((theme) => theme.id === event.target.value) ||
+      (event.target.value === "stap-default" && savedThemes.length));
     adminThemeForm.elements.platformDefault.checked = event.target.value === defaultThemeId;
     adminThemeForm
       .querySelectorAll(".fixed-theme-choice")
