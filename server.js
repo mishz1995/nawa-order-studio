@@ -427,7 +427,7 @@ async function start() {
   });
   if (changed || (redisUrl && !remote)) await saveDb();
   const port = config.port;
-  httpServer = app.listen(port, "0.0.0.0", () =>
+  httpServer = app.listen(port, process.env.HOST || "0.0.0.0", () =>
     console.log(`STEP جاهز على http://localhost:${port}`),
   );
   httpServer.on("error", (error) => {

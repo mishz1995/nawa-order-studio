@@ -201,14 +201,16 @@ h3,
   border: 1px solid var(--color-rule);
 }
 .mini-button {
-  color: var(--color-ink-2);
-  border-color: var(--color-rule);
-  background: color-mix(in srgb, var(--color-paper-3) 88%, var(--color-accent));
+  color: var(--color-action-text, var(--color-ink-2));
+  border: 1px solid var(--color-action-border, var(--color-rule));
+  background: var(--color-action-bg, var(--color-paper-3));
 }
 .mini-button:hover {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-action-hover-bg, var(--color-paper-2));
+  color: var(--color-action-hover-text, var(--color-ink));
 }
+.mini-button.del,
+.mini-button.del:hover { color: var(--color-error); }
 .input,
 select.input,
 textarea.input {
@@ -269,8 +271,13 @@ textarea.input {
 }
 .screen-order > img {
   width: min(36vw, var(--component-qr-size, 240px));
-  padding: var(--component-qr-padding, 10px);
-  border-radius: var(--component-qr-radius, 12px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--component-card-radius, 14px);
+  box-shadow: none;
+}
+.screen-order .screen-order-content :is(.eyebrow, h1, p) {
+  color: var(--screen-order-text, inherit);
 }
 .progress-step {
   border-top-width: var(--component-progress-line-width, 2px);
@@ -299,6 +306,30 @@ textarea.input {
   background-size: cover;
   background-position: center;
 }
+/* عنوان المتجر والترحيب يشتركان في محور واحد على جميع الشاشات. */
+.screen-page .signage-banner .banner-inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-self: center;
+}
+.screen-page .signage-banner .banner-inner > * {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+.screen-page .signage {
+  border: 0;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 20%);
+}
+.screen-page .signage-head {
+  border-bottom: 0;
+}
+.screen-page .signage-banner::before,
+.screen-page .signage-banner::after { display: none; }
 .signage-banner:before,
 .customer-photo-shade {
   opacity: var(--component-banner-overlay, 20%);
@@ -415,13 +446,10 @@ body[data-theme-motion="false"] *::after {
   box-shadow: var(--selection-shadow, none);
 }
 
-/* يتبع زر إضافة متجر ألوان القسم المحدد في القائمة الجانبية. */
-#addShopBtn,
-#addShopBtn:hover,
-#addShopBtn:active {
-  background: var(--color-sidebar-active, var(--color-accent));
-  color: var(--color-sidebar-active-text, var(--color-accent-ink));
-}
+/* الأدوار النصية المشتركة في البطاقات والقائمة، مع الحفاظ على تباين القائمة. */
+.rail .nav-item:not(.active):not(:hover) { color: var(--color-sidebar-text); }
+.stat-label, .section-sub, .eyebrow { color: var(--color-ink-2); }
+.stat-note, .input::placeholder { color: var(--color-muted); }
 
 /* يمكن تحويل حدود عناصر الواجهة المشتركة إلى ظلال من إعدادات الثيم. */
 [data-border-mode="shadow"]
@@ -460,9 +488,17 @@ body[data-theme-motion="false"] *::after {
     .mini-button,
     .icon-button,
     .order-card,
-    .customer-ticket
+    .customer-ticket,
+    .modal,
+    .simple-theme-group,
+    .shop-admin-table-wrap,
+    select,
+    textarea
   ) {
   border-color: transparent;
+}
+[data-border-mode="shadow"] :is(.modal, .simple-theme-group, .shop-admin-table-wrap, select, textarea) {
+  box-shadow: var(--theme-border-shadow, 0 0 0 transparent);
 }
 [data-border-mode="shadow"] :is(.panel, .stat, .card, .customer-ticket),
 [data-border-mode="both"] :is(.panel, .stat, .card, .customer-ticket) {
@@ -487,13 +523,6 @@ body.customer-page .customer-card--09 .customer-ticket-status {
   background-position: center;
 }
 
-/* زر إنشاء الطلب يتبع ألوان الخيار النشط في قائمة المتجر. */
-#createOrderBtn,
-#emptyCreateOrder {
-  background: var(--color-sidebar-active, var(--color-accent));
-  color: var(--color-sidebar-active-text, var(--color-accent-ink));
-  border-color: transparent;
-}
 body.customer-page .customer-ticket--09 .customer-ticket-info,
 body.customer-page .customer-card--09 .customer-ticket-info {
   background-image:
@@ -971,11 +1000,39 @@ body.customer-page .ticket-store-logo img {
     content: none;
   }
 }
+/* أسطح صفحة إدارة الطلبات هادئة وتتبع ألوان الثيم. */
+body[data-store-page="home"] .quick-links-area {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+body[data-store-page="home"] .shell :is(.completed-orders, .quick-links-panel, .subscription-notice, .order-card, .panel, .button, .mini-button, .icon-button) {
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 7%);
+}
+body[data-store-page="home"] .shell .quick-links-area {
+  padding: 0;
+}
+body[data-store-page="home"] .shell :is(button, a):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 .ui-icon {
   display: inline-block;
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
+}
+#appearanceBtn {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 7%);
 }
 
 button:has(.ui-icon),

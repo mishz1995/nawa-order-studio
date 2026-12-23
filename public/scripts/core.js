@@ -146,8 +146,45 @@ function themeLabel(id) {
     "ستيب كلاسيك · Stap Classic"
   );
 }
+/** ألوان عينة الثيم من الإعدادات نفسها المستخدمة في عرض لوحة العمل. */
+function themeSwatches(theme) {
+  const system = window.ThemeSystem;
+  const base = system.FIXED_THEMES.find((entry) => entry.id === (theme.baseTheme || theme.id));
+  const colors = system.resolve(system.DEFAULT_THEME, base?.config, theme.themeOverrides || {}, "dashboard", "", "light").colors;
+  return [colors.background, colors.accent, colors.panel, colors.text]
+    .filter((color) => /^#[0-9a-f]{6}$/i.test(color || ""))
+    .map((color) => `<i style="--theme-swatch:${color}" aria-hidden="true"></i>`)
+    .join("");
+}
 function isKnownTheme(id) {
   return window.themeCatalog?.some((theme) => theme.id === id) || false;
+}
+/** يخص تفضيل العرض هذا المتصفح فقط، وتظل ألوان الثيم محفوظة كما هي. */
+let workspaceAppearanceMemory = null;
+function workspaceAppearance() {
+  if (workspaceAppearanceMemory) return workspaceAppearanceMemory;
+  try {
+    const mode = localStorage.getItem("step-workspace-appearance");
+    return mode === "light" || mode === "dark" ? mode : null;
+  } catch { return null; }
+}
+function syncAppearanceButton(mode) {
+  const button = document.getElementById("appearanceBtn");
+  if (!button) return;
+  const next = mode === "dark" ? "light" : "dark";
+  const label = next === "dark" ? "التبديل للوضع الليلي" : "التبديل للوضع النهاري";
+  button.innerHTML = window.StepIcons.svg(next === "dark" ? "moon" : "sun", 20);
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+function toggleWorkspaceAppearance() {
+  const mode = document.documentElement.dataset.themeMode === "dark" ? "light" : "dark";
+  workspaceAppearanceMemory = mode;
+  try { localStorage.setItem("step-workspace-appearance", mode); } catch { /* التخزين غير متاح */ }
+  if (window.activeCentralTheme) {
+    const { data, surface } = window.activeCentralTheme;
+    applyCentralTheme(data, surface);
+  }
 }
 function applyCentralTheme(data, surface = "dashboard") {
   if (!data || !window.ThemeSystem) return;
@@ -165,7 +202,8 @@ function applyCentralTheme(data, surface = "dashboard") {
   const assigned = data.assignedTheme || data;
   const overrides = JSON.parse(JSON.stringify(data.overrides || {}));
   const sharedModal = window.globalModalOverrides || {};
-  if (Object.keys(sharedModal).length) {
+  // إعدادات نوافذ الأدمن لا تنتقل إلى واجهات المتاجر والعملاء.
+  if (!data.target && ["dashboard", "login"].includes(surface) && Object.keys(sharedModal).length) {
     overrides.components ||= {};
     for (const [surfaceId] of window.ThemeSystem.SURFACES) {
       const current = overrides.components[surfaceId]?.modal || {};
@@ -182,6 +220,7 @@ function applyCentralTheme(data, surface = "dashboard") {
     }
   }
   const appearance =
+    (window.currentUser ? workspaceAppearance() : null) ||
     overrides.appearance || assigned.appearance || data.defaultTheme?.appearance || "system";
   const dark =
     appearance === "dark" ||
@@ -259,6 +298,7 @@ function applyCentralTheme(data, surface = "dashboard") {
     link.href = iconHref;
   }
   document.documentElement.dataset.themeMode = mode;
+  syncAppearanceButton(mode);
 }
 function applyStoreTheme(theme, definition, surface = "dashboard") {
   if (window.themeData) applyCentralTheme(window.themeData, surface);

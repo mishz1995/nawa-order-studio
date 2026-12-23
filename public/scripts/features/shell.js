@@ -59,10 +59,10 @@ function brand(admin = false) {
 function shell(user, active = "home", body = "") {
   const admin = user.role === "admin";
   const storeNav = [
-    ["home", "list", "الطلبات"],
-    ["cashier", "package", "إدخال الكاشير"],
-    ["menu", "coffee", "قائمة الأصناف"],
-    ["design", "brush", "تصميم المتجر"],
+    ["home", "clipboard", "الطلبات"],
+    ["cashier", "receipt", "إدخال الكاشير"],
+    ["menu", "list", "قائمة الأصناف"],
+    ["design", "sliders", "تصميم المتجر"],
   ];
   const nav = admin
     ? [
@@ -145,12 +145,14 @@ function shell(user, active = "home", body = "") {
     : user.name || user.username;
   const shopScope =
     !admin && window.storeInfo?.slug ? ` data-shop-slug="${esc(window.storeInfo.slug)}"` : "";
-  app.innerHTML = `<div class="shell"${shopScope}><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${window.StepIcons.svg(ico, 20)}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions">${!admin && active === "cashier" ? `<button class="button soft cashier-home-button" type="button" data-page="home">${window.StepIcons.svg("arrow-right", 18)} الشاشة الرئيسية</button>` : ""}<button class="icon-button" id="refreshBtn" aria-label="تحديث">${window.StepIcons.svg("refresh", 20)}</button>${admin ? `<div class="profile"><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn"><span>${window.StepIcons.svg("logout", 16)}</span> خروج</button></div></header><section id="view">${body}</section></main></div>`;
+  app.innerHTML = `<div class="shell"${shopScope}><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${window.StepIcons.svg(ico, 20)}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions">${!admin && active === "cashier" ? `<button class="button soft cashier-home-button" type="button" data-page="home">${window.StepIcons.svg("arrow-right", 18)} الشاشة الرئيسية</button>` : ""}<button class="icon-button" type="button" id="appearanceBtn" aria-label="تغيير وضع العرض"></button>${admin ? `<div class="profile"><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn"><span>${window.StepIcons.svg("logout", 16)}</span> خروج</button></div></header><section id="view">${body}</section></main></div>`;
   document.getElementById("logoutBtn").onclick = async () => {
     await api("/api/auth/logout", { method: "POST" });
     location.href = "/";
   };
-  document.getElementById("refreshBtn").onclick = () => location.reload();
+  const appearanceButton = document.getElementById("appearanceBtn");
+  syncAppearanceButton(document.documentElement.dataset.themeMode);
+  appearanceButton.onclick = toggleWorkspaceAppearance;
   app
     .querySelectorAll("[data-page]")
     .forEach(

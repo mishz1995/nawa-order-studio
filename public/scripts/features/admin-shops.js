@@ -114,18 +114,7 @@ async function shopModal(shop = null) {
       .filter(Boolean)
       .map(
         (theme) =>
-          `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}" data-theme-choice-id="${esc(theme.id)}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${(
-            theme.previewColors ||
-            (() => {
-              const colors =
-                window.ThemeSystem.FIXED_THEMES.find(
-                  (entry) => entry.id === (theme.baseTheme || theme.id),
-                )?.config?.modes.light.colors || {};
-              return [colors.background, colors.accent, colors.panel, colors.text];
-            })()
-          )
-            .map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`)
-            .join("")}</span><strong>${esc(theme.name)}</strong></label>`,
+          `<label class="fixed-theme-choice ${theme.id === selectedThemeId ? "selected" : ""}" data-theme-choice-id="${esc(theme.id)}"><input type="radio" name="theme" value="${esc(theme.id)}" ${theme.id === selectedThemeId ? "checked" : ""} required><span class="fixed-theme-swatches">${themeSwatches(theme)}</span><strong>${esc(theme.name)}</strong></label>`,
       )
       .join(""),
     sections = shop?.visibleSections || ["home", "cashier", "menu", "design"],
@@ -153,19 +142,16 @@ async function shopModal(shop = null) {
   loadingForm.addEventListener("submit", (event) => {
     if (loadingForm.dataset.ready !== "true") event.preventDefault();
   });
-  host
-    .querySelector(".fixed-theme-field")
-    ?.insertAdjacentHTML("afterend", shopCustomizationFields(shop || {}));
+  const previewTheme = window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === shop?.theme)?.config || window.ThemeSystem.DEFAULT_THEME;
+  host.querySelector(".fixed-theme-field")?.insertAdjacentHTML("afterend", `<section class="theme-customizer">
+    ${simpleThemeEditor(previewTheme, shop?.themeOverrides || {})}
+    </section>`);
+  initializeSimpleThemeEditors(host);
   initializeThemeGroupPreviews(host);
   const savedThemeLibrary = await bindSavedThemeLibrary(host, shop, {
     onSaved: (theme) => {
       savedThemeOptions.push(theme);
-      const colors =
-        window.ThemeSystem.FIXED_THEMES.find((entry) => entry.id === theme.baseTheme)?.config?.modes
-          .light.colors || {};
-      const swatches = [colors.background, colors.accent, colors.panel, colors.text]
-        .map((color) => `<i style="--theme-swatch:${esc(color)}" aria-hidden="true"></i>`)
-        .join("");
+      const swatches = themeSwatches(theme);
       host
         .querySelector(".fixed-theme-choices")
         ?.insertAdjacentHTML(
@@ -194,10 +180,6 @@ async function shopModal(shop = null) {
       savedThemeLibrary?.resetTheme();
     },
   });
-  if (!editing && selectedThemeId !== "stap-default") {
-    const defaultTheme = savedThemeOptions.find((theme) => theme.id === selectedThemeId);
-    if (defaultTheme) savedThemeLibrary?.applyTheme(defaultTheme);
-  }
   if (editing) {
     host
       .querySelector(".theme-customizer")
@@ -255,6 +237,11 @@ async function shopModal(shop = null) {
   designField.innerHTML = shopDesignFields(shop || {});
   sectionField.before(designField);
   bindShopDesignFields(host, shop);
+  // تحميل الثيم الافتراضي بعد إنشاء حقول البطاقة التي يحدّثها المحرر.
+  if (!editing && selectedThemeId !== "stap-default") {
+    const defaultTheme = savedThemeOptions.find((theme) => theme.id === selectedThemeId);
+    if (defaultTheme) savedThemeLibrary?.applyTheme(defaultTheme);
+  }
   host.querySelectorAll("[data-order-mode]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -331,6 +318,12 @@ async function shopModal(shop = null) {
       const selectedSavedTheme = savedThemeOptions.find((saved) => saved.id === selectedThemeId);
       body.theme = selectedSavedTheme?.baseTheme || selectedThemeId;
       body.savedThemeId = selectedSavedTheme?.id || "";
+      const editor = form.querySelector("[data-simple-theme-editor]");
+      if (!editing && (editor?.dataset.editedlight === "true" || editor?.dataset.editeddark === "true")) {
+        body.theme = "stap-default";
+        body.savedThemeId = "";
+        body.themeOverrides = collectNewShopThemeOverrides(form);
+      }
       if (field("password").value) body.password = field("password").value;
       for (const [fileName, key, clearName, side] of [
         ["bannerFile", "bannerImage", "clearBanner", 1440],

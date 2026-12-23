@@ -84,9 +84,10 @@ function unifiedThemeControls(theme, overrides = {}, allowSave = false) {
 }
 
 /** ينسخ الحقول التي تغيرت فقط إلى كل وجهة، بعد قراءة التخصيصات الفردية. */
-function applyUnifiedThemeFields(form, result) {
+function applyUnifiedThemeFields(form, result, includeUnchanged = false) {
   form.querySelectorAll("[data-unified-path]").forEach((input) => {
-    if (input.value.toLowerCase() === input.dataset.unifiedInitial.toLowerCase()) return;
+    // تعديل حقل واحد لا ينسخ بقية ألوان المعاينة إلى جميع الوجهات.
+    if (!includeUnchanged && input.value.toLowerCase() === input.dataset.unifiedInitial.toLowerCase()) return;
     const [section, key] = input.dataset.unifiedPath.split("."), mode = input.dataset.unifiedMode;
     const value = input.type === "number" ? Number(input.value) : input.value;
     for (const [surface] of window.ThemeSystem.SURFACES) {
@@ -100,6 +101,21 @@ function applyUnifiedThemeFields(form, result) {
   });
 }
 
+/** ينشئ تخصيصًا من الحقول المعروضة فقط، دون نسخ صور أو إعدادات خفية من ثيم آخر. */
+function collectNewShopThemeOverrides(form) {
+  const result = {};
+  applyUnifiedThemeFields(form, result, true);
+  for (const mode of ["light", "dark"]) {
+    const field = (key) => form.querySelector(`[data-unified-mode="${mode}"][data-unified-path="colors.${key}"]`);
+    const border = field("border");
+    if (border && border.value === border.dataset.unifiedInitial) {
+      for (const [surface] of window.ThemeSystem.SURFACES)
+        result.surfaces[surface][mode].colors.border = field("accent").value;
+    }
+  }
+  return result;
+}
+
 /** يعيد القيم المعروضة عند تحميل ثيم محفوظ حتى لا تبقى ألوان الثيم السابق. */
 function refreshUnifiedThemeControls(root, theme, overrides = {}) {
   root.querySelectorAll("[data-unified-path]").forEach((input) => {
@@ -111,6 +127,11 @@ function refreshUnifiedThemeControls(root, theme, overrides = {}) {
     const value = section === "colors" ? resolved.colors[key] : resolved.components[section][key];
     input.value = String(value);
     input.dataset.unifiedInitial = input.value;
+  });
+  root.querySelectorAll("[data-simple-theme-editor]").forEach((editor) => {
+    delete editor.dataset.editedlight;
+    delete editor.dataset.editeddark;
+    editor.dispatchEvent(new Event("refresh-preview"));
   });
 }
 

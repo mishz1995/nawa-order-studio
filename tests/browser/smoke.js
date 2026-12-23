@@ -118,7 +118,7 @@ async function main() {
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(event.data);
       if (message.method === "Runtime.exceptionThrown")
-        errors.push(message.params.exceptionDetails.text);
+        errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
       if (!message.id) return;
       const entry = pending.get(message.id);
       if (!entry) return;
@@ -160,6 +160,7 @@ async function main() {
     }
     await command("Runtime.enable");
     await command("Page.enable");
+    await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
     await command("Page.navigate", { url: base });
     await waitFor(() => evaluate("!!document.querySelector('#loginForm')"), "صفحة الدخول");
     await evaluate(`document.querySelector('#username').value = 'browser-admin';
@@ -187,59 +188,39 @@ async function main() {
     await waitFor(
       () =>
         evaluate(
-          "!!document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]')",
+          "!!document.querySelector('[data-simple-theme-editor] [data-unified-path=\"colors.text\"]')",
         ),
       "مجموعات الألوان",
     );
-    await evaluate(`(() => { const input = document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]');
-      const unified = document.querySelector('[data-unified-path="colors.info"][data-unified-mode="light"]');
-      unified.value = '#13579b';
-      input.value = '#123456'; input.dispatchEvent(new Event('input', {bubbles:true}));
-      if (input.closest('.theme-group-editor').style.getPropertyValue('--group-accent') !== '#123456') throw Error('Preview mismatch');
-      for (const mode of ['light','dark']) {
-        const secondary = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.colors.textSecondary"]');
-        secondary.value = '#2468ac'; secondary.dispatchEvent(new Event('input', {bubbles:true}));
-        const border = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.components.borders.borderMode"]');
-        border.value = 'shadow'; border.dispatchEvent(new Event('input', {bubbles:true}));
-        const shadow = document.querySelector('[data-theme-path="surfaces.dashboard.' + mode + '.colors.borderShadow"]');
-        shadow.value = '#123456'; shadow.dispatchEvent(new Event('input', {bubbles:true}));
+    await evaluate(`(() => {
+      const editor=document.querySelector('[data-simple-theme-editor]');
+      for (const [key,value] of Object.entries({text:'#123456',textSecondary:'#2468ac',muted:'#6789ab',info:'#13579b',panel:'#223344',panelText:'#223344',actionBackground:'#456789'})) {
+        const input=editor.querySelector('[data-unified-path="colors.'+key+'"][data-unified-mode="light"]');
+        input.value=value; input.dispatchEvent(new Event('input',{bubbles:true}));
       }
-      const editor = input.closest('.theme-group-editor');
-      const bulk = editor.querySelector('.theme-bulk-colors');
-      for (const key of ['text', 'muted', 'error'])
-        bulk.querySelector('[data-bulk-color-key="' + key + '"]').click();
-      bulk.querySelector('[data-bulk-color]').value = '#6789ab';
-      bulk.querySelector('[data-bulk-apply]').click();
-      if (!['text', 'muted', 'error'].every(key => editor.querySelector('[data-theme-path$=".colors.' + key + '"]').value === '#6789ab'))
-        throw Error('Bulk colors did not apply');
-      if (editor.querySelector('[data-theme-path$=".colors.textSecondary"]').value !== '#2468ac')
-        throw Error('Unselected color changed');
+      if (getComputedStyle(editor.querySelector('.simple-preview-screen')).getPropertyValue('--preview-colors-text').trim() !== '#123456') throw Error('Preview mismatch');
+      if (!editor.querySelector('[data-simple-contrast]').textContent.includes('تباين منخفض · 1.0:1')) throw Error('Contrast warning missing');
+      editor.querySelector('[data-simple-mode=dark]').click();
+      if (editor.querySelector('[data-simple-fields=dark]').hidden) throw Error('Dark mode missing');
       document.querySelector('#saveAdminCustomization').click(); return true; })()`);
     await waitFor(
       () =>
         evaluate(`fetch('/api/admin/settings').then(r=>r.json()).then(d=> {
       const c=d.settings.adminThemeOverrides?.surfaces?.dashboard?.light?.colors;
-      return c && ['accent','sidebarText'].every(k=>c[k]==='#123456')
-        && ['text','muted','error'].every(k=>c[k]==='#6789ab') && c.textSecondary === '#2468ac'
+      return c && c.text==='#123456' && c.muted==='#6789ab' && c.textSecondary === '#2468ac'
+        && c.actionBackground==='#456789' && !Object.hasOwn(c,'sidebarActive')
+        && !Object.hasOwn(c,'sidebar') && !Object.hasOwn(c,'card')
         && ['dashboard','orders','menu','design','chats','settings','login','signage','customerCard']
           .every(s=>d.settings.adminThemeOverrides.surfaces[s]?.light?.colors?.info==='#13579b');
     })`),
       "حفظ مجموعة الألوان",
     );
-    await waitFor(
-      () =>
-        evaluate(
-          `getComputedStyle(document.querySelector('.topline .eyebrow')).color === 'rgb(36, 104, 172)'`,
-        ),
-      "لون مساحة الأدمن يتبع النص الثانوي",
-    );
-    await waitFor(
-      () =>
-        evaluate(
-          "document.documentElement.dataset.borderMode === 'shadow' && getComputedStyle(document.documentElement).getPropertyValue('--theme-border-shadow').includes('#123456')",
-        ),
-      "حفظ ظل الحدود",
-    );
+    await waitFor(() => evaluate("document.documentElement.style.getPropertyValue('--color-ink-2').toLowerCase()==='#2468ac'"), "لون النص الثانوي");
+    await evaluate(`document.querySelector('#unifiedThemeName').value='ثيم موحد للتجربة';
+      document.querySelector('#saveUnifiedTheme').click(); true`);
+    const namedTheme = await waitFor(() => evaluate(`fetch('/api/admin/themes').then(r=>r.json())
+      .then(d=>d.themes.find(t=>t.name==='ثيم موحد للتجربة'))`), "حفظ الثيم باسم");
+    await waitFor(() => evaluate("!!document.querySelector('#unifiedThemeName') && !document.querySelector('#unifiedThemeName').value"), "تحديث محرر الثيم");
     const savedTheme = await evaluate(`fetch('/api/admin/themes', {method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({name:'ثيم اختبار أساسي',baseTheme:'stap-default',themeOverrides:{surfaces:{dashboard:{light:{colors:{background:'#123456'}}}}},customerCardStyle:'split'})})
       .then(r=>r.json()).then(d=>d.theme.id)`);
@@ -254,14 +235,40 @@ async function main() {
     await evaluate("document.querySelector('[data-page=settings]').click(); true");
     await waitFor(() => evaluate(`document.querySelector('#adminThemeForm input[name=adminTheme]:checked')?.value===${JSON.stringify(savedTheme)} &&
       document.querySelector('#adminThemeForm input[name=platformDefault]')?.checked`), "استعادة الثيم المحفوظ");
+    await waitFor(() => evaluate(`document.querySelector('#adminThemeForm input[value="${savedTheme}"]')?.closest('.fixed-theme-choice')?.querySelector('.fixed-theme-swatches i')?.style.getPropertyValue('--theme-swatch')==='#123456'`), "ألوان عينة الثيم المحفوظ");
     await evaluate("document.querySelector('[data-page=home]').click(); true");
     await evaluate("document.querySelector('[data-page=home]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('[data-edit]')"), "قائمة المتاجر");
+    // إنشاء متجر مع ثيم افتراضي محفوظ يجب ألا يتوقف عند تحميل إعدادات البطاقة.
+    await evaluate("document.querySelector('#addShopBtn').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('#shopForm[data-ready=true] #shopSaveButton:not(:disabled)')"), "جاهزية إنشاء متجر بثيم افتراضي");
+    await evaluate(`(() => { const f=document.querySelector('#shopForm');
+      f.elements.name.value='متجر اختبار الافتراضي'; f.elements.username.value='default-theme-qa';
+      f.elements.password.value='Browser-Test-2026!'; f.requestSubmit(); return true; })()`);
+    const createdDefaultShop = await waitFor(() => evaluate(`fetch('/api/admin/shops').then(r=>r.json())
+      .then(d=>d.shops.find(s=>s.username==='default-theme-qa'))`), "إنشاء متجر بالثيم الافتراضي");
+    assert.equal(createdDefaultShop.savedThemeId, savedTheme);
+    await evaluate(`fetch('/api/admin/shops/${createdDefaultShop.id}', {method:'DELETE'}).then(r=>r.json())`);
+    await evaluate("document.querySelector('#shopForm [data-close]')?.click(); true");
+    await waitFor(() => evaluate("!document.querySelector('#shopForm')"), "إغلاق نموذج الإنشاء");
+    await evaluate("document.querySelector('#addShopBtn').click(); true");
+    await waitFor(() => evaluate("!!document.querySelector('#shopForm[data-ready=true]')"), "نموذج متجر مستقل");
+    await evaluate(`(() => { const f=document.querySelector('#shopForm');
+      const color=f.querySelector('[data-unified-path="colors.accent"][data-unified-mode="light"]');
+      color.value='#a4c7df'; color.dispatchEvent(new Event('input',{bubbles:true}));
+      f.elements.name.value='متجر مستقل'; f.elements.username.value='independent-qa';
+      f.elements.password.value='Browser-Test-2026!'; f.requestSubmit(); return true; })()`);
+    const independentShop = await waitFor(() => evaluate(`fetch('/api/admin/shops').then(r=>r.json())
+      .then(d=>d.shops.find(s=>s.username==='independent-qa'))`), "حفظ تخصيص مستقل");
+    assert.equal(independentShop.savedThemeId, "");
+    assert.equal(independentShop.themeOverrides.surfaces.signage.light.colors.accent, "#a4c7df");
+    await evaluate(`fetch('/api/admin/shops/${independentShop.id}', {method:'DELETE'}).then(r=>r.json())`);
+    await waitFor(() => evaluate("!document.querySelector('#shopForm')"), "إغلاق نموذج المتجر المستقل");
     await evaluate("document.querySelector('[data-edit]').click(); true");
     await waitFor(
       () =>
         evaluate(
-          "!!document.querySelector('#shopForm[data-ready=true] [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]')",
+          "!!document.querySelector('#shopForm[data-ready=true] [data-simple-theme-editor]')",
         ),
       "ألوان شاشة المتجر",
     );
@@ -270,14 +277,17 @@ async function main() {
         evaluate("document.querySelector('#shopForm')?.textContent.includes('شكل بطاقة العميل')"),
       "وضوح نصوص إعدادات المتجر",
     );
-    await evaluate(`(() => { const input=document.querySelector('#shopForm [data-color-group=surfaces][data-color-surface=signage][data-color-mode=dark]');
+    await evaluate(`(() => { const radio=document.querySelector('#shopForm input[name=theme][value="${namedTheme.id}"]');
+      radio.click(); return true; })()`);
+    await evaluate(`(() => { const input=document.querySelector('#shopForm [data-unified-path="colors.card"][data-unified-mode=dark]');
       input.value='#345678'; input.dispatchEvent(new Event('input',{bubbles:true}));
       document.querySelector('#shopForm').requestSubmit(); return true; })()`);
     await waitFor(
       () =>
         evaluate(`fetch('/api/admin/shops').then(r=>r.json()).then(d=> {
       const c=d.shops.find(s=>s.username==='browser-shop')?.themeOverrides?.surfaces?.signage?.dark?.colors;
-      return c && ['backgroundSubtle','card','panel','sidebar'].every(k=>c[k]==='#345678');
+      const shop=d.shops.find(s=>s.username==='browser-shop');
+      return shop.savedThemeId==='${namedTheme.id}' && c && c.card==='#345678' && shop.themeOverrides?.surfaces?.customerCard?.dark?.colors?.card==='#345678';
     })`),
       "حفظ ألوان المتجر المستقلة",
     );
@@ -305,10 +315,23 @@ async function main() {
       "لوحة المتجر",
     );
     await waitFor(() => evaluate(`(() => {
+      const sections=['.completed-orders','.quick-links-panel','.subscription-notice'];
+      return sections.every(selector => {
+        const element=document.querySelector(selector);
+        if (!element) return false;
+        const style=getComputedStyle(element);
+        return style.boxShadow!=='none' && (style.borderTopWidth==='0px' || style.borderTopColor==='rgba(0, 0, 0, 0)');
+      });
+    })()`), "ظلال صفحة إدارة الطلبات دون حدود");
+    await waitFor(() => evaluate(`(() => {
       const button=document.querySelector('#createOrderBtn'), active=document.querySelector('.nav-item.active');
-      return button && active && getComputedStyle(button).backgroundColor===getComputedStyle(active).backgroundColor
-        && getComputedStyle(button).color===getComputedStyle(active).color;
-    })()`), "لون زر الطلب الجديد");
+      if (!button || !active) return false;
+      const root=document.documentElement, before=getComputedStyle(button).backgroundColor;
+      root.style.setProperty('--color-sidebar-active','#010203');
+      const independent=getComputedStyle(button).backgroundColor===before && getComputedStyle(active).backgroundColor==='rgb(1, 2, 3)';
+      root.style.removeProperty('--color-sidebar-active');
+      return independent;
+    })()`), "استقلال زر الطلب عن القائمة الجانبية");
     await evaluate("document.querySelector('[data-page=\\\"cashier\\\"]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('#cashierEntryForm')"), "شاشة الكاشير");
     await evaluate(`const field = document.querySelector('#cashierEntryForm input');
@@ -328,6 +351,14 @@ async function main() {
       () => evaluate("!!document.querySelector('#screenQr')?.src.startsWith('data:image/')"),
       "شاشة QR المحمية",
     );
+    assert.ok(await evaluate(`(() => {
+      const panel=document.querySelector('#screenOrder');
+      const hex=getComputedStyle(document.documentElement).getPropertyValue('--screen-order-background').trim();
+      if (!/^#[0-9a-f]{6}$/i.test(hex)) return false;
+      const rgb='rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';
+      return getComputedStyle(panel).backgroundColor===rgb &&
+        hex===getComputedStyle(document.documentElement).getPropertyValue('--color-board').trim();
+    })()`), "خلفية شاشة QR تتبع لوحة الثيم");
     await command("Page.navigate", {
       url: `${base}/scan/${order.id}?access=${display.scanToken(order.id)}`,
     });

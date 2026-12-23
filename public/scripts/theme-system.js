@@ -87,7 +87,7 @@
       selection: palette.accent,
       selectionText: palette.accentText,
       selectionShadow: palette.accent,
-      borderShadow: palette.text,
+      borderShadow: "#000000",
     },
     typography: {
       bodyFont: "thmanyah-sans",
@@ -170,10 +170,10 @@
         selectionShadowOpacity: 25,
       },
       borders: {
-        borderMode: "line",
+        borderMode: "shadow",
         borderOpacity: 100,
-        borderShadowBlur: 12,
-        borderShadowOpacity: 20,
+        borderShadowBlur: 10,
+        borderShadowOpacity: 10,
       },
       table: { rowHeight: 48, borderWidth: 1, density: "normal" },
       modal: {
@@ -425,7 +425,18 @@
       palette.selection ??= palette.accent;
       palette.selectionText ??= palette.accentText;
       palette.selectionShadow ??= palette.accent;
-      palette.borderShadow ??= palette.text;
+      palette.borderShadow ??= "#000000";
+    }
+  }
+  // أزرار الإدارة الصغيرة لها ألوان مستقلة عن اختيار القائمة الجانبية.
+  for (const theme of [base, creamWineTheme, navyTheme, sageTheme]) {
+    for (const appearance of Object.values(theme.modes)) {
+      const palette = appearance.colors;
+      palette.actionBackground ??= palette.card;
+      palette.actionText ??= palette.textSecondary;
+      palette.actionBorder ??= palette.border;
+      palette.actionHoverBackground ??= palette.backgroundSubtle;
+      palette.actionHoverText ??= palette.text;
     }
   }
   const deepFreeze = (value) => {
@@ -796,13 +807,18 @@
       "--color-text": colors.text,
       "--color-muted": colors.muted,
       "--color-rule": `color-mix(in srgb, ${colors.border} ${borders.borderMode === "shadow" ? 0 : (borders.borderOpacity ?? 100)}%, transparent)`,
-      "--theme-border-shadow": `0 0 ${borders.borderShadowBlur ?? 12}px color-mix(in srgb, ${colors.borderShadow || colors.text} ${borders.borderMode === "line" ? 0 : (borders.borderShadowOpacity ?? 20)}%, transparent)`,
+      "--theme-border-shadow": `0 3px ${borders.borderShadowBlur ?? 10}px color-mix(in srgb, ${colors.borderShadow || "#000000"} ${borders.borderMode === "line" ? 0 : (borders.borderShadowOpacity ?? 10)}%, transparent)`,
       "--color-rule-2": colors.border,
       "--color-accent": colors.accent,
       "--color-sidebar-active": colors.sidebarActive || colors.accent,
       "--color-sidebar-active-text": colors.sidebarActiveText || colors.accentText,
       "--color-sidebar": colors.sidebar,
       "--color-sidebar-text": colors.sidebarText,
+      "--color-action-bg": colors.actionBackground || colors.card,
+      "--color-action-text": colors.actionText || colors.textSecondary,
+      "--color-action-border": colors.actionBorder || colors.border,
+      "--color-action-hover-bg": colors.actionHoverBackground || colors.backgroundSubtle,
+      "--color-action-hover-text": colors.actionHoverText || colors.text,
       "--color-accent-ink": colors.accentText,
       "--color-accent-2": colors.accent,
       "--color-focus": colors.accent,
@@ -992,8 +1008,9 @@
       "--component-status-padding-y": `${status.paddingY}px`,
       "--screen-order-radius": `${components.screenOrder?.radius ?? 20}px`,
       "--screen-order-padding": `${components.screenOrder?.padding ?? 0}px`,
-      "--screen-order-background": components.screenOrder?.backgroundColor || colors.text,
-      "--screen-order-text": components.screenOrder?.textColor || colors.card,
+      // شاشة العرض تتبع لوحة الثيم ونصها في الوجهة الحالية.
+      "--screen-order-background": colors.panel,
+      "--screen-order-text": readablePanelText(colors.panel, colors.panelText),
       "--component-progress-mark-size": `${progress.markSize}px`,
       "--component-progress-row-gap": `${progress.rowGap}px`,
       "--component-progress-line-width": `${progress.lineWidth}px`,
@@ -1077,12 +1094,9 @@
       node.style.marginTop = settings.marginTop ? `${settings.marginTop}px` : "";
       node.style.padding = settings.padding ? `${settings.padding}px` : "";
       node.style.borderRadius = settings.radius ? `${settings.radius}px` : "";
-      node.style.color =
-        settings.textColor && settings.textColor !== "inherit" ? settings.textColor : "";
-      node.style.backgroundColor =
-        settings.backgroundColor && settings.backgroundColor !== "transparent"
-          ? settings.backgroundColor
-          : "";
+      // الألوان ترث لوحة الثيم حتى لا تحجب القيم القديمة ألوان المتجر.
+      node.style.color = "";
+      node.style.backgroundColor = "";
       if (id !== "qr") firstContentOrder = Math.min(firstContentOrder, Number(settings.order ?? 1));
     }
     const content = panel.querySelector(".screen-order-content"),

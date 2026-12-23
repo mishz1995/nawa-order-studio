@@ -24,6 +24,7 @@ module.exports = function registerPublicRoutes({
   vapidPublicKey,
   getDb,
 }) {
+  const screenQr = require("../services/screen-qr.js")({ QRCode, scanToken, appBaseUrl });
   app.get("/healthz", (req, res) => res.json({ ok: true }));
 
   app.get("/api/public/settings", (req, res) =>
@@ -235,6 +236,7 @@ module.exports = function registerPublicRoutes({
       delete screenShop.logoLight;
       delete screenShop.logoDark;
     }
+    const qr = active ? screenQr(active.id, req.query.qrVersion) : null;
     res.json({
       shop: screenShop,
       activeOrder: active
@@ -242,13 +244,8 @@ module.exports = function registerPublicRoutes({
             number: active.number,
             status: active.status,
             statusLabel: statusLabels[active.status],
-            qr: await QRCode.toDataURL(
-              `${appBaseUrl()}/scan/${active.id}?access=${scanToken(active.id)}`,
-              {
-                width: 240,
-                margin: 1,
-              },
-            ),
+            qrVersion: qr.version,
+            ...(qr.image ? { qr: qr.image } : {}),
           }
         : null,
     });

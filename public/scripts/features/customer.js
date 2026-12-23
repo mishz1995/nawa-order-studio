@@ -283,11 +283,12 @@
     document.body.className = "screen-page";
     app.innerHTML = `<main class="signage"><header class="signage-head"><div class="brand"><img id="screenShopIcon" class="brand-shop-icon" alt="" hidden><span id="screenShop">${esc(siteName)}</span></div></header><section class="signage-banner" id="banner"><img class="signage-photo" src="${esc(brandCopy.bannerImage)}" alt="صورة المتجر" hidden><div class="banner-inner"><div class="hero-kicker">WELCOME / ORDER HERE</div><h1 id="bannerTitle">أهلاً بك</h1><p id="bannerCopy">${esc(brandCopy.screenInstructions)}</p></div></section><section class="screen-order" id="screenOrder"><div class="screen-order-content"><div class="eyebrow" data-screen-order-element="label">NOW SERVING</div><h1 id="screenNumber" data-screen-order-element="number">#0000</h1><p class="customer-name" id="screenCustomer" data-screen-order-element="customer"></p><p id="screenStatus" data-screen-order-element="status">جاري التحضير</p></div><img id="screenQr" data-screen-order-element="qr" alt="QR لمتابعة الطلب"></section><footer class="signage-foot"><span id="screenFooterShop">${esc(siteName)}</span><span>امسح الرمز لمتابعة حالة طلبك</span></footer></main>`;
     let screenDesignLoaded = false,
+      screenQrVersion = "",
       screenDesign = {};
     const update = async () => {
       try {
         const response = await api(
-            `/api/public/screen/${encodeURIComponent(slug)}?${new URLSearchParams({ access: new URLSearchParams(location.search).get("access") || "", ...(!screenDesignLoaded ? { design: "1" } : {}) })}`,
+            `/api/public/screen/${encodeURIComponent(slug)}?${new URLSearchParams({ access: new URLSearchParams(location.search).get("access") || "", ...(screenQrVersion ? { qrVersion: screenQrVersion } : {}), ...(!screenDesignLoaded ? { design: "1" } : {}) })}`,
           ),
           { activeOrder } = response;
         let shop = response.shop;
@@ -333,7 +334,11 @@
             ? `باسم: ${activeOrder.customerName}`
             : "";
           document.getElementById("screenStatus").textContent = activeOrder.statusLabel;
-          document.getElementById("screenQr").src = activeOrder.qr;
+          if (activeOrder.qr && activeOrder.qrVersion !== screenQrVersion)
+            document.getElementById("screenQr").src = activeOrder.qr;
+          screenQrVersion = activeOrder.qrVersion || "";
+        } else {
+          screenQrVersion = "";
         }
         return true;
       } catch (e) {

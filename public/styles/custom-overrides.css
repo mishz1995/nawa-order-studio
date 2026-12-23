@@ -91,7 +91,7 @@ body.screen-page {
 .quick-links-panel {
   width: var(--step-quick-links-width);
   padding: var(--step-quick-links-padding);
-  border-color: var(--step-border);
+  border: 0;
   border-radius: var(--step-card-radius);
   background: var(--step-panel-bg);
   color: var(--step-text);

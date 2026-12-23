@@ -7,18 +7,16 @@
   "use strict";
 
   const paths = {
+    clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h6"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6"/>',
     grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
-    palette:
-      '<path d="M12 3a9 9 0 1 0 0 18h1.1a1.9 1.9 0 0 0 1.4-3.2 1.8 1.8 0 0 1 1.4-3h1.3A3.8 3.8 0 0 0 21 11C21 6.6 17 3 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="14.3" cy="6.8" r="1"/>',
-    settings:
-      '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.4-.6a7.7 7.7 0 0 1-1.5.9l-.2 1.5h-2.4l-.3-1.5a7.7 7.7 0 0 1-1.6-.9l-1.4.6-1.2-2.1 1.2-.9a7 7 0 0 1 0-1.8l-1.2-.9 1.2-2.1 1.4.6a7.7 7.7 0 0 1 1.6-.9l.3-1.5h2.4l.2 1.5a7.7 7.7 0 0 1 1.5.9l1.4-.6 1.2 2.1-1.2.9a7 7 0 0 1-.1 1.7Z" transform="translate(-1 -1)"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7 2 2 0 0 1 1-3.7h2a3 3 0 0 0 3-3C21 6.4 17 3 12 3Z"/><circle cx="8" cy="10" r="1"/><circle cx="13" cy="7" r="1"/>',
+    settings: '<path d="m9 3 1 2h4l1-2 4 3-1 2 2 3 2 1-2 4-2-1-3 3-1 3h-4l-1-3-3-3-2 1-2-4 2-1 2-3-1-2 4-3Z"/><circle cx="12" cy="12" r="3"/>',
     message:
-      '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.4-.8L4 20l1.5-4.4a7.4 7.4 0 0 1-1-4.1A7.5 7.5 0 0 1 12 4h.5a7.5 7.5 0 0 1 7.5 7.5Z"/><path d="M8 11h8M8 14h5"/>',
-    store:
-      '<path d="M4 10v10h16V10M3 10l1.5-6h15L21 10"/><path d="M3 10a3 3 0 0 0 5 2.2A3 3 0 0 0 12 10a3 3 0 0 0 4 2.2A3 3 0 0 0 21 10M9 20v-5h6v5"/>',
+      '<path d="M20 11a8 8 0 0 1-8 8H5l1.5-4A8 8 0 1 1 20 11Z"/>',
+    store: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6H3ZM9 20v-6h6v6"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
-    brush:
-      '<path d="m14 6 4 4M4 20c2.5 0 4.5-1.2 4.5-3.3 0-1.1.8-1.7 1.7-2.1L19 5.8 16.2 3 7.8 12.2c-.6.7-1.2 1.4-1.2 2.5C6.6 17.1 5.7 18.3 4 20Z"/>',
+    brush: '<path d="m9 15 9-12 3 3-12 9ZM9 15c-4 0-3 4-6 5 5 1 8-1 6-5Z"/>',
     refresh:
       '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/>',
     logout:
@@ -48,19 +46,17 @@
     moon: '<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>',
     sliders: '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
-    eyeOff:
-      '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3.1 4.1M6.2 6.2C3.4 8.1 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8"/>',
+    eyeOff: '<path d="m3 3 18 18M9 6c5-2 10 2 13 6-2 3-4 5-7 6M6 8c-2 1-3 2-4 4 3 5 8 8 12 6"/>',
     download: '<path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v4h16v-4"/>',
     chevron: '<path d="m7 10 5 5 5-5"/>',
     "arrow-right": '<path d="m9 18 6-6-6-6M15 12H3"/>',
-    coffee:
-      '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V9ZM17 10h2a2.5 2.5 0 0 1 0 5h-2M7 4c0 1 1 1 1 2M12 3c0 1 1 1 1 2"/><path d="M3 22h16"/>',
+    coffee: '<path d="M4 8h13v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V8ZM17 9h2a2 2 0 0 1 0 5h-2"/>',
   };
 
   function svg(name, size = 18, className = "") {
     const drawing = paths[name] || paths.grid;
     const classes = `ui-icon${className ? ` ${className}` : ""}`;
-    return `<svg class="${classes}" width="${Number(size) || 18}" height="${Number(size) || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${drawing}</svg>`;
+    return `<svg class="${classes}" width="${Number(size) || 18}" height="${Number(size) || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${drawing}</svg>`;
   }
 
   root.StepIcons = Object.freeze({ svg });

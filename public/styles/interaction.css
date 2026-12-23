@@ -108,8 +108,8 @@
 }
 .completed-orders {
   margin-top: 14px;
-  background: var(--color-ref-fff);
-  border: 1px solid var(--line);
+  background: var(--color-paper-3);
+  border: 0;
   border-radius: 15px;
   padding: 13px var(--space-md);
 }
@@ -191,7 +191,7 @@ body[data-store-page="cashier"] .shell {
 }
 body[data-store-page="cashier"] .rail,
 body[data-store-page="cashier"] .topline .eyebrow,
-body[data-store-page="cashier"] #refreshBtn,
+body[data-store-page="cashier"] #appearanceBtn,
 body[data-store-page="cashier"] .language-toggle {
   display: none !important;
 }
@@ -202,7 +202,7 @@ body[data-store-page="cashier"] .work {
 body[data-store-page="cashier"] .topline {
   margin-bottom: var(--space-lg);
   padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
 }
 body[data-store-page="cashier"] .cashier-home-button {
   display: inline-flex;
@@ -262,7 +262,8 @@ body[data-store-page="cashier"] .cashier-home-button .ui-icon {
   min-width: 0;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 0;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 7%);
 }
 .cashier-table-head,
 .cashier-order-row {
@@ -283,10 +284,26 @@ body[data-store-page="cashier"] .cashier-home-button .ui-icon {
 }
 .cashier-order-row {
   min-height: 60px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
 }
 .cashier-order-row:last-child {
   border-bottom: 0;
+}
+/* لون الحالة يغطي الشريط كله ويتغير ببطء مع بقاء النص واضحًا. */
+.cashier-order-row { --row-status-color: var(--color-info); }
+.cashier-order-row:has(.cashier-status-pill.preparing) { --row-status-color: var(--color-warning); }
+.cashier-order-row:has(.cashier-status-pill.ready) { --row-status-color: var(--color-success); }
+.cashier-order-row:has(.cashier-status-pill.completed) { --row-status-color: var(--color-muted); }
+.cashier-order-row:has(.cashier-status-pill) {
+  background-color: color-mix(in srgb, var(--row-status-color) 14%, var(--color-paper-3));
+  animation: cashier-status-pulse 4s ease-in-out infinite;
+}
+@keyframes cashier-status-pulse {
+  0%, 100% { background-color: color-mix(in srgb, var(--row-status-color) 10%, var(--color-paper-3)); }
+  50% { background-color: color-mix(in srgb, var(--row-status-color) 25%, var(--color-paper-3)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cashier-order-row:has(.cashier-status-pill) { animation: none; }
 }
 .cashier-order-number {
   white-space: nowrap;
@@ -321,6 +338,15 @@ body[data-store-page="cashier"] .cashier-home-button .ui-icon {
   padding-inline: 10px;
   white-space: nowrap;
   font-size: 12px;
+}
+/* أسطح الكاشير بلا خطوط، مع ظل خفيف يحافظ على فصل العناصر. */
+body[data-store-page="cashier"] :is(.cashier-entry-card, .cashier-orders-card, .cashier-workspace .input, .cashier-next-status, .cashier-home-button, #logoutBtn) {
+  border: 0;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 7%);
+}
+body[data-store-page="cashier"] :is(.input, button):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 .cashier-empty {
   padding: 28px 12px;
@@ -454,7 +480,7 @@ body[data-store-page="cashier"] .cashier-home-button .ui-icon {
   height: 22px;
   margin-inline-start: 6px;
   border-radius: 99px;
-  background: var(--color-ref-f2f3ee);
+  background: var(--color-paper-2);
   color: var(--muted);
 }
 .completed-empty {
