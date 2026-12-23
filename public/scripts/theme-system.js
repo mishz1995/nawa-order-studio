@@ -231,10 +231,6 @@
       qr: "fade",
     },
     assets: {
-      logoLight: "/assets/stap/logo-light.svg",
-      logoDark: "/assets/stap/logo-dark.svg",
-      storeIcon: "",
-      favicon: "/assets/stap/app-icon-light.svg",
       background: "",
       banner: "",
       cardBackground: "",
@@ -1052,9 +1048,6 @@
       "--theme-banner-image": assets.banner ? `url("${assets.banner}")` : "none",
       "--theme-card-background": assets.cardBackground ? `url("${assets.cardBackground}")` : "none",
     };
-    variables["--theme-logo-light"] = assets.logoLight ? `url("${assets.logoLight}")` : "none";
-    variables["--theme-logo-dark"] = assets.logoDark ? `url("${assets.logoDark}")` : "none";
-    variables["--theme-store-icon"] = assets.storeIcon ? `url("${assets.storeIcon}")` : "none";
     target.dataset.themeMode = modeName;
     target.dataset.borderMode = borders.borderMode || "line";
     target.dataset.sidebarPosition = layout.sidebarPosition;

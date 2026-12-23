@@ -15,7 +15,6 @@ module.exports = function createBranding({ getDb, safeImage }) {
     customerBannerTitle: "تجربة هادئة، حتى أول رشفة.",
     customerBannerCopy: "تابع حالة طلبك مباشرة من هنا.",
     screenInstructions: "امسح رمز طلبك لمتابعة حالته",
-    brandMark: "S",
     appIcon: "",
     appLogoLight: "",
     appLogoDark: "",
@@ -23,7 +22,11 @@ module.exports = function createBranding({ getDb, safeImage }) {
   };
 
   const publicBranding = () => {
-    const branding = { ...defaultBranding, ...(getDb().settings.branding || {}) };
+    // لا ننشر إعدادات هوية قديمة أو حقولًا خارج القائمة المعتمدة.
+    const saved = getDb().settings.branding || {};
+    const branding = Object.fromEntries(
+      Object.entries(defaultBranding).map(([key, fallback]) => [key, saved[key] ?? fallback]),
+    );
     branding.bannerImage = safeImage(branding.bannerImage);
     branding.appIcon = safeImage(branding.appIcon);
     branding.appLogoLight = safeImage(branding.appLogoLight);

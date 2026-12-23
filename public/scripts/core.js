@@ -31,7 +31,6 @@ let brandCopy = {
   customerBannerTitle: "تجربة هادئة، حتى أول رشفة.",
   customerBannerCopy: "تابع حالة طلبك مباشرة من هنا.",
   screenInstructions: "امسح رمز طلبك لمتابعة حالته",
-  brandMark: "S",
   bannerImage: "",
   appLogoLight: "",
   appLogoDark: "",
@@ -58,26 +57,42 @@ function setLanguagePreference(language) {
   localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
   localStorage.removeItem(LEGACY_LANGUAGE_STORAGE_KEY);
 }
-function platformLogoFor(mode, assets = {}) {
-  const isDark = mode === "dark";
-  const selected = isDark ? brandCopy.appLogoDark : brandCopy.appLogoLight;
-  const alternate = isDark ? brandCopy.appLogoLight : brandCopy.appLogoDark;
-  const key = isDark ? "logoDark" : "logoLight";
-  return (
-    selected || alternate || assets?.[key] || `/assets/stap/logo-${isDark ? "dark" : "light"}.svg`
-  );
+function platformLogoFor(mode) {
+  return `/api/public/boot-logo?mode=${mode === "dark" ? "dark" : "light"}`;
+}
+// شعار المتجر له الأولوية عند توفره، وتبقى هوية الأدمن هي المرجع الاحتياطي.
+function shopLogoFor(mode, shop) {
+  if (!shop) return platformLogoFor(mode);
+  const dark = mode === "dark";
+  return shop[dark ? "logoDark" : "logoLight"] || shop.iconImage ||
+    shop[dark ? "logoLight" : "logoDark"] || platformLogoFor(mode);
+}
+function syncIdentityIcon() {
+  const shop = window.publicBrandShop ||
+    (window.currentUser?.role === "shop" ? window.storeInfo : null);
+  const icon = shop?.iconImage || shop?.logoLight || shop?.logoDark || "/api/public/brand-icon";
+  for (const rel of ["icon", "apple-touch-icon"]) {
+    let link = document.querySelector(`link[rel="${rel}"]`);
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = rel;
+      document.head.append(link);
+    }
+    if (link.getAttribute("href") !== icon) link.href = icon;
+  }
 }
 // كل شعار يتبع لون سطحه الفعلي، فقد تختلف لوحة الدخول والقائمة عن وضع الصفحة.
 function syncPlatformLogoContrast() {
   if (!window.StepLogoContrast) return;
-  const assets = window.themeResolvedAssets || {};
   document.querySelectorAll(".stap-platform-logo").forEach((image) => {
     const background = window.StepLogoContrast.backgroundForElement(
       image.parentElement,
       (element) => getComputedStyle(element),
     );
     const mode = window.StepLogoContrast.modeForColor(background);
-    const source = platformLogoFor(mode, assets);
+    const source = image.dataset.shopLogo === "true"
+      ? shopLogoFor(mode, window.publicBrandShop || window.storeInfo)
+      : platformLogoFor(mode);
     if (image.getAttribute("src") !== source) image.src = source;
   });
 }
@@ -288,27 +303,8 @@ function applyCentralTheme(data, surface = "dashboard") {
       document.body.dataset[`show${key[0].toUpperCase()}${key.slice(1)}`] = String(value !== false);
     document.body.dataset.themeMotion = String(Boolean(resolved.motion.enabled));
   }
-  const assets = resolved.assets || {};
   syncPlatformLogoContrast();
-  const modeIcon = `/assets/stap/app-icon-${mode}.svg`,
-    configuredIcon = assets.favicon;
-  const themeIcon =
-    !configuredIcon || (mode === "dark" && configuredIcon === "/assets/stap/app-icon-light.svg")
-      ? modeIcon
-      : configuredIcon;
-  const iconHref =
-    window.currentUser?.role === "admin"
-      ? siteIcon || themeIcon
-      : themeIcon || window.storeInfo?.iconImage || modeIcon;
-  for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
-    let link = document.querySelector(selector);
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = selector.includes("apple") ? "apple-touch-icon" : "icon";
-      document.head.append(link);
-    }
-    link.href = iconHref;
-  }
+  syncIdentityIcon();
   document.documentElement.dataset.themeMode = mode;
   syncAppearanceButton(mode);
 }

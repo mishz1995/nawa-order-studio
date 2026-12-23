@@ -21,7 +21,7 @@
     } = window.StepCore;
     window.customerOrderPoll?.stop();
     document.body.className = "customer-page";
-    window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork`;
+    window.customerMediaArtworkUrl = "/api/public/brand-icon";
     app.innerHTML = `<main class="customer-shell" id="orderPage"><div class="customer-order-loading" id="orderLoading" role="status" aria-live="polite"><span class="customer-order-loading-mark" aria-hidden="true"></span><strong id="orderLoadingMessage">جارٍ تجهيز بطاقة طلبك…</strong><button class="button soft hidden" id="retryOrderLoad" type="button">إعادة المحاولة</button></div><article class="customer-ticket customer-card customer-card--09 hidden" data-card-layout-root><section class="customer-ticket-status" data-card-zone="status"><header class="customer-ticket-brand" data-card-element="brand"><span class="ticket-brand-copy"><strong id="orderShop">${esc(siteName)}</strong></span><span id="customerLanguage"></span></header><div class="ticket-status-body" data-card-element="status"><span class="ticket-status-label">حالة الطلب</span><h1 id="orderStatus" aria-live="polite">جاري جلب طلبك...</h1></div><ol class="ticket-progress" id="orderProgress" data-card-element="progress">${orderStates.map((state, index) => `<li class="ticket-progress-step" data-progress="${state}"><span class="ticket-progress-mark" aria-hidden="true"></span><span>${["تم استلام الطلب", "جاري التحضير", "جاهز للاستلام", "شكراً لزيارتك"][index]}</span></li>`).join("")}</ol><div class="customer-notification-group" data-card-element="notifications"><button class="button notification-setup" data-card-element="notificationButton" id="enableNotify" type="button">${window.StepIcons.svg("bell", 18)} فعّل تنبيه الجاهزية</button><p class="notification-hint" data-card-element="notificationHint" id="notifyHint" aria-live="polite">فعّل التنبيه لاستلام إشعار عند جاهزية الطلب.</p></div><div class="customer-sound-group" data-card-element="sound"><button class="button notification-sound-setup" data-card-element="soundButton" id="enableSound" type="button" aria-pressed="false">${window.StepIcons.svg("volume", 18)} فعّل صوت الجاهزية</button><p class="notification-hint sound-hint" data-card-element="soundHint" id="soundHint">نغمة قصيرة عند بقاء بطاقة الطلب مفتوحة.</p><audio id="readySoundAudio" src="/sounds/glass.mp3" preload="auto"></audio></div><div class="ticket-complete hidden" id="orderComplete" data-card-element="completion"><span class="ticket-complete-mark" data-card-element="completionMark" aria-hidden="true">${window.StepIcons.svg("check", 22)}</span><h1 data-card-element="completionTitle">شكراً لزيارتك</h1><p data-card-element="reviewPrompt" id="reviewPrompt">يرجى تقييم تجربتك على Google Maps</p><a class="button review-btn hidden" data-card-element="reviewButton" id="reviewBtn" target="_blank" rel="noopener noreferrer">قيّم تجربتك على Google Maps ${window.StepIcons.svg("arrow-up-right", 16)}</a></div></section><section class="customer-ticket-info" data-card-zone="details"><div class="customer-order-number" data-card-element="orderNumber"><span>طلب</span><strong>#<span id="orderNumber">—</span></strong></div><p id="orderCustomer" data-card-element="customerName"></p><div class="ticket-store-logo hidden" id="orderShopLogoFrame" data-card-element="logo" role="img"><img id="orderShopLogo" alt="" class="hidden"></div><div class="ticket-info-rule" data-card-element="divider"></div><div class="customer-item-copy" data-card-element="item"><span>تفاصيل الطلب</span><p id="orderItem">—</p></div><p class="prep-estimate" id="prepEstimate" data-card-element="prepTime"></p></section></article></main>`;
     let lastOrderStatus = null;
     const soundButton = document.getElementById("enableSound"),
@@ -49,6 +49,7 @@
           shop = { ...shop, ...orderDesign, reviewUrl: response.shop.reviewUrl };
         }
         orderDesignLoaded = true;
+        window.publicBrandShop = shop;
         document.body.dataset.shopSlug = shop.slug || "";
         if (customerReadySoundEnabled && order.status === "ready" && lastOrderStatus !== "ready")
           void playReadySound().catch(() => {});
@@ -58,6 +59,7 @@
         applyStoreTheme(shop.theme, shop.themeData, "customerCard");
         const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light";
         window.customerMediaArtworkUrl = `/api/public/orders/${encodeURIComponent(id)}/artwork?mode=${mode}`;
+        syncIdentityIcon();
         if (shop.cardBackgroundImage)
           document.documentElement.style.setProperty(
             "--customer-card-art",
@@ -66,15 +68,15 @@
         else document.documentElement.style.removeProperty("--customer-card-art");
         const orderLogo = document.getElementById("orderShopLogo"),
           logoFrame = document.getElementById("orderShopLogoFrame"),
-          customerLogo =
-            shop[mode === "dark" ? "logoDark" : "logoLight"] ||
-            shop[mode === "dark" ? "logoLight" : "logoDark"] ||
-            shop.iconImage;
+          customerLogo = shopLogoFor(mode, shop);
         if (customerLogo) {
           orderLogo.src = customerLogo;
-          orderLogo.alt = `شعار ${shop.name}`;
+          orderLogo.alt = shop.name;
+          orderLogo.classList.add("stap-platform-logo");
+          orderLogo.dataset.shopLogo = "true";
           orderLogo.classList.remove("hidden");
           logoFrame.classList.remove("hidden");
+          window.StepCore.syncPlatformLogoContrast();
         } else {
           orderLogo.classList.add("hidden");
           logoFrame.classList.add("hidden");
@@ -156,7 +158,7 @@
       } catch {}
     }
     if ("mediaSession" in navigator && "MediaMetadata" in window) {
-      const artworkUrl = window.customerMediaArtworkUrl || "/assets/stap/app-icon-light.svg";
+      const artworkUrl = window.customerMediaArtworkUrl || "/api/public/brand-icon";
       navigator.mediaSession.metadata = new MediaMetadata({
         title: "طلب جاهز للاستلام",
         artist: "",
@@ -165,10 +167,6 @@
           {
             src: new URL(artworkUrl, window.location.href).href,
             sizes: "512x512",
-          },
-          {
-            src: new URL("/assets/stap/app-icon-light.svg", window.location.href).href,
-            sizes: "320x320",
           },
         ],
       });
@@ -295,22 +293,24 @@
         if (!screenDesignLoaded) screenDesign = { ...shop };
         else shop = { ...shop, ...screenDesign };
         screenDesignLoaded = true;
+        window.publicBrandShop = shop;
         document.body.dataset.shopSlug = shop.slug || "";
         window.themeData = shop.themeData;
         document.body.className = `screen-page ${themeClass(shop.theme)}`;
         applyStoreTheme(shop.theme, shop.themeData, "signage");
         const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
-          logo =
-            shop[mode === "dark" ? "logoDark" : "logoLight"] ||
-            shop[mode === "dark" ? "logoLight" : "logoDark"] ||
-            shop.iconImage ||
-            window.themeResolvedAssets?.storeIcon ||
-            "";
+          logo = shopLogoFor(mode, shop);
+        syncIdentityIcon();
         document.getElementById("screenShop").textContent = shop.name;
         document.getElementById("screenFooterShop").textContent = shop.name;
         const shopIcon = document.getElementById("screenShopIcon");
         shopIcon.hidden = !logo;
-        if (logo) shopIcon.src = logo;
+        if (logo) {
+          shopIcon.src = logo;
+          shopIcon.classList.add("stap-platform-logo");
+          shopIcon.dataset.shopLogo = "true";
+          window.StepCore.syncPlatformLogoContrast();
+        }
         const photo = document.querySelector(".signage-photo"),
           bannerSource =
             shop.bannerImage ||

@@ -172,8 +172,10 @@ async function main() {
       syncPlatformLogoContrast();
       return logos;
     })()`);
-    assert.match(loginLogos[0], /logo-light\.svg$/);
-    assert.match(loginLogos[1], /logo-dark\.svg$/);
+    assert.equal(loginLogos[0], "/api/public/boot-logo?mode=light");
+    assert.equal(loginLogos[1], "/api/public/boot-logo?mode=dark");
+    assert.equal(await evaluate(`shopLogoFor("light", {}) === "/api/public/boot-logo?mode=light" &&
+      shopLogoFor("dark", { logoDark: "shop-dark" }) === "shop-dark"`), true);
     await evaluate(`document.querySelector('#username').value = 'browser-admin';
       document.querySelector('#password').value = ${JSON.stringify(password)};
       document.querySelector('#loginForm').requestSubmit(); true`);
@@ -188,7 +190,7 @@ async function main() {
       rail.style.backgroundColor = '#111111'; syncPlatformLogoContrast();
       const dark = rail.querySelector('.stap-platform-logo').getAttribute('src');
       rail.style.removeProperty('background-color'); syncPlatformLogoContrast();
-      return light.endsWith('logo-light.svg') && dark.endsWith('logo-dark.svg');
+      return light.endsWith('boot-logo?mode=light') && dark.endsWith('boot-logo?mode=dark');
     })()`), true);
     await waitFor(
       () =>

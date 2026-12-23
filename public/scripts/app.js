@@ -101,6 +101,7 @@ document.addEventListener("keydown", (event) => {
 });
 // واجهة مشاركة محدودة لملفات الميزات المستقلة.
 window.StepCore = {
+  syncPlatformLogoContrast,
   app,
   api,
   json,

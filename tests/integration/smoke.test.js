@@ -127,6 +127,10 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   const uploadedLogo = await fetch(`${base}/api/public/boot-logo?mode=light`);
   assert.equal(uploadedLogo.headers.get("content-type").split(";")[0], "image/png");
   assert.deepEqual(Buffer.from(await uploadedLogo.arrayBuffer()), Buffer.from(logo.split(",")[1], "base64"));
+  assert.equal((await request("/api/admin/settings", "PATCH", { branding: { appIcon: logo } }, admin.cookie)).status, 200);
+  const icon = await fetch(`${base}/api/public/brand-icon`);
+  assert.equal(icon.headers.get("content-type").split(";")[0], "image/png");
+  assert.deepEqual(Buffer.from(await icon.arrayBuffer()), Buffer.from(logo.split(",")[1], "base64"));
   // يجب أن تبقى العبارات الأطول من 120 حرفًا مطابقة للنص المعروض.
   const longSource = "الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.";
   assert.ok(longSource.length > 120);
@@ -156,6 +160,12 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   const secondSession = await login("test-second");
   assert.equal(firstSession.status, 200);
   assert.equal(secondSession.status, 200);
+  const shopLogoUpdate = await request("/api/shop/settings", "PATCH", { logoLight: logo }, firstSession.cookie);
+  assert.equal(shopLogoUpdate.status, 200);
+  const firstConfig = await request("/api/shop/config", "GET", undefined, firstSession.cookie);
+  const secondConfig = await request("/api/shop/config", "GET", undefined, secondSession.cookie);
+  assert.equal(firstConfig.data.shop.logoLight, logo);
+  assert.equal(secondConfig.data.shop.logoLight, "");
   const createOrder = (cookie, externalReference) =>
     request(
       "/api/shop/orders",

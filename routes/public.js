@@ -41,6 +41,16 @@ module.exports = function registerPublicRoutes({
     return res.type(mime).send(Buffer.from(data, "base64"));
   });
 
+  // مصدر أيقونة المتصفح والتطبيق وشاشة الصوت هو إعداد هوية المنصة فقط.
+  app.get("/api/public/brand-icon", (req, res) => {
+    const image = publicBranding().appIcon;
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (!image) return res.sendFile(require("path").join(__dirname, "../public/assets/stap/app-icon-light.svg"));
+    const [header, data] = image.split(",");
+    return res.type(header.slice(5, header.indexOf(";"))).send(Buffer.from(data, "base64"));
+  });
+
   app.get("/api/public/settings", (req, res) =>
     res.json({
       settings: {
@@ -94,10 +104,10 @@ module.exports = function registerPublicRoutes({
           purpose: "any",
         }
       : {
-          src: "/assets/stap/app-icon-light.svg",
+          src: "/api/public/brand-icon",
           sizes: "any",
           type: "image/svg+xml",
-          purpose: "any maskable",
+          purpose: "any",
         };
     res.setHeader("Cache-Control", "no-store");
     res.type("application/manifest+json").json({
@@ -121,17 +131,14 @@ module.exports = function registerPublicRoutes({
     const order = getDb().orders.find((item) => item.id === req.params.id && item.scanned);
     if (!order) return res.sendStatus(404);
     const shop = getDb().shops.find((item) => item.id === order.shopId);
-    const mode = req.query.mode === "dark" ? "dark" : "light";
-    const image =
-      safeImage(shop?.[mode === "dark" ? "logoDark" : "logoLight"]) ||
-      safeImage(shop?.iconImage) ||
-      safeImage(shop?.[mode === "dark" ? "logoLight" : "logoDark"]);
-    const match = image.match(/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
-    if (!match) return res.redirect(302, "/assets/stap/app-icon-light.svg");
-    res.setHeader("Content-Type", `image/${match[1]}`);
-    res.setHeader("Cache-Control", "private, max-age=300");
+    const image = safeImage(shop?.iconImage) ||
+      safeImage(shop?.[req.query.mode === "dark" ? "logoDark" : "logoLight"]) ||
+      safeImage(shop?.[req.query.mode === "dark" ? "logoLight" : "logoDark"]);
+    res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.send(Buffer.from(match[2], "base64"));
+    if (!image) return res.redirect(302, "/api/public/brand-icon");
+    const [header, data] = image.split(",");
+    return res.type(header.slice(5, header.indexOf(";"))).send(Buffer.from(data, "base64"));
   });
 
   app.get("/api/public/orders/:id", async (req, res) => {

@@ -2,29 +2,15 @@
 // -----------------------------------------------------------------------------
 // بناء الهوية المشتركة، القائمة، وشاشة تسجيل الدخول
 // -----------------------------------------------------------------------------
-function brandLogo() {
-  const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
-    assets =
-      (window.currentUser?.role === "admin"
-        ? window.platformTheme
-        : window.themeData?.assignedTheme
-      )?.modes?.[mode]?.assets || {};
-  return `<img class="brand-mark app-brand-image stap-platform-logo" src="${esc(platformLogoFor(mode, assets))}" alt="Stap">`;
+function brandLogo(shop = null) {
+  const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light";
+  return `<img class="brand-mark app-brand-image stap-platform-logo" ${shop ? 'data-shop-logo="true"' : ""} src="${esc(shopLogoFor(mode, shop))}" alt="${esc(shop?.name || siteName)}">`;
 }
 function syncSiteIdentity() {
   document.title = `${siteName} | إدارة الطلبات`;
   const description = document.querySelector('meta[name="description"]');
   if (description) description.content = `${siteName} لإدارة الطلبات ومتابعتها.`;
-  const iconHref = siteIcon || "/assets/stap/app-icon-light.svg";
-  for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
-    let link = document.querySelector(selector);
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = selector.includes("apple") ? "apple-touch-icon" : "icon";
-      document.head.append(link);
-    }
-    link.href = iconHref;
-  }
+  syncIdentityIcon();
   const boot = document.querySelector(".boot");
   if (boot) {
     boot.innerHTML = `${brandLogo()}<span>${esc(siteName)}</span>`;
@@ -33,7 +19,6 @@ function syncSiteIdentity() {
 function syncPlatformIcon() {
   syncSiteIdentity();
   document.querySelectorAll(".brand").forEach((container) => {
-    if (container.querySelector(".brand-shop-icon")) return;
     const title = container.querySelector(":scope > span:not(.brand-mark)");
     if (title?.firstChild?.nodeType === Node.TEXT_NODE) title.firstChild.textContent = siteName;
   });
@@ -44,12 +29,8 @@ function platformBrand(tag = brandCopy.adminBrandTag) {
 }
 function brand(admin = false) {
   if (!admin) {
-    const shop = window.storeInfo || {},
-      logo =
-        shop.iconImage || window.themeResolvedAssets?.storeIcon
-          ? `<img class="brand-shop-icon" src="${esc(shop.iconImage || window.themeResolvedAssets.storeIcon)}" alt="">`
-          : "";
-    return `<div class="brand">${logo}<span>${esc(shop.name || "المتجر")}</span></div>`;
+    const shop = window.storeInfo || {};
+    return `<div class="brand">${brandLogo(shop)}<span>${esc(shop.name || "المتجر")}</span></div>`;
   }
   return platformBrand();
 }
