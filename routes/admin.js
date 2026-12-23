@@ -316,10 +316,10 @@ module.exports = function registerAdminRoutes({
         return res.status(400).json({ error: "تحقق من تعديلات النصوص؛ الحد الأقصى 200 عبارة" });
       const safeOverrides = {};
       for (const [source, replacement] of Object.entries(overrides)) {
-        const key = cleanText(source, 120),
-          value = cleanText(replacement, 120);
+        const key = cleanText(source, 500),
+          value = cleanText(replacement, 500);
         if (!key || !value)
-          return res.status(400).json({ error: "النص الأصلي والبديل مطلوبان وبحد أقصى 120 حرفًا" });
+          return res.status(400).json({ error: "النص الأصلي والبديل مطلوبان وبحد أقصى 500 حرف" });
         safeOverrides[key] = value;
       }
       settings.textOverrides = safeOverrides;

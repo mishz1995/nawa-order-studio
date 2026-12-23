@@ -115,6 +115,13 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   const admin = await request("/api/auth/login", "POST", { username: "test-admin", password });
   assert.equal(admin.status, 200);
   assert.ok(admin.cookie);
+  // يجب أن تبقى العبارات الأطول من 120 حرفًا مطابقة للنص المعروض.
+  const longSource = "الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.";
+  assert.ok(longSource.length > 120);
+  const savedCopy = await request("/api/admin/settings", "PATCH", { textOverrides: { [longSource]: "123123" } }, admin.cookie);
+  assert.equal(savedCopy.status, 200);
+  const publicCopy = await request("/api/public/settings");
+  assert.equal(publicCopy.data.settings.textOverrides[longSource], "123123");
   const createShop = (name, username) =>
     request(
       "/api/admin/shops",
