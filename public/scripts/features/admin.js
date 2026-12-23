@@ -261,8 +261,28 @@ async function adminSettingsView(user) {
     "beforebegin",
     `<label class="check-option"><input type="checkbox" name="platformDefault" ${selectedAdminThemeId === defaultThemeId ? "checked" : ""}> استخدام الثيم المحدد افتراضيًا للمتاجر الجديدة</label>`,
   );
+  adminThemeForm.querySelector('button[type="submit"]').insertAdjacentHTML(
+    "afterend",
+    `<button class="button soft del" type="button" id="deleteAdminSavedTheme" ${currentSavedTheme ? "" : "disabled"}>حذف الثيم المحدد نهائيًا</button>`,
+  );
+  const deleteThemeButton = document.getElementById("deleteAdminSavedTheme");
+  deleteThemeButton.onclick = async () => {
+    const id = adminThemeForm.elements.namedItem("adminTheme").value;
+    const theme = savedThemes.find((entry) => entry.id === id);
+    if (!theme || !confirm(`حذف ثيم «${theme.name}» نهائيًا؟ لا يمكن استعادته. تبقى إعدادات المتاجر المطبقة عليها محفوظة.`)) return;
+    deleteThemeButton.disabled = true;
+    try {
+      await api(`/api/admin/themes/${encodeURIComponent(theme.id)}`, { method: "DELETE" });
+      toast("تم حذف الثيم نهائيًا");
+      await adminSettingsView(user);
+    } catch (error) {
+      toast(error.message);
+      deleteThemeButton.disabled = false;
+    }
+  };
   adminThemeForm.addEventListener("change", (event) => {
     if (event.target.name !== "adminTheme") return;
+    deleteThemeButton.disabled = !savedThemes.some((theme) => theme.id === event.target.value);
     adminThemeForm.elements.platformDefault.checked = event.target.value === defaultThemeId;
     adminThemeForm
       .querySelectorAll(".fixed-theme-choice")

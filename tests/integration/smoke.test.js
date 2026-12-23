@@ -427,6 +427,11 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   const updatedTheme = await request(themePath, "PATCH", themeUpdate, admin.cookie);
   assert.equal(updatedTheme.status, 200);
   assert.equal(updatedTheme.data.theme.themeOverrides.surfaces.dashboard.light.colors.text, "#203541");
+  assert.notEqual((await request(themePath, "DELETE", undefined, firstSession.cookie)).status, 200);
+  const deletedTheme = await request(themePath, "DELETE", undefined, admin.cookie);
+  assert.equal(deletedTheme.status, 200);
+  assert.ok(!deletedTheme.data.themes.some((theme) => theme.id === savedTheme.data.theme.id));
+  assert.equal((await request(themePath, "DELETE", undefined, admin.cookie)).status, 404);
   const item = await request(
     "/api/shop/items",
     "POST",
