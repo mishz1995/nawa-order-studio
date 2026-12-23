@@ -84,6 +84,7 @@ async function bindSavedThemeLibrary(host, shop, callbacks = {}) {
         input.closest(".fixed-theme-choice")?.classList.toggle("selected", input.checked),
       );
     baseOverrides = saved.themeOverrides || {};
+    refreshUnifiedThemeControls(host, themeConfig, baseOverrides);
     host.querySelectorAll(".theme-customizer [data-theme-path]").forEach((input) => {
       const path = input.dataset.themePath,
         defaults = savedThemeDefaultValue(themeConfig, path),
@@ -177,6 +178,29 @@ async function adminSettingsView(user) {
   document
     .getElementById("adminThemeForm")
     ?.insertAdjacentHTML("afterend", adminCustomizationFields(settings));
+  const customization = document.querySelector(".theme-customizer");
+  const adminThemeConfig = window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === settings.adminTheme)?.config || window.ThemeSystem.DEFAULT_THEME;
+  customization.querySelector(".section-title").insertAdjacentHTML(
+    "afterend", unifiedThemeControls(adminThemeConfig, settings.adminThemeOverrides || {}, true),
+  );
+  document.getElementById("saveUnifiedTheme").onclick = async () => {
+    const name = document.getElementById("unifiedThemeName").value.trim();
+    if (name.length < 2) return toast("اكتب اسمًا للثيم من حرفين على الأقل");
+    const overrides = collectShopThemeOverrides(customization, settings.adminThemeOverrides || {}, false);
+    try {
+      const saved = await api("/api/admin/themes", {
+        method: "POST", body: json({ name, baseTheme: settings.adminTheme, themeOverrides: overrides, customerCardStyle: "split" }),
+      });
+      await api("/api/admin/settings", {
+        method: "PATCH", body: json({ adminTheme: settings.adminTheme, adminSavedThemeId: saved.theme.id, adminThemeOverrides: overrides }),
+      });
+      window.adminThemeOverrides = overrides;
+      window.globalModalOverrides = overrides.components?.dashboard?.modal || {};
+      applyAdminTheme();
+      toast("تم حفظ الثيم وتطبيقه على لوحة الأدمن");
+      await adminSettingsView(user);
+    } catch (error) { toast(error.message); }
+  };
   initializeThemeGroupPreviews(document);
   document.querySelectorAll('.theme-customizer input[type="range"]').forEach((input) => {
     input.addEventListener("input", () => {
@@ -203,6 +227,7 @@ async function adminSettingsView(user) {
       window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
       applyAdminTheme();
       toast("تم حفظ تخصيص لوحة الأدمن");
+      await adminSettingsView(user);
     } catch (error) {
       toast(error.message);
     }

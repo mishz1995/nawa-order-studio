@@ -192,6 +192,8 @@ async function main() {
       "مجموعات الألوان",
     );
     await evaluate(`(() => { const input = document.querySelector('[data-color-group=identity][data-color-surface=dashboard][data-color-mode=light]');
+      const unified = document.querySelector('[data-unified-path="colors.info"][data-unified-mode="light"]');
+      unified.value = '#13579b';
       input.value = '#123456'; input.dispatchEvent(new Event('input', {bubbles:true}));
       if (input.closest('.theme-group-editor').style.getPropertyValue('--group-accent') !== '#123456') throw Error('Preview mismatch');
       for (const mode of ['light','dark']) {
@@ -218,7 +220,9 @@ async function main() {
         evaluate(`fetch('/api/admin/settings').then(r=>r.json()).then(d=> {
       const c=d.settings.adminThemeOverrides?.surfaces?.dashboard?.light?.colors;
       return c && ['accent','sidebarText'].every(k=>c[k]==='#123456')
-        && ['text','muted','error'].every(k=>c[k]==='#6789ab') && c.textSecondary === '#2468ac';
+        && ['text','muted','error'].every(k=>c[k]==='#6789ab') && c.textSecondary === '#2468ac'
+        && ['dashboard','orders','menu','design','chats','settings','login','signage','customerCard']
+          .every(s=>d.settings.adminThemeOverrides.surfaces[s]?.light?.colors?.info==='#13579b');
     })`),
       "حفظ مجموعة الألوان",
     );

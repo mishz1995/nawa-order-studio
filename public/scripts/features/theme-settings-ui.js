@@ -42,6 +42,78 @@ const themeTextAndSelectionColors = [
   ["selectionShadow", "لون ظل التحديد"],
 ];
 
+// الحقول المشتركة التي يمكن تطبيقها دفعة واحدة على وجهات الثيم.
+const unifiedThemeFields = [
+  ["colors.text", "النص الأساسي"], ["colors.textSecondary", "النص الثانوي"],
+  ["colors.muted", "النص الخافت"], ["colors.background", "خلفية الصفحة"],
+  ["colors.backgroundSubtle", "الخلفية الثانوية"], ["colors.card", "خلفية البطاقات"],
+  ["colors.panel", "خلفية اللوحات"], ["colors.panelText", "نص اللوحات"],
+  ["colors.accent", "اللون الأساسي"], ["colors.accentText", "النص فوق اللون الأساسي"],
+  ["colors.sidebar", "خلفية القائمة الجانبية"], ["colors.sidebarText", "نص القائمة"],
+  ["colors.sidebarActive", "خلفية الخيار المحدد"], ["colors.sidebarActiveText", "نص الخيار المحدد"],
+  ["colors.border", "لون الحدود"], ["colors.borderShadow", "لون ظل الحدود"],
+  ["colors.selection", "لون تحديد النص"], ["colors.selectionText", "نص التحديد"],
+  ["colors.success", "لون النجاح"], ["colors.warning", "لون التحذير"],
+  ["colors.error", "لون الخطأ"], ["colors.info", "لون المعلومات"],
+  ["borders.borderMode", "شكل الحدود", "select"],
+  ["borders.borderOpacity", "وضوح الحدود (%)", "number", 0, 100],
+  ["borders.borderShadowBlur", "تمويه ظل الحدود", "number", 0, 40],
+  ["borders.borderShadowOpacity", "وضوح ظل الحدود (%)", "number", 0, 100],
+  ["card.radius", "استدارة البطاقات", "number", 0, 32],
+  ["button.radius", "استدارة الأزرار", "number", 0, 32],
+  ["input.radius", "استدارة الحقول", "number", 0, 32],
+  ["sidebar.itemRadius", "استدارة عناصر القائمة", "number", 0, 32],
+];
+
+/** يبني محررًا مشتركًا، وتظل القيم الأخرى لكل وجهة كما هي. */
+function unifiedThemeControls(theme, overrides = {}, allowSave = false) {
+  const fields = (mode) => unifiedThemeFields.map(([path, label, type = "color", min, max]) => {
+    const [section, key] = path.split(".");
+    const resolved = window.ThemeSystem.resolve(window.ThemeSystem.DEFAULT_THEME, theme, overrides, "dashboard", section === "colors" ? "" : section, mode);
+    const value = section === "colors" ? resolved.colors[key] : resolved.components[section][key];
+    const attrs = `data-unified-path="${path}" data-unified-mode="${mode}" data-unified-initial="${esc(value)}"`;
+    const input = type === "select"
+      ? `<select class="input" ${attrs}>${[["line", "خط"], ["shadow", "ظل"], ["both", "خط وظل"]].map(([id, name]) => `<option value="${id}" ${value === id ? "selected" : ""}>${name}</option>`).join("")}</select>`
+      : `<input type="${type}" ${type === "number" ? `class="input" min="${min}" max="${max}"` : ""} ${attrs} value="${esc(value)}">`;
+    return `<label class="theme-custom-control"><span>${label}</span>${input}</label>`;
+  }).join("");
+  return `<details class="theme-custom-section unified-theme-controls"><summary>الثيم الموحد — تعديل جميع الوجهات</summary>
+    <p>غيّر الحقول المطلوبة مرة واحدة. عند الحفظ تُطبّق الحقول المعدلة على كل وجهات هذا الثيم، وتبقى بقية الإعدادات كما هي.</p>
+    <div class="theme-custom-mode">${["light", "dark"].map((mode) => `<fieldset><legend>${mode === "light" ? "الوضع النهاري" : "الوضع الليلي"}</legend><div class="theme-custom-grid">${fields(mode)}</div></fieldset>`).join("")}</div>
+    ${allowSave ? '<div class="row-actions"><input class="input" id="unifiedThemeName" maxlength="50" placeholder="اسم الثيم المحفوظ"><button class="button soft" type="button" id="saveUnifiedTheme">حفظ كـثيم جديد</button></div>' : ""}</details>`;
+}
+
+/** ينسخ الحقول التي تغيرت فقط إلى كل وجهة، بعد قراءة التخصيصات الفردية. */
+function applyUnifiedThemeFields(form, result) {
+  form.querySelectorAll("[data-unified-path]").forEach((input) => {
+    if (input.value.toLowerCase() === input.dataset.unifiedInitial.toLowerCase()) return;
+    const [section, key] = input.dataset.unifiedPath.split("."), mode = input.dataset.unifiedMode;
+    const value = input.type === "number" ? Number(input.value) : input.value;
+    for (const [surface] of window.ThemeSystem.SURFACES) {
+      const path = section === "colors"
+        ? ["surfaces", surface, mode, "colors", key]
+        : ["components", surface, section, mode, key];
+      let node = result;
+      for (const part of path.slice(0, -1)) node = node[part] ||= {};
+      node[path.at(-1)] = value;
+    }
+  });
+}
+
+/** يعيد القيم المعروضة عند تحميل ثيم محفوظ حتى لا تبقى ألوان الثيم السابق. */
+function refreshUnifiedThemeControls(root, theme, overrides = {}) {
+  root.querySelectorAll("[data-unified-path]").forEach((input) => {
+    const [section, key] = input.dataset.unifiedPath.split(".");
+    const resolved = window.ThemeSystem.resolve(
+      window.ThemeSystem.DEFAULT_THEME, theme, overrides, "dashboard",
+      section === "colors" ? "" : section, input.dataset.unifiedMode,
+    );
+    const value = section === "colors" ? resolved.colors[key] : resolved.components[section][key];
+    input.value = String(value);
+    input.dataset.unifiedInitial = input.value;
+  });
+}
+
 /** يتيح اختيار الألوان المستقلة وتطبيق لون واحد عليها داخل الوجهة والوضع الحاليين. */
 function bulkColorControls(palette) {
   const fields = [...themeTextAndSelectionColors, ...themeStatusColors];
@@ -425,7 +497,7 @@ function shopCustomizationFields(shop = {}) {
       <div class="theme-custom-grid">${numberField("components.customerCard.card.light.customerCardRadius", "استدارة البطاقة", overrides.components?.customerCard?.card?.light?.customerCardRadius ?? theme?.modes.light.components.card.customerCardRadius, 0, 48)}${numberField("components.customerCard.card.light.customerCardPadding", "حشو البطاقة", overrides.components?.customerCard?.card?.light?.customerCardPadding ?? theme?.modes.light.components.card.customerCardPadding, 0, 56)}${numberField("components.customerCard.card.light.radius", "استدارة العناصر", overrides.components?.customerCard?.card?.light?.radius ?? theme?.modes.light.components.card.radius, 0, 32)}</div>
       <div class="theme-custom-elements">${elements}</div><small>حجم العنصر 0 يعني استخدام الحجم الافتراضي. تغييرات الإظهار والترتيب تنعكس على بطاقة العميل الفعلية بعد مسح QR.</small>
     </details>`;
-  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${storeControls}<details class="theme-custom-section"><summary>شاشة العرض — البنر وQR والطلب</summary>${signageControls}${screenOrderControls}</details>${cardControls}</section>`;
+  return `<section class="theme-customizer"><h3>تخصيص واجهات هذا المتجر</h3><p>كل إعداد محفوظ لهذا المتجر وحده، ولا يؤثر في بقية المتاجر. القيم اللونية مستقلة للوضعين النهاري والليلي.</p>${unifiedThemeControls(theme, overrides)}${storeControls}<details class="theme-custom-section"><summary>شاشة العرض — البنر وQR والطلب</summary>${signageControls}${screenOrderControls}</details>${cardControls}</section>`;
 }
 /** يقرأ حقول محرر الواجهات ويبني بنية التخصيص التي يتحقق منها الخادم. */
 function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces = true) {
@@ -501,6 +573,7 @@ function collectShopThemeOverrides(form, previous = {}, replicateStoreSurfaces =
         input.value,
       );
   });
+  applyUnifiedThemeFields(form, result);
   return result;
 }
 /** محرر ألوان ومقاسات وإظهار أقسام لوحة السوبر أدمن. */
