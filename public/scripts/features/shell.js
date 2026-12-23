@@ -32,15 +32,12 @@ function syncSiteIdentity() {
 }
 function syncPlatformIcon() {
   syncSiteIdentity();
-  const mode = document.documentElement.dataset.themeMode === "dark" ? "dark" : "light",
-    assets = window.platformTheme?.modes?.[mode]?.assets || {};
   document.querySelectorAll(".brand").forEach((container) => {
-    const logo = container.querySelector(".stap-platform-logo");
-    if (logo) logo.src = platformLogoFor(mode, assets);
     if (container.querySelector(".brand-shop-icon")) return;
     const title = container.querySelector(":scope > span:not(.brand-mark)");
     if (title?.firstChild?.nodeType === Node.TEXT_NODE) title.firstChild.textContent = siteName;
   });
+  syncPlatformLogoContrast();
 }
 function platformBrand(tag = brandCopy.adminBrandTag) {
   return `<div class="brand">${brandLogo()}<span>${esc(siteName)}${tag ? `<small>${esc(tag)}</small>` : ""}</span></div>`;
@@ -146,6 +143,7 @@ function shell(user, active = "home", body = "") {
   const shopScope =
     !admin && window.storeInfo?.slug ? ` data-shop-slug="${esc(window.storeInfo.slug)}"` : "";
   app.innerHTML = `<div class="shell"${shopScope}><aside class="rail">${brand(admin)}<div class="rail-label">${esc(brandCopy.workspaceLabel)}</div><nav class="rail-nav">${nav.map(([id, ico, label]) => `<button class="nav-item ${id === active ? "active" : ""}" ${id === "chat" ? 'id="shopChatLaunch" type="button" aria-label="التواصل مع الأدمن" title="التواصل مع الأدمن"' : 'data-page="' + id + '"'}><span class="nav-ico">${window.StepIcons.svg(ico, 20)}${id === "chat" ? '<span class="t-badge" data-open="false"><span class="t-badge-dot"></span></span>' : ""}</span><span class="nav-text">${label}</span></button>`).join("")}</nav><div class="rail-bottom"><strong>${esc(displayName)}</strong>${esc(admin ? brandCopy.adminFooter : brandCopy.shopFooter)}<br>${esc(siteName)} · ${esc(brandCopy.workLabel)}</div></aside><main class="work"><header class="topline"><div><div class="eyebrow">${admin ? "مساحة الأدمن" : "مساحة المتجر"}</div><h1 class="page-title" id="pageTitle">${admin ? "المتاجر" : "إدارة الطلبات"}</h1></div><div class="top-actions">${!admin && active === "cashier" ? `<button class="button soft cashier-home-button" type="button" data-page="home">${window.StepIcons.svg("arrow-right", 18)} الشاشة الرئيسية</button>` : ""}<button class="icon-button" type="button" id="appearanceBtn" aria-label="تغيير وضع العرض"></button>${admin ? `<div class="profile"><div><strong>${esc(displayName)}</strong><small>سوبر أدمن</small></div></div>` : ""}<button class="button soft" id="logoutBtn"><span>${window.StepIcons.svg("logout", 16)}</span> خروج</button></div></header><section id="view">${body}</section></main></div>`;
+  syncPlatformLogoContrast();
   document.getElementById("logoutBtn").onclick = async () => {
     await api("/api/auth/logout", { method: "POST" });
     location.href = "/";
@@ -173,6 +171,7 @@ function login(initialMessage = "") {
   delete document.documentElement.dataset.adminTheme;
   applyAdminTheme("login");
   app.innerHTML = `<main class="login-wrap"><section class="login-art">${platformBrand(brandCopy.loginBrandTag)}<h2 id="loginHeadline"></h2><p id="loginIntro"></p><div class="art-mark" aria-hidden="true"><i></i><i></i><i></i></div><div class="art-foot" id="loginBrandTag"></div></section><section class="login-side"><div class="login-box">${platformBrand("")}<h1>مرحبًا بك</h1><p class="login-intro">سجّل الدخول إلى مساحة إدارة الطلبات</p><form id="loginForm" class="form-stack"><div class="field"><label for="username">اسم المستخدم</label><input class="input" id="username" name="username" autocomplete="username" placeholder="مثال: admin" required></div><div class="field"><label for="password">كلمة المرور</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div><div class="error" id="loginError"></div><button class="button primary" type="submit">دخول إلى لوحة العمل ${window.StepIcons.svg("arrow-left", 18)}</button></form><div class="secure-note">${window.StepIcons.svg("shield", 18)}<span>اتصال خاص وجلسة آمنة. أنشئ حسابات المتاجر من لوحة الأدمن.</span></div></div></section></main>`;
+  syncPlatformLogoContrast();
   document.getElementById("loginHeadline").textContent = brandCopy.loginHeadline;
   document.getElementById("loginIntro").textContent = brandCopy.loginIntro;
   document.getElementById("loginBrandTag").textContent = brandCopy.loginBrandTag;

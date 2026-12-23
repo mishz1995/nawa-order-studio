@@ -213,3 +213,11 @@ test("فحص النشر يتحقق من الجاهزية والنسخة دون �
   assert.deepEqual(calls, ["/readyz", "/"]);
   await assert.rejects(checkDeployment("http://example.invalid", "", request));
 });
+test("نسخة الشعار تتبع سطوع خلفية السطح", () => {
+  const contrast = require("../../public/scripts/logo-contrast.js");
+  assert.equal(contrast.modeForColor([245, 242, 233]), "light");
+  assert.equal(contrast.modeForColor([25, 20, 22]), "dark");
+  const parent = { parentElement: null, background: "rgb(240, 240, 240)" };
+  const child = { parentElement: parent, background: "rgba(0, 0, 0, 0.5)" };
+  assert.deepEqual(contrast.backgroundForElement(child, (el) => ({ backgroundColor: el.background })), [120, 120, 120]);
+});

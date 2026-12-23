@@ -67,6 +67,20 @@ function platformLogoFor(mode, assets = {}) {
     selected || alternate || assets?.[key] || `/assets/stap/logo-${isDark ? "dark" : "light"}.svg`
   );
 }
+// كل شعار يتبع لون سطحه الفعلي، فقد تختلف لوحة الدخول والقائمة عن وضع الصفحة.
+function syncPlatformLogoContrast() {
+  if (!window.StepLogoContrast) return;
+  const assets = window.themeResolvedAssets || {};
+  document.querySelectorAll(".stap-platform-logo").forEach((image) => {
+    const background = window.StepLogoContrast.backgroundForElement(
+      image.parentElement,
+      (element) => getComputedStyle(element),
+    );
+    const mode = window.StepLogoContrast.modeForColor(background);
+    const source = platformLogoFor(mode, assets);
+    if (image.getAttribute("src") !== source) image.src = source;
+  });
+}
 // -----------------------------------------------------------------------------
 // الهوية والثيم: تحويل إعدادات الخادم إلى أسماء CSS وربط كل متجر بثيمه
 // -----------------------------------------------------------------------------
@@ -275,9 +289,7 @@ function applyCentralTheme(data, surface = "dashboard") {
     document.body.dataset.themeMotion = String(Boolean(resolved.motion.enabled));
   }
   const assets = resolved.assets || {};
-  document.querySelectorAll(".stap-platform-logo").forEach((img) => {
-    img.src = platformLogoFor(mode, assets);
-  });
+  syncPlatformLogoContrast();
   const modeIcon = `/assets/stap/app-icon-${mode}.svg`,
     configuredIcon = assets.favicon;
   const themeIcon =

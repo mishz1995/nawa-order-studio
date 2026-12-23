@@ -163,6 +163,17 @@ async function main() {
     await command("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
     await command("Page.navigate", { url: base });
     await waitFor(() => evaluate("!!document.querySelector('#loginForm')"), "صفحة الدخول");
+    const loginLogos = await evaluate(`(() => {
+      const art = document.querySelector('.login-art'), side = document.querySelector('.login-side');
+      art.style.backgroundColor = '#ffffff'; side.style.backgroundColor = '#111111';
+      syncPlatformLogoContrast();
+      const logos = [art, side].map(el => el.querySelector('.stap-platform-logo').getAttribute('src'));
+      art.style.removeProperty('background-color'); side.style.removeProperty('background-color');
+      syncPlatformLogoContrast();
+      return logos;
+    })()`);
+    assert.match(loginLogos[0], /logo-light\.svg$/);
+    assert.match(loginLogos[1], /logo-dark\.svg$/);
     await evaluate(`document.querySelector('#username').value = 'browser-admin';
       document.querySelector('#password').value = ${JSON.stringify(password)};
       document.querySelector('#loginForm').requestSubmit(); true`);
@@ -170,6 +181,15 @@ async function main() {
       () => evaluate("!!document.querySelector('[data-page=settings]')"),
       "لوحة الأدمن",
     );
+    assert.equal(await evaluate(`(() => {
+      const rail = document.querySelector('.rail');
+      rail.style.backgroundColor = '#ffffff'; syncPlatformLogoContrast();
+      const light = rail.querySelector('.stap-platform-logo').getAttribute('src');
+      rail.style.backgroundColor = '#111111'; syncPlatformLogoContrast();
+      const dark = rail.querySelector('.stap-platform-logo').getAttribute('src');
+      rail.style.removeProperty('background-color'); syncPlatformLogoContrast();
+      return light.endsWith('logo-light.svg') && dark.endsWith('logo-dark.svg');
+    })()`), true);
     await waitFor(
       () =>
         evaluate(`(() => {
