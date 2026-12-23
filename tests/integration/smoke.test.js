@@ -564,3 +564,60 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   }
   assert.equal(rateLimited, true);
 });
+
+test("إعادة التشغيل بحساب موجود لا تتطلب بيانات التهيئة", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "step-bootstrap-"));
+  const children = new Set();
+  const secret = crypto.randomBytes(48).toString("hex");
+  const password = crypto.randomBytes(24).toString("hex");
+  t.after(async () => {
+    for (const child of children) {
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise((resolve) => child.once("exit", resolve));
+        child.kill();
+        await exited;
+      }
+    }
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  async function start(bootstrap, dataDir = directory) {
+    const port = await availablePort();
+    const child = spawn(process.execPath, ["server.js"], {
+      cwd: path.resolve(__dirname, "../.."),
+      env: {
+        ...process.env, NODE_ENV: "development", PORT: String(port), DATA_DIR: dataDir,
+        SESSION_SECRET: secret, BOOTSTRAP_ADMIN_USERNAME: bootstrap ? "test-admin" : "",
+        BOOTSTRAP_ADMIN_PASSWORD: bootstrap ? password : "", UPSTASH_REDIS_REST_URL: "",
+        UPSTASH_REDIS_REST_TOKEN: "", VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    children.add(child);
+    let output = "";
+    child.stdout.on("data", (chunk) => { output += chunk; });
+    child.stderr.on("data", (chunk) => { output += chunk; });
+    const base = `http://127.0.0.1:${port}`;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try { if ((await fetch(`${base}/readyz`)).ok) return { child, base }; } catch {}
+      if (child.exitCode !== null) return { child, output };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("لم يبدأ خادم الاختبار");
+  }
+  const first = await start(true);
+  assert.ok(first.base);
+  const exited = new Promise((resolve) => first.child.once("exit", resolve));
+  first.child.kill();
+  await exited;
+  children.delete(first.child);
+  const second = await start(false);
+  assert.ok(second.base);
+  const login = await fetch(`${second.base}/api/auth/login`, {
+    method: "POST", headers: { Origin: second.base, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "test-admin", password }),
+  });
+  assert.equal(login.status, 200);
+  const empty = await start(false, path.join(directory, "empty"));
+  assert.notEqual(empty.child.exitCode, 0);
+  assert.match(empty.output, /BOOTSTRAP_ADMIN/);
+});

@@ -346,6 +346,9 @@ function normalizeAndSeedDb({
           changed = true;
         }
   if (!db.users.some((user) => user.role === "admin")) {
+    // لا ننشئ حسابًا افتراضيًا دون بيانات تهيئة صالحة.
+    if (!config.bootstrapAdminUsername || !config.bootstrapAdminPassword)
+      throw new Error("Set BOOTSTRAP_ADMIN_USERNAME and BOOTSTRAP_ADMIN_PASSWORD to create the first admin.");
     db.users.push({
       id: crypto.randomUUID(),
       username: config.bootstrapAdminUsername,

@@ -25,10 +25,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 if (sessionSecret.length < 32) {
   throw new Error("Set SESSION_SECRET to at least 32 random characters.");
 }
+// بيانات التهيئة مطلوبة عند إنشاء أول أدمن فقط. يتحقق التخزين منها عند الحاجة.
 if (
-  !bootstrapAdminUsername ||
-  bootstrapAdminPassword.length < 8 ||
-  bootstrapAdminPassword.length > 128
+  (bootstrapAdminUsername || bootstrapAdminPassword) &&
+  (!bootstrapAdminUsername || bootstrapAdminPassword.length < 8 || bootstrapAdminPassword.length > 128)
 ) {
   throw new Error("Set BOOTSTRAP_ADMIN_USERNAME and an 8–128 character BOOTSTRAP_ADMIN_PASSWORD.");
 }
