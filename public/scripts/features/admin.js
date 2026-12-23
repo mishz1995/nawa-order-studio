@@ -173,6 +173,8 @@ async function adminSettingsView(user) {
   const updateSaved = document.getElementById("updateAdminSavedTheme");
   if (updateSaved) updateSaved.onclick = async () => {
     const overrides = collectShopThemeOverrides(customization, settings.adminThemeOverrides || {}, false);
+    // تحديث الثيم المحفوظ يوحّد كل القيم المعروضة حتى إن كانت بعض الحقول دون تغيير.
+    applyUnifiedThemeFields(customization, overrides, true);
     updateSaved.disabled = true;
     try {
       await api(`/api/admin/themes/${encodeURIComponent(currentSavedTheme.id)}`, {
