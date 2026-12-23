@@ -115,6 +115,18 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
   const admin = await request("/api/auth/login", "POST", { username: "test-admin", password });
   assert.equal(admin.status, 200);
   assert.ok(admin.cookie);
+  // شعار التحميل موجود في HTML قبل تنفيذ JavaScript، ويعود للشعار الافتراضي عند غياب الرفع.
+  const entryHtml = await (await fetch(base)).text();
+  assert.match(entryHtml, /class="boot-logo boot-logo-light"/);
+  assert.match(entryHtml, /class="boot-logo boot-logo-dark"/);
+  const defaultLogo = await fetch(`${base}/api/public/boot-logo?mode=dark`, { redirect: "manual" });
+  assert.equal(defaultLogo.status, 302);
+  assert.equal(defaultLogo.headers.get("location"), "/assets/stap/logo-dark.svg");
+  const logo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+  assert.equal((await request("/api/admin/settings", "PATCH", { branding: { appLogoLight: logo } }, admin.cookie)).status, 200);
+  const uploadedLogo = await fetch(`${base}/api/public/boot-logo?mode=light`);
+  assert.equal(uploadedLogo.headers.get("content-type").split(";")[0], "image/png");
+  assert.deepEqual(Buffer.from(await uploadedLogo.arrayBuffer()), Buffer.from(logo.split(",")[1], "base64"));
   // يجب أن تبقى العبارات الأطول من 120 حرفًا مطابقة للنص المعروض.
   const longSource = "الأدمن سوبر أدمن: صلاحية كاملة لإدارة حسابات المتاجر وأصنافها وطلباتها وتصميمها. رابط تقييم Google Maps يحدده الأدمن فقط.";
   assert.ok(longSource.length > 120);

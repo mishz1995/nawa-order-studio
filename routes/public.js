@@ -27,6 +27,20 @@ module.exports = function registerPublicRoutes({
   const screenQr = require("../services/screen-qr.js")({ QRCode, scanToken, appBaseUrl });
   app.get("/healthz", (req, res) => res.json({ ok: true }));
 
+  // يعرض شعار الهوية قبل تحميل JavaScript، مع استخدام الشعار الآخر عند غياب المطلوب.
+  app.get("/api/public/boot-logo", (req, res) => {
+    const mode = req.query.mode === "dark" ? "dark" : "light";
+    const branding = publicBranding();
+    const image = mode === "dark"
+      ? branding.appLogoDark || branding.appLogoLight
+      : branding.appLogoLight || branding.appLogoDark;
+    res.setHeader("Cache-Control", "no-store");
+    if (!image) return res.redirect(302, `/assets/stap/logo-${mode}.svg`);
+    const [header, data] = image.split(",");
+    const mime = header.slice(5, header.indexOf(";"));
+    return res.type(mime).send(Buffer.from(data, "base64"));
+  });
+
   app.get("/api/public/settings", (req, res) =>
     res.json({
       settings: {

@@ -166,7 +166,13 @@ app.get("/api/public/boot-theme.css", (req, res) => {
   });
   const appearance = overrides.appearance || assigned.appearance || "system";
   res.setHeader("Cache-Control", "no-store");
-  res.type("text/css").send(appearance === "dark" ? css[1] : appearance === "light" ? css[0] : `${css[0]}\n@media(prefers-color-scheme:dark){${css[1]}}`);
+  const logoMode = appearance === "dark"
+    ? ".boot .boot-logo-light{display:none}.boot .boot-logo-dark{display:block}"
+    : appearance === "light"
+      ? ".boot .boot-logo-light{display:block}.boot .boot-logo-dark{display:none}"
+      : "";
+  const colors = appearance === "dark" ? css[1] : appearance === "light" ? css[0] : `${css[0]}\n@media(prefers-color-scheme:dark){${css[1]}}`;
+  res.type("text/css").send(`${colors}\n${logoMode}`);
 });
 app.use(
   express.static(path.join(__dirname, "public"), {

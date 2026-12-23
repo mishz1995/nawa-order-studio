@@ -45,6 +45,19 @@ a {
   gap: var(--space-sm);
   color: var(--color-ref-777);
 }
+.boot .boot-logo {
+  display: block;
+  width: min(160px, 45vw);
+  height: 64px;
+  object-fit: contain;
+}
+.boot .boot-logo-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  .boot .boot-logo-light { display: none; }
+  .boot .boot-logo-dark { display: block; }
+}
 .brand-mark {
   width: 45px;
   height: 45px;
