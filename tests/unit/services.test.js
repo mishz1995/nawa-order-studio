@@ -221,3 +221,13 @@ test("نسخة الشعار تتبع سطوع خلفية السطح", () => {
   const child = { parentElement: parent, background: "rgba(0, 0, 0, 0.5)" };
   assert.deepEqual(contrast.backgroundForElement(child, (el) => ({ backgroundColor: el.background })), [120, 120, 120]);
 });
+
+test("نص البانر يتبع سطوع الصورة ويحصل على خلفية داعمة عند الحاجة", () => {
+  const contrast = require("../../public/scripts/logo-contrast.js");
+  const palette = [[25, 20, 22], [245, 242, 233]];
+  assert.deepEqual(contrast.bannerTextStyle([[15, 18, 20]], palette).color, palette[1]);
+  assert.deepEqual(contrast.bannerTextStyle([[250, 248, 240]], palette).color, palette[0]);
+  const mixed = contrast.bannerTextStyle([[0, 0, 0], [255, 255, 255]], palette);
+  assert.ok(mixed.opacity > 0);
+  assert.ok(mixed.scrim);
+});

@@ -317,6 +317,14 @@ async function main() {
       () => evaluate("!document.querySelector('#shopForm')"),
       "إغلاق نموذج المتجر بعد الحفظ",
     );
+    await evaluate(`fetch('/api/admin/shops').then(r=>r.json()).then(async d => {
+      const shop=d.shops.find(s=>s.username==='browser-shop');
+      const canvas=document.createElement('canvas'); canvas.width=800; canvas.height=500;
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#101010'; ctx.fillRect(0,0,800,500);
+      const response=await fetch('/api/admin/shops/'+shop.id, {method:'PATCH',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({bannerImage:canvas.toDataURL('image/png')})});
+      if (!response.ok) throw Error('Banner setup failed');
+    })`);
     await evaluate("document.querySelector('[data-page=commerce]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('#commercePlanForm')"), "لوحة الباقات");
     await evaluate(`const planForm = document.querySelector('#commercePlanForm');
@@ -354,6 +362,18 @@ async function main() {
       root.style.removeProperty('--color-sidebar-active');
       return independent;
     })()`), "استقلال زر الطلب عن القائمة الجانبية");
+    const bannerScreenUrl = await evaluate(
+      "fetch('/api/shop/config').then(r=>r.json()).then(d=>d.shop.screenUrl)",
+    );
+    await command("Page.navigate", { url: base + bannerScreenUrl });
+    await waitFor(() => evaluate(`(() => {
+      const photo=document.querySelector('.signage-photo'), text=document.querySelector('.banner-inner');
+      if (!photo?.complete || !photo.naturalWidth || !text) return false;
+      const ink=window.StepLogoContrast.parseColor(getComputedStyle(text).color);
+      return ink && ink.slice(0,3).reduce((a,b)=>a+b,0)>600;
+    })()`), "نص البانر الفاتح فوق صورة داكنة");
+    await command("Page.navigate", { url: base });
+    await waitFor(() => evaluate("!!document.querySelector('[data-page=cashier]')"), "العودة للمتجر");
     await evaluate("document.querySelector('[data-page=\\\"cashier\\\"]').click(); true");
     await waitFor(() => evaluate("!!document.querySelector('#cashierEntryForm')"), "شاشة الكاشير");
     await evaluate(`const field = document.querySelector('#cashierEntryForm input');

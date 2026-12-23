@@ -307,6 +307,7 @@ function applyCentralTheme(data, surface = "dashboard") {
   syncIdentityIcon();
   document.documentElement.dataset.themeMode = mode;
   syncAppearanceButton(mode);
+  if (surface === "signage") window.syncScreenBannerContrast?.();
 }
 function applyStoreTheme(theme, definition, surface = "dashboard") {
   if (window.themeData) applyCentralTheme(window.themeData, surface);

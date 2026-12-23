@@ -283,6 +283,54 @@
     let screenDesignLoaded = false,
       screenQrVersion = "",
       screenDesign = {};
+    const banner = document.getElementById("banner"),
+      photo = banner.querySelector(".signage-photo"),
+      inkArea = banner.querySelector(".banner-inner");
+    let contrastKey = "", contrastSource = "";
+    function syncBannerContrast() {
+      const contrast = window.StepLogoContrast;
+      if (!contrast || !banner.clientWidth || !banner.clientHeight) return;
+      const style = getComputedStyle(banner);
+      const palette = ["--color-ink", "--color-board-type", "--color-sidebar-text",
+        "--color-accent-ink", "--color-cotton", "--color-paper"]
+        .map((key) => contrast.parseColor(style.getPropertyValue(key))?.slice(0, 3))
+        .filter(Boolean);
+      const key = JSON.stringify([photo.hidden, photo.complete,
+        banner.clientWidth, banner.clientHeight, palette, style.backgroundColor]);
+      if (key === contrastKey && photo.currentSrc === contrastSource) return;
+      contrastKey = key;
+      contrastSource = photo.currentSrc;
+      let samples = [contrast.backgroundForElement(banner, (el) => getComputedStyle(el))];
+      if (!photo.hidden) {
+        // نقرأ منطقة منتصف الصورة بعد حساب قصّها بنمط cover.
+        samples = [[0, 0, 0], [255, 255, 255]];
+        if (photo.complete && photo.naturalWidth) try {
+          const w = banner.clientWidth, h = banner.clientHeight;
+          const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+          const visibleW = w / scale, visibleH = h / scale;
+          const x = (photo.naturalWidth - visibleW) / 2;
+          const y = (photo.naturalHeight - visibleH) * 0.58;
+          const canvas = document.createElement("canvas");
+          canvas.width = 24;
+          canvas.height = 12;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.filter = getComputedStyle(photo).filter;
+          ctx.drawImage(photo, x + visibleW * 0.22, y + visibleH * 0.28,
+            visibleW * 0.56, visibleH * 0.44, 0, 0, 24, 12);
+          const pixels = ctx.getImageData(0, 0, 24, 12).data;
+          samples = [];
+          for (let i = 0; i < pixels.length; i += 12)
+            samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
+        } catch { /* عند تعذر قراءة الصورة نستخدم خلفية داعمة للنص. */ }
+      }
+      const result = contrast.bannerTextStyle(samples, palette);
+      inkArea.style.setProperty("--banner-auto-ink", `rgb(${result.color.join(" ")})`);
+      inkArea.style.setProperty("--banner-auto-scrim", result.scrim
+        ? `rgb(${result.scrim.join(" ")} / ${result.opacity})` : "transparent");
+    }
+    window.syncScreenBannerContrast = syncBannerContrast;
+    photo.addEventListener("load", () => { contrastKey = ""; syncBannerContrast(); });
+    window.addEventListener("resize", syncBannerContrast);
     const update = async () => {
       try {
         const response = await api(
@@ -319,7 +367,7 @@
             "";
         if (photo) {
           photo.hidden = !bannerSource;
-          if (bannerSource) photo.src = bannerSource;
+          if (bannerSource && photo.getAttribute("src") !== bannerSource) photo.src = bannerSource;
         }
         document.getElementById("bannerTitle").textContent = shop.name;
         document.getElementById("bannerCopy").textContent =
@@ -327,6 +375,7 @@
         const banner = document.getElementById("banner"),
           order = document.getElementById("screenOrder");
         banner.classList.toggle("hidden", !!activeOrder);
+        syncBannerContrast();
         order.classList.toggle("active", !!activeOrder);
         if (activeOrder) {
           document.getElementById("screenNumber").textContent = `#${activeOrder.number}`;
