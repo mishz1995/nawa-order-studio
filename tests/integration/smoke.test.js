@@ -420,6 +420,13 @@ test("رحلة الطلب وعزل المتاجر والثيمات في بيئة
     admin.cookie,
   );
   assert.equal(savedTheme.status, 201);
+  const themePath = `/api/admin/themes/${savedTheme.data.theme.id}`;
+  const themeUpdate = { themeOverrides: { surfaces: { dashboard: { light: { colors: { text: "#203541" } } } } } };
+  assert.notEqual((await request(themePath, "PATCH", themeUpdate, firstSession.cookie)).status, 200);
+  assert.equal((await request(themePath, "PATCH", { themeOverrides: null }, admin.cookie)).status, 400);
+  const updatedTheme = await request(themePath, "PATCH", themeUpdate, admin.cookie);
+  assert.equal(updatedTheme.status, 200);
+  assert.equal(updatedTheme.data.theme.themeOverrides.surfaces.dashboard.light.colors.text, "#203541");
   const item = await request(
     "/api/shop/items",
     "POST",

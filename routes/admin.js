@@ -84,6 +84,17 @@ module.exports = function registerAdminRoutes({
     res.status(201).json({ theme, themes });
   });
 
+  app.patch("/api/admin/themes/:id", requireLogin, requireAdmin, async (req, res) => {
+    const themes = getDb().settings.savedThemes || [];
+    const theme = themes.find((entry) => entry.id === req.params.id);
+    if (!theme) return res.status(404).json({ error: "الثيم المحفوظ غير موجود" });
+    const overrides = sanitizeThemeOverride(req.body?.themeOverrides);
+    if (!overrides) return res.status(400).json({ error: "إعدادات الثيم غير صالحة" });
+    theme.themeOverrides = overrides;
+    await saveDb();
+    res.json({ theme });
+  });
+
   app.delete("/api/admin/themes/:id", requireLogin, requireAdmin, async (req, res) => {
     const themes = getDb().settings.savedThemes || [],
       index = themes.findIndex((theme) => theme.id === req.params.id);

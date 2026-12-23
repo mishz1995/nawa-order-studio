@@ -167,9 +167,28 @@ async function adminSettingsView(user) {
   const adminThemeConfig = window.ThemeSystem.FIXED_THEMES.find((theme) => theme.id === settings.adminTheme)?.config || window.ThemeSystem.DEFAULT_THEME;
   document.getElementById("adminThemeForm").insertAdjacentHTML("afterend", `<section class="panel card form-stack theme-customizer">
     ${simpleThemeEditor(adminThemeConfig, settings.adminThemeOverrides || {}, true)}
-    <div class="row-actions"><button class="button primary" id="saveAdminCustomization" type="button">تطبيق على لوحة الأدمن</button><button class="button soft" id="resetAdminCustomization" type="button">إرجاع للافتراضي</button></div></section>`);
+    <div class="row-actions"><button class="button primary" id="saveAdminCustomization" type="button">تطبيق على لوحة الأدمن</button>${currentSavedTheme ? `<button class="button soft" id="updateAdminSavedTheme" type="button">تحديث ثيم ${esc(currentSavedTheme.name)} المحفوظ</button>` : ""}<button class="button soft" id="resetAdminCustomization" type="button">إرجاع للافتراضي</button></div></section>`);
   const customization = document.querySelector(".theme-customizer");
   initializeSimpleThemeEditors(customization);
+  const updateSaved = document.getElementById("updateAdminSavedTheme");
+  if (updateSaved) updateSaved.onclick = async () => {
+    const overrides = collectShopThemeOverrides(customization, settings.adminThemeOverrides || {}, false);
+    updateSaved.disabled = true;
+    try {
+      await api(`/api/admin/themes/${encodeURIComponent(currentSavedTheme.id)}`, {
+        method: "PATCH", body: json({ themeOverrides: overrides }),
+      });
+      const result = await api("/api/admin/settings", {
+        method: "PATCH", body: json({ adminThemeOverrides: overrides }),
+      });
+      window.adminThemeOverrides = result.settings.adminThemeOverrides || {};
+      window.globalModalOverrides = window.adminThemeOverrides.components?.dashboard?.modal || {};
+      applyAdminTheme();
+      toast("تم تحديث الثيم المحفوظ ولوحة الأدمن");
+      await adminSettingsView(user);
+    } catch (error) { toast(error.message); }
+    finally { updateSaved.disabled = false; }
+  };
   document.getElementById("saveUnifiedTheme").onclick = async () => {
     const name = document.getElementById("unifiedThemeName").value.trim();
     if (name.length < 2) return toast("اكتب اسمًا للثيم من حرفين على الأقل");
